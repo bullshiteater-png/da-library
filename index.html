@@ -1715,6 +1715,197 @@ plain gradient background`)
     count: 3
   };
 
+
+  // ---------------------------------------------------------------- v2: much more variety
+  (function more(R) {
+    const add = (arr, text) => { for (const x of L(text)) if (!arr.includes(x)) arr.push(x); };
+    const sp = (id) => R.species.find((x) => x.id === id);
+    add(sp("cat").colors, `tuxedo black-and-white fur with a white muzzle
+fluffy long-haired grey fur with a lion-like ruff
+spotted bengal coat with golden-brown rosettes
+russian-blue silver fur with emerald eyes
+lilac-point fur with soft lavender ears`);
+    add(sp("wolf_a").colors, `sable fur with a dark mask and pale cheeks
+agouti grey-brown fur with ticked guard hairs
+reddish fur with a cream throat and amber eyes`);
+    add(sp("werewolf").colors, `moonlit silver fur with a darker dorsal stripe
+mottled grey and black fur, wild and thick around the neck
+deep russet fur with an untamed mane`);
+    add(sp("fox").colors, `red fox coat with black stockings on the legs
+pale golden fur with a cream chest, like a sunrise fox
+marble fox coloring, white swirled with charcoal`);
+    add(sp("horse").colors, `red roan coat with a flaxen mane
+blue roan coat with dark legs and mane
+cremello coat with pale blue eyes
+seal-brown coat with a white star
+appaloosa coat with a spotted white blanket over the hips
+liver chestnut coat with a long feathered fetlock`);
+    add(sp("cougar").colors, `pale silvery coat with a black-tipped tail
+rich cinnamon coat with a white chin and chest`);
+    add(sp("tiger").colors, `golden tabby coat with faint ginger stripes
+dark burnt-orange coat with heavy, close-set stripes`);
+    add(sp("snowleopard").colors, `pale ivory coat with crisp black rosettes
+warm sandy-grey coat with smoky rosettes and blue-grey eyes`);
+    add(sp("wolf_f").colors, `cream and silver coat with a dark-tipped tail
+red-gold coat with black-edged ears`);
+    add(sp("velociraptor").colors, `iridescent black feathers with a blue sheen
+rusty orange feathers with white speckles
+mottled grey-green scales with a red crest`);
+    add(sp("utahraptor").colors, `white and slate-grey feathers like a snowy owl
+dark teal feathers with a pale banded tail`);
+
+    add(R.roles.anthro, `is savoring the moment, pleased with what {they} did
+is clearly enjoying the control and wants the viewer to know it
+is acting innocent, though the belly says otherwise
+is basking in it, smug and unbothered`);
+    add(R.roles.horse, `is weighed down after swallowing {their} Master, every movement slow and heavy
+is grounded and heavy, {their} Master swallowed and settled inside
+has gulped down {their} Master and can barely carry the weight`);
+    add(R.roles.hunt, `is resting after a big hunt, showing off how much {they} caught
+is flaunting the results of a long hunt
+is strutting after the hunt, clearly proud of the full belly`);
+    add(R.roles.raptor, `is flaunting the catch after a successful pack hunt
+is lazily guarding the spot after a big meal`);
+
+    add(R.poses.anthro, `perched on a kitchen counter, swinging one foot, a hand on the belly
+standing in a doorway, one arm braced on the frame, belly pushed forward
+lying on the stomach-side, propped on both elbows, belly squished against the floor
+half-turned away, tail raised, glancing back with the belly in profile
+sitting backwards on a chair, arms folded over the backrest, belly pressed against it
+lying on a pile of cushions, one arm behind the head
+leaning over a table on both hands, the belly hanging beneath
+standing with both arms crossed under the belly, lifting it slightly
+sprawled sideways in a beanbag chair, legs dangling
+on hands and knees, the belly hanging low and swaying
+sitting on the floor with knees up, belly resting between them
+caught mid-stretch on tiptoes, arms reaching up`);
+    add(R.poses.horse, `lying in a deep bed of straw, legs tucked, the belly bulging out to one side
+standing three-legged with one hind hoof cocked, the belly low and heavy
+caught mid-step, shifting weight with obvious effort
+flopped onto {their} side with neck stretched along the ground
+sitting back on {their} haunches like a dog, belly resting on the ground
+lying with head resting on the belly, eyes half closed
+standing with front legs splayed, head low, catching {their} breath
+lying in shallow water, the belly half submerged`);
+    add(R.poses.hunt, `lying belly-up in the grass, one hind leg twitching
+curled around {their} own belly, tail draped over it
+lounging on a tree branch, the belly sagging over both sides
+sitting with front paws on the belly, looking down at it
+stretched out on {their} side, back arched in a lazy stretch
+walking away with the belly swinging, looking back over the shoulder
+lying in tall grass with only the head and round belly visible
+lying with {their} chin resting on the bulging belly
+rolling onto {their} back in the dirt, paws curled`);
+    add(R.poses.raptor, `lying on a sun-warmed rock, belly up, tail draped off the edge
+nestled in a patch of ferns, the belly pushing the leaves aside
+standing with head lowered, sniffing at the round belly
+crouched with arms wrapped around the belly
+mid-stride, tail swinging to balance the heavy belly`);
+
+    add(R.cameras, `extreme low angle from the ground
+over-the-shoulder view from behind {them}
+close-up from the side, focused on the belly and face
+wide shot from a distance
+three-quarter view from slightly above
+rear view looking back over {their} shoulder
+worm's-eye view looking up past the belly
+cinematic wide angle with a slight tilt`);
+
+    add(R.expressions.anthro, `bedroom eyes and a slow, knowing smile
+cheeky grin with a fang showing
+blushing but proud, looking away and back again
+mock-innocent wide eyes with a sly smile
+smug, satisfied with eyes half closed
+teasing grin while biting the lower lip`);
+    add(R.expressions.horse, `drowsy and pleased with a soft snort
+cheeks flushed, ears drooping in contentment
+eyes half shut, lips parted in a heavy sigh
+quietly smug despite the weight`);
+    add(R.expressions.hunt, `smug, eyes narrowed to slits
+content, purring look with whiskers relaxed
+cocky grin showing a hint of fang
+blissful and drowsy, utterly satisfied`);
+    add(R.expressions.raptor, `smug narrow-eyed look
+contented chirping expression with the beak-like jaws slightly open`);
+
+    add(R.belly.detail, `swollen in an irregular, lumpy way, with soft bulges hinting at someone inside
+lumpy and misshapen, bulging unevenly as if someone is curled up inside
+bloated with soft, shifting lumps that suggest someone is still inside`);
+    add(R.belly.motion, `a visible bulge shifting toward one side
+soft dents where something presses from within
+the surface rippling faintly with movement
+the belly sagging heavily toward the ground
+a gentle glow of light catching the stretched curves`);
+    add(R.lighting, `warm sunset backlight outlining the fur
+soft diffused overcast light
+dappled light through leaves
+cozy lamplight with warm orange tones
+cool blue twilight with soft highlights
+bright midday sun with soft shadows`);
+    add(R.backgrounds.anthro, `simple bed with rumpled sheets, softly blurred
+plain pastel backdrop
+minimal kitchen suggested with soft shapes
+soft bokeh background`);
+    add(R.backgrounds.horse, `simple meadow with soft wildflowers
+plain barn interior, softly blurred
+minimal riverbank with soft reeds`);
+    add(R.backgrounds.hunt, `simple jungle undergrowth, softly blurred
+minimal snowy rocks and pale sky
+plain dusty plains at sunset`);
+    add(R.backgrounds.raptor, `simple riverbank with smooth stones
+plain misty prehistoric forest`);
+
+    // New pools
+    R.builds = {
+      anthro: L(`soft and curvy build
+athletic, toned build
+tall, long-limbed build
+short, plush build
+broad-shouldered, sturdy build
+lean, slender build
+thick, chubby build`),
+      horse: L(`powerful, heavy-boned build
+sleek, athletic build
+big, draft-horse build
+long-legged, elegant build`),
+      hunt: L(`powerful, heavy-set build
+lean, muscular build
+sleek, long-bodied build
+thick-furred, sturdy build`),
+      raptor: L(`wiry, agile build
+heavy, muscular build
+sleek, streamlined build`)
+    };
+    R.details = {
+      anthro: L(`tail swishing lazily behind {them}
+ears perked forward
+one ear flicked back
+tail curled around a leg
+fur slightly ruffled
+tail wrapped around the belly
+whiskers twitching`),
+      horse: L(`mane spilling over {their} neck
+tail flicking lazily
+ears relaxed and drooping
+nostrils flared
+forelock falling over one eye`),
+      hunt: L(`tail tip twitching
+whiskers forward
+ears relaxed
+one paw kneading the ground
+tail flicking in satisfaction`),
+      raptor: L(`feathers fluffed up
+tail held stiff for balance
+claws flexing
+head feathers raised`)
+    };
+    R.atmosphere = L(`warm, cozy atmosphere
+lazy, relaxed mood
+quiet, intimate mood
+playful, mischievous mood
+calm, sleepy mood`);
+  })(DEFAULT_RULES);
+
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const pick = (a, rnd) => (a && a.length ? a[Math.floor(rnd() * a.length)] : "");
 
@@ -1737,7 +1928,16 @@ plain gradient background`)
       if (k === "species" && Array.isArray(u.species)) {
         const byId = {};
         for (const s of u.species) byId[s.id] = s;
-        r.species = r.species.map((s) => Object.assign(s, byId[s.id] || {}));
+        // Only what you changed: on/off, how often, and colors/description you edited yourself.
+        r.species = r.species.map((s) => {
+          const o = byId[s.id];
+          if (!o) return s;
+          if (o.on != null) s.on = o.on;
+          if (o.weight != null) s.weight = o.weight;
+          if (o.customColors && Array.isArray(o.colors)) s.colors = o.colors;
+          if (o.customDesc && o.desc) s.desc = o.desc;
+          return s;
+        });
         for (const s of u.species) if (!r.species.find((x) => x.id === s.id)) r.species.push(s);
       } else if (u[k] && typeof u[k] === "object" && !Array.isArray(u[k]) && r[k] && typeof r[k] === "object" && !Array.isArray(r[k])) {
         r[k] = Object.assign(r[k], u[k]);
@@ -1775,9 +1975,13 @@ plain gradient background`)
         detail: pick(rules.belly.detail, rnd),
         motion: pick(rules.belly.motion, rnd),
         light: pick(rules.lighting, rnd),
-        bg: pick(rules.backgrounds[grp] || rules.backgrounds.hunt, rnd)
+        bg: pick(rules.backgrounds[grp] || rules.backgrounds.hunt, rnd),
+        build: pick((rules.builds || {})[grp], rnd),
+        extraDetail: pick((rules.details || {})[grp], rnd),
+        mood: pick(rules.atmosphere, rnd),
+        form: Math.floor(rnd() * 3)
       };
-      const key = [sp.id, g, parts.pose, parts.camera, parts.expr, parts.color].join("|");
+      const key = [sp.id, g, parts.pose, parts.camera, parts.expr, parts.color, parts.form].join("|");
       best = { sp, g, p, parts, key };
       if (!avoid.has(key)) break;
     }
@@ -1786,17 +1990,37 @@ plain gradient background`)
     const genderWord = sp.id === "horse" ? (g === "Female" ? "mare" : "stallion") : g === "Female" ? "female" : "male";
     const who = sp.id === "horse" ? `A feral ${genderWord}` : `A ${genderWord} ${sp.desc}`;
     const s = [];
-    s.push(`${who}.`);
-    if (parts.color) s.push(`${cap(parts.color)}.`);
-    s.push(`${cap(p.they)} ${fill(parts.role, p)}.`);
-    s.push(`${cap(fill(parts.pose, p))}.`);
-    s.push(`Camera: ${fill(parts.camera, p)}.`);
-    s.push(`Expression: ${fill(parts.expr, p)}${parts.lick ? ", " + fill(parts.lick, p) : ""}.`);
-    s.push(`${cap(p.they)} has ${size}, ${parts.shape} and ${parts.detail}${parts.motion ? ", " + parts.motion : ""}.`);
-    s.push(`${cap(parts.light)}, ${parts.bg}.`);
+    const T = cap(p.they);
+    const art = (w) => (/^[aeiou]/i.test(w || "") ? "an " : "a ") + (w || "natural build");
+    const exprTxt = fill(parts.expr, p) + (parts.lick ? ", " + fill(parts.lick, p) : "");
+    const cam = fill(parts.camera, p);
+    const belly = `${size}, ${parts.shape} and ${parts.detail}${parts.motion ? ", " + parts.motion : ""}`;
+    // Three sentence layouts so prompts don't all read the same.
+    if (parts.form === 0) {
+      s.push(`${who}, with ${art(parts.build)}.`);
+      if (parts.color) s.push(`${cap(parts.color)}.`);
+      s.push(`${T} ${fill(parts.role, p)}.`);
+      s.push(`${cap(fill(parts.pose, p))}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
+      s.push(`Camera: ${cam}.`);
+      s.push(`Expression: ${exprTxt}.`);
+      s.push(`${T} has ${belly}.`);
+    } else if (parts.form === 1) {
+      s.push(`${cap(cam)} of ${who.replace(/^A /, "a ")}${parts.color ? ", " + parts.color : ""}.`);
+      s.push(`${T} ${fill(parts.role, p)}${parts.build ? ", with " + art(parts.build) : ""}.`);
+      s.push(`${cap(fill(parts.pose, p))}.`);
+      s.push(`${cap(p.their)} belly is ${size.replace(/^an? /, "").replace(/ belly$/, "")}, ${parts.shape} and ${parts.detail}${parts.motion ? ", " + parts.motion : ""}.`);
+      s.push(`${cap(p.their)} expression: ${exprTxt}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
+    } else {
+      s.push(`${who}, with ${art(parts.build)}.`);
+      if (parts.color) s.push(`${cap(parts.color)}.`);
+      s.push(`${cap(fill(parts.pose, p))}. Camera angle: ${cam}.`);
+      s.push(`${T} ${fill(parts.role, p)}. Expression: ${exprTxt}.`);
+      s.push(`${T} has ${belly}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
+    }
+    s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`);
     if (rules.extra && rules.extra.trim()) s.push(rules.extra.trim());
     if (rules.closing && rules.closing.on && rules.closing.text) s.push(rules.closing.text);
-    const text = rules.style.trim() + "\n\n" + s.join(" ");
+    const text = (rules.style.trim() + " " + s.join(" ")).replace(/\s*\n+\s*/g, " ");
     return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: titleFor(sp, g), species: sp.id, gender: g, text, key, createdAt: Date.now() };
   }
 
@@ -1848,6 +2072,7 @@ plain gradient background`)
 // mount(container, store, { toast }) where store = { load(): Promise<studio>, save(studio): Promise, onChange(cb) }.
 (function (root) {
   const P = root.BDA_PROMPTS;
+  const one = (t) => String(t || "").replace(/\s*\n+\s*/g, " ").trim();
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const CSS = `
   .bst { --bst-a: var(--accent, #00e59b); color: var(--text, #e8eef1); font-size: 14.5px; }
@@ -1937,7 +2162,7 @@ plain gradient background`)
       const isSaved = !!studio.saved[p.id];
       return `<div class="bst-card" data-id="${esc(p.id)}">
         <h4>${esc(p.title)}${saved ? `<button class="star${p.fav ? " on" : ""}" data-x="fav" title="Favourite">★</button>` : ""}</h4>
-        <div class="bst-code">${esc(p.text)}</div>
+        <div class="bst-code">${esc(one(p.text))}</div>
         <div class="bst-row">
           <button class="bst-btn a sm" data-x="copy">Copy prompt</button>
           <button class="bst-btn sm" data-x="copyall">Copy title + prompt</button>
@@ -1998,6 +2223,15 @@ plain gradient background`)
       ["belly.shape", "Belly shape", "e.g. softly rounded / heavily rounded"],
       ["belly.detail", "Belly detail", "The “someone is inside” description."],
       ["belly.motion", "Extra belly touches", ""],
+      ["builds.anthro", "Anthro body builds", ""],
+      ["builds.horse", "Horse body builds", ""],
+      ["builds.hunt", "Big cat & wolf body builds", ""],
+      ["builds.raptor", "Raptor body builds", ""],
+      ["details.anthro", "Anthro little details (tail, ears…)", ""],
+      ["details.horse", "Horse little details", ""],
+      ["details.hunt", "Big cat & wolf little details", ""],
+      ["details.raptor", "Raptor little details", ""],
+      ["atmosphere", "Mood / atmosphere", ""],
       ["lighting", "Lighting", ""],
       ["backgrounds.anthro", "Anthro backgrounds", ""],
       ["backgrounds.horse", "Horse backgrounds", ""],
@@ -2050,7 +2284,17 @@ plain gradient background`)
       body.querySelectorAll("[data-rc]").forEach((n) => { n.onchange = () => setRule(n.dataset.rc, n.checked); });
       body.querySelectorAll("[data-list]").forEach((n) => { n.onchange = () => setRule(n.dataset.list, n.value.split("\n").map((x) => x.trim()).filter(Boolean)); });
       const spEdit = (i, patch) => {
-        const list = rules.species.map((s) => ({ id: s.id, on: s.on, weight: s.weight, desc: s.desc, colors: s.colors }));
+        const stored = {};
+        for (const x of (studio.rules && studio.rules.species) || []) stored[x.id] = x;
+        const list = rules.species.map((s) => {
+          const o = stored[s.id] || {};
+          const e = { id: s.id, on: s.on, weight: s.weight };
+          if (o.customColors) { e.colors = s.colors; e.customColors = true; }
+          if (o.customDesc) { e.desc = s.desc; e.customDesc = true; }
+          return e;
+        });
+        if (patch.colors) patch.customColors = true;
+        if (patch.desc) patch.customDesc = true;
         Object.assign(list[i], patch);
         setRule("species", list);
       };
@@ -2075,8 +2319,8 @@ plain gradient background`)
         renderGen();
       } else if (x === "clear") { results = []; renderGen(); }
       else if (x === "saveall") { const t = Date.now(); for (const r of results) if (!studio.saved[r.id]) studio.saved[r.id] = Object.assign({}, r, { updatedAt: t, note: "" }); persist(true); toast(`Saved ${results.length}`); render(); }
-      else if (x === "copy" && p) copy(p.text);
-      else if (x === "copyall" && p) copy(p.title + "\n\n" + p.text);
+      else if (x === "copy" && p) copy(one(p.text));
+      else if (x === "copyall" && p) copy(p.title + "\n" + one(p.text));
       else if (x === "save" && p) { studio.saved[p.id] = Object.assign({}, p, { updatedAt: Date.now(), note: "" }); persist(true); toast("Saved"); render(); }
       else if (x === "reroll" && p) {
         const sp = rules.species.find((s) => s.id === p.species);
@@ -3127,15 +3371,33 @@ plain gradient background`)
   };
   $("#mediaF").onchange = (e) => { state.media = e.target.value; render(); };
   // ---------------------------------------------------------------- Prompt Studio
-  let studioMounted = false;
+  let studioMounted = false, studioUi = null;
+  // Works signed in (synced to your Google account) or not (kept in this browser).
+  const localStudio = {
+    load: async () => { try { return JSON.parse(localStorage.getItem("bda.studioLocal")) || window.BDA_PROMPTS.emptyStudio(); } catch (e) { return window.BDA_PROMPTS.emptyStudio(); } },
+    save: async (st) => { try { localStorage.setItem("bda.studioLocal", JSON.stringify(st)); } catch (e) {} }
+  };
+  const cloudOk = () => !!(EXT && EXT.studioStore && CAN_EDIT);
+  const studioStore = {
+    load: async () => {
+      if (!cloudOk()) return localStudio.load();
+      const loc = await localStudio.load();
+      const cur = await EXT.studioStore.load();
+      // Bring over anything made while signed out.
+      if (Object.keys(loc.saved || {}).length || (loc.notes && loc.notes.text)) { const m = window.BDA_PROMPTS.merge(cur, loc); await EXT.studioStore.save(m); localStorage.removeItem("bda.studioLocal"); return m; }
+      return cur;
+    },
+    save: (st) => (cloudOk() ? EXT.studioStore.save(st) : localStudio.save(st)),
+    onChange: (cb) => { if (EXT && EXT.studioStore) EXT.studioStore.onChange(cb); }
+  };
   function setStudio(on) {
-    const can = !!(EXT && EXT.studioStore && CAN_EDIT && window.BDA_STUDIO_UI);
+    const can = !!window.BDA_STUDIO_UI;
     $("#studioBtn").hidden = !can;
     on = on && can;
     $("#studioView").hidden = !on;
     $("#studioBtn").classList.toggle("on", on);
     for (const sel of ["#grid", "#chips", "#tagrow", ".viewbar", "#searchbar"]) { const n = $(sel); if (n) n.classList.toggle("studio-hide", on); }
-    if (on && !studioMounted) { studioMounted = true; BDA_STUDIO_UI.mount($("#studioView"), EXT.studioStore, { toast }); }
+    if (on && !studioMounted) { studioMounted = true; studioUi = BDA_STUDIO_UI.mount($("#studioView"), studioStore, { toast }); }
     store.set("studio", on);
   }
   $("#studioBtn").onclick = () => setStudio($("#studioView").hidden);
@@ -3177,6 +3439,7 @@ plain gradient background`)
     EXT.onUpdate(() => {
       MODE = EXT.mode;
       CAN_EDIT = !!EXT.canEdit;
+      if (cloudOk() && studioUi && !studioUi._cloud) { studioUi._cloud = true; studioUi.refresh(); }
       setStudio(!$("#studioView").hidden || (store.get("studio", false) && !studioMounted));
       lib = norm(EXT.lib);
       for (const id of [...state.selected]) if (!lib.items[id]) state.selected.delete(id);
@@ -3185,6 +3448,7 @@ plain gradient background`)
     });
     EXT.toast = toast;
   }
+  setStudio(store.get("studio", false));
   render();
 })();
 
