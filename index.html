@@ -1899,11 +1899,232 @@ tail held stiff for balance
 claws flexing
 head feathers raised`)
     };
+
+    // ---------------------------------------------------------------- v3: more creatures + anthro/feral for everything
+    const NOUN = { cat: "cat", wolf_a: "wolf", werewolf: "werewolf", fox: "fox", horse: "horse", lion: "lion", cougar: "cougar", tiger: "tiger",
+      snowleopard: "snow leopard", wolf_f: "wolf", velociraptor: "velociraptor", utahraptor: "utahraptor" };
+    for (const x of R.species) {
+      x.noun = x.noun || NOUN[x.id] || x.title.toLowerCase();
+      x.forms = x.id === "werewolf" ? "anthro" : "both";
+      x.feralGroup = x.kind === "feral" ? x.group : "hunt";
+      if (x.id === "horse") x.roleGroup = "horse";
+    }
+    const C = (id, title, noun, kind, feralGroup, colors, extra) => R.species.push(Object.assign({
+      id, title, noun, desc: (kind === "anthro" ? "anthro " : "feral ") + noun, kind, group: kind === "anthro" ? "anthro" : feralGroup,
+      feralGroup, forms: "both", on: true, weight: 1, genders: "both", colors: L(colors) }, extra || {}));
+    C("jaguar", "Jaguar", "jaguar", "feral", "hunt", `golden coat covered in bold black rosettes
+melanistic black coat with faint rosettes in the light
+tawny coat with large, broken rosettes and green eyes`, { bigcat: true });
+    C("leopard", "Leopard", "leopard", "feral", "hunt", `warm gold coat with small dense rosettes
+pale cream coat with crisp dark rosettes
+sleek black panther coat with yellow eyes`, { bigcat: true });
+    C("cheetah", "Cheetah", "cheetah", "feral", "hunt", `slim golden coat with solid black spots and tear marks
+king-cheetah coat with bold stripes and blotches`, { bigcat: true });
+    C("lynx", "Lynx", "lynx", "feral", "hunt", `silvery-grey coat with tufted ears and a short black-tipped tail
+reddish coat with faint spots and long cheek ruffs`, { bigcat: true });
+    C("hyena", "Hyena", "spotted hyena", "feral", "hunt", `sandy coat with dark spots and a short bristly mane
+grey-brown striped coat with a tall crest of fur`);
+    C("bear", "Bear", "bear", "feral", "hunt", `thick brown grizzly coat with a silver-tipped hump
+glossy black coat with a tan muzzle
+creamy white polar coat`);
+    C("coyote", "Coyote", "coyote", "feral", "hunt", `grizzled tan and grey coat with a pale throat
+reddish-buff coat with a dark-tipped tail`);
+    C("dragon", "Dragon", "western dragon", "feral", "raptor", `deep crimson scales with a gold underbelly and wide wings
+emerald scales with pale horns and leathery wings
+midnight-blue scales with silver frills
+pearl-white scales with iridescent wing membranes`);
+    C("trex", "T-Rex", "tyrannosaurus rex", "feral", "raptor", `mottled brown and olive scales with a pale belly
+dark grey scales with sparse proto-feathers along the back`);
+    C("croc", "Crocodile", "crocodile", "feral", "raptor", `dark olive scales with a pale yellow belly
+muddy brown scales with dark bands`);
+    C("unicorn", "Unicorn", "unicorn", "feral", "horse", `pure white coat with a silver spiral horn and pastel mane
+pale lilac coat with a pearly horn and flowing mane`, { roleGroup: "horse" });
+    C("pegasus", "Pegasus", "pegasus", "feral", "horse", `grey coat with folded feathered wings
+golden palomino coat with white wings`, { roleGroup: "horse" });
+    C("zebra", "Zebra", "zebra", "feral", "horse", `bold black-and-white striped coat with an upright mane`, { roleGroup: "horse" });
+    C("dog", "Dog", "dog", "anthro", "hunt", `black and tan doberman coat with pointed ears
+fluffy golden-retriever coat
+husky coat with blue eyes and a grey mask
+dalmatian coat with black spots`);
+    C("rabbit", "Rabbit", "rabbit", "anthro", "hunt", `soft white fur with long pink-lined ears
+brown agouti fur with lop ears`);
+    C("dragon_a", "Kobold", "kobold", "anthro", "raptor", `small red-scaled kobold with a long tail
+blue-scaled kobold with little horns`, { forms: "anthro" });
     R.atmosphere = L(`warm, cozy atmosphere
 lazy, relaxed mood
 quiet, intimate mood
 playful, mischievous mood
 calm, sleepy mood`);
+  })(DEFAULT_RULES);
+
+
+  // ---------------------------------------------------------------- v4: a big batch of extra keys
+  (function evenMore(R) {
+    const add = (arr, text) => { for (const x of L(text)) if (!arr.includes(x)) arr.push(x); };
+    add(R.roles.anthro, `is lounging like royalty, sure nobody can stop {them}
+is playfully daring the viewer to say something
+is gloating quietly, enjoying every second
+is being deliberately smug about the whole thing
+has a lazy, possessive air about {them}
+is acting casual while clearly showing off
+is teasing, patting the belly like a trophy
+is relaxed and in total control of the situation`);
+    add(R.roles.horse, `has swallowed {their} Master and is settling down under the heavy load
+is sluggish and grounded after taking {their} Master inside
+has just finished swallowing {their} Master and is still catching {their} breath
+is heavy-footed and slow, {their} Master packed inside
+can barely shift {their} weight after swallowing {their} Master`);
+    add(R.roles.hunt, `is showing off a very successful hunt
+is basking in the afterglow of a big catch
+is lazily displaying the reward of a long chase
+is proudly full after the hunt, unwilling to move
+is smugly digesting after a great hunt`);
+    add(R.roles.raptor, `is showing off after ambushing {their} prey
+is basking proudly after a successful chase
+is lounging after the hunt, clearly the apex predator`);
+    add(R.poses.anthro, `lying on {their} back on a bed, one knee raised, hands folded on the belly
+sitting sideways on a windowsill, one leg dangling, belly resting on the thigh
+leaning on a railing with elbows back, belly pushed out
+reclining in a lounge chair, legs crossed at the ankles
+standing with feet apart, both hands framing the belly
+sitting on the edge of a table, hands gripping the edge, leaning back
+lying on {their} side facing the viewer, head propped on a hand
+kneeling upright, hands behind the head, belly forward
+lying face-up across a couch, head hanging over the armrest
+squatting on {their} heels, forearms resting on the belly
+sitting in a hammock, swaying gently, belly sagging through
+leaning against a doorframe, one leg crossed over the other
+crawling forward slowly, the belly brushing the floor
+standing in profile, one hand at the small of the back, belly jutting out
+sitting with legs spread wide on a bench, belly resting between them
+stretched out on a rug, arms above the head, back arched
+sitting on a beanbag, sinking in, both hands patting the belly
+looking down at the belly while poking it with one finger`);
+    add(R.poses.horse, `lying on {their} side with legs stretched straight out, belly towering
+standing with hind legs spread, the belly hanging almost to the ground
+kneeling on front legs while the back end is still standing
+lying sternal with the belly bulging to both sides
+rolling in the dust, belly upward mid-roll
+standing at a water trough, head lowered, belly swaying
+lying in a stall, back against the wall, belly spread across the straw
+grazing slowly, every step heavy
+nosing at the side of the round belly
+lying flat out with head on the ground, completely spent`);
+    add(R.poses.hunt, `lying on {their} side in a sunbeam, belly swollen toward the viewer
+sitting like a sphinx, the belly bulging out beneath
+standing over the spot of the catch, belly hanging low
+rolling onto {their} side with one hind leg lifted
+lying in a riverbank's shallows, belly half in the water
+draped across a fallen log, front paws dangling
+curled in a nest of tall grass, belly at the center
+stretching like a cat waking up, rear high, belly low
+yawning widely while lying on the round belly
+licking a paw, belly pressed into the earth
+lying on {their} back with hind legs splayed, belly up to the sky
+pacing slowly, the belly swinging side to side`);
+    add(R.poses.raptor, `perched on a boulder, belly hanging over the edge
+lying in the sand with wings or arms spread, belly up
+coiled around the round belly, tail wrapped tight
+standing in shallow water, the belly reflected below
+basking on {their} side, one clawed foot raised
+rearing back proudly, showing off the swollen belly
+napping in a hollow, belly filling it`);
+    add(R.cameras, `low three-quarter angle from the side
+camera at belly height, looking straight at the belly
+high three-quarter angle from behind
+tight medium shot from the chest down
+full-body shot from slightly below and to the side
+looking down from directly above at an angle
+camera close to the ground behind {them}
+side view with a slight upward tilt`);
+    add(R.expressions.anthro, `flushed grin, eyes sparkling with mischief
+heavy-lidded, self-satisfied smile
+challenging smirk, chin raised
+lips pursed in a smug pout
+dreamy, pleased look while rubbing the belly
+toothy, triumphant grin
+coy look over the shoulder
+amused, superior little smile
+sultry gaze with a half smile
+giggling, eyes squeezed shut`);
+    add(R.expressions.horse, `heavy eyelids and a contented sigh
+smug little nicker of satisfaction
+flushed and breathless but pleased
+sleepy, glazed-over contentment
+proud look despite the strain
+ears forward, quietly satisfied`);
+    add(R.expressions.hunt, `smug half-yawn
+self-satisfied, slow blink
+fangs showing in a lazy grin
+flushed with pride
+pleased, rumbling purr expression
+smug stare straight into the camera`);
+    add(R.expressions.raptor, `cocky, head-tilted stare
+smug, slit-pupiled grin
+drowsy, sated look`);
+    add(R.belly.detail, `round but uneven, with soft lumps and dips that hint at someone inside
+irregularly swollen, one side higher than the other, as if someone is curled inside
+lumpy and uneven, the outline of someone faintly visible inside
+bulging and misshapen, soft pressure marks suggesting someone inside`);
+    add(R.belly.motion, `a soft shape shifting under the surface
+the belly wobbling slightly with each breath
+a small bump pushing outward near the top
+gravity pulling the belly heavily downward
+a faint outline of a hand pressing from within`);
+    add(R.lighting, `soft rim light with a pastel glow
+warm candle-like glow
+cool morning light
+gentle spotlight from above
+soft pink and orange sunset tones
+moody low-key lighting with soft highlights`);
+    add(R.backgrounds.anthro, `simple couch and plain wall
+minimal den with soft cushions
+plain dark backdrop with a soft vignette
+simple balcony at dusk, softly blurred`);
+    add(R.backgrounds.horse, `plain sandy arena
+minimal hillside at sunset
+simple fenced field with soft grass`);
+    add(R.backgrounds.hunt, `minimal mountain ledge
+simple tall grass and soft sky
+plain cave entrance
+minimal riverbank with smooth stones`);
+    add(R.backgrounds.raptor, `simple volcanic rocks and a hazy sky
+plain swampy ground with soft mist`);
+    add(R.builds.anthro, `soft, chubby build
+curvy, thick-thighed build
+muscular, broad-chested build
+petite, slender build
+heavyset, powerful build`);
+    add(R.builds.hunt, `stocky, muscular build
+lithe, agile build
+massive, heavy build`);
+    add(R.builds.horse, `stocky, muscular build
+refined, slender build`);
+    add(R.builds.raptor, `lean, wiry build
+bulky, powerful build`);
+    add(R.details.anthro, `tail lazily thumping the ground
+ears half-lowered in satisfaction
+one hand resting possessively on the belly
+fur fluffed up at the cheeks
+tail tip curling and uncurling`);
+    add(R.details.horse, `tail swishing at flies
+mane tousled and messy
+one hind hoof resting
+breath fogging slightly`);
+    add(R.details.hunt, `whiskers twitching
+tail curled around the paws
+ears swiveling lazily
+fur bristling slightly along the back
+a faint rumble in the chest`);
+    add(R.details.raptor, `tail swaying slowly
+nostrils flaring
+claws tapping the ground
+feathers ruffling in the breeze`);
+    add(R.atmosphere, `smug, triumphant mood
+heavy, drowsy atmosphere
+warm, sunlit mood
+moody, intimate atmosphere
+cheerful, cheeky mood`);
   })(DEFAULT_RULES);
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -1915,7 +2136,12 @@ calm, sleepy mood`);
   const fill = (s, p) => String(s || "").replace(/\{(they|them|their|themself)\}/g, (m, k) => p[k]);
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-  function titleFor(sp, g) {
+  function titleFor(sp, g, form) {
+    const natural = sp.kind === "anthro" ? "anthro" : "feral";
+    if (form && form !== natural) {
+      const base = sp.roleGroup === "horse" && sp.id === "horse" ? (g === "Female" ? "Mare" : "Stallion") : sp.title.replace(/^Anthro /, "");
+      return `${form === "anthro" ? "Anthro" : "Feral"} ${base} - ${g}`;
+    }
     if (sp.id === "horse") return g === "Female" ? "Mare - Female" : "Stallion - Male";
     return `${sp.title} - ${g}`;
   }
@@ -1938,7 +2164,7 @@ calm, sleepy mood`);
           if (o.customDesc && o.desc) s.desc = o.desc;
           return s;
         });
-        for (const s of u.species) if (!r.species.find((x) => x.id === s.id)) r.species.push(s);
+        for (const s of u.species) if (!r.species.find((x) => x.id === s.id) && s.title && (s.noun || s.desc)) r.species.push(Object.assign({ forms: "both", genders: "both", weight: 1, on: true, colors: [] }, s));
       } else if (u[k] && typeof u[k] === "object" && !Array.isArray(u[k]) && r[k] && typeof r[k] === "object" && !Array.isArray(r[k])) {
         r[k] = Object.assign(r[k], u[k]);
       } else r[k] = u[k];
@@ -1948,7 +2174,7 @@ calm, sleepy mood`);
 
   // One unique prompt. opts: { species: id|"random", gender: "random"|"Male"|"Female", belly: size, avoid: Set of keys }
   function generate(rules, opts = {}, rnd = Math.random) {
-    const on = rules.species.filter((s) => s.on !== false);
+    const on = rules.species.filter((s) => s.on !== false && (!opts.form || opts.form === "random" || !s.forms || s.forms === "both" || s.forms === opts.form));
     if (!on.length) throw new Error("Turn on at least one species in Rules");
     const avoid = opts.avoid || new Set();
     let best = null;
@@ -1963,10 +2189,14 @@ calm, sleepy mood`);
       const gPref = opts.gender && opts.gender !== "random" ? opts.gender : rules.gender && rules.gender !== "random" ? rules.gender : "";
       const g = sp.genders === "male" ? "Male" : sp.genders === "female" ? "Female" : gPref || (rnd() < 0.5 ? "Male" : "Female");
       const p = pronouns(g);
-      const grp = sp.group || (sp.kind === "anthro" ? "anthro" : "hunt");
+      const natural = sp.kind === "anthro" ? "anthro" : "feral";
+      let form = opts.form === "anthro" || opts.form === "feral" ? opts.form : natural;
+      if (sp.forms === "anthro") form = "anthro"; else if (sp.forms === "feral") form = "feral";
+      const grp = form === "anthro" ? "anthro" : (sp.feralGroup || (sp.kind === "feral" ? sp.group : "hunt"));
+      const roleGrp = sp.roleGroup === "horse" ? "horse" : grp;
       const parts = {
         color: pick((sp.colors || []).filter((c) => !/^[MF]:/.test(c) || c[0] === g[0]), rnd).replace(/^[MF]:\s*/, ""),
-        role: pick(rules.roles[grp] || rules.roles.hunt, rnd),
+        role: pick(rules.roles[roleGrp] || rules.roles.hunt, rnd),
         pose: pick(rules.poses[grp] || rules.poses.hunt, rnd),
         camera: pick(rules.cameras, rnd),
         expr: pick(rules.expressions[grp] || rules.expressions.hunt, rnd),
@@ -1981,14 +2211,18 @@ calm, sleepy mood`);
         mood: pick(rules.atmosphere, rnd),
         form: Math.floor(rnd() * 3)
       };
-      const key = [sp.id, g, parts.pose, parts.camera, parts.expr, parts.color, parts.form].join("|");
-      best = { sp, g, p, parts, key };
+      const key = [sp.id, form, g, parts.pose, parts.camera, parts.expr, parts.color, parts.form].join("|");
+      best = { sp, g, p, parts, key, form };
       if (!avoid.has(key)) break;
     }
-    const { sp, g, p, parts, key } = best;
+    const { sp, g, p, parts, key, form } = best;
     const size = (rules.belly.sizes || {})[opts.belly || rules.belly.size || "medium"] || rules.belly.sizes.medium;
-    const genderWord = sp.id === "horse" ? (g === "Female" ? "mare" : "stallion") : g === "Female" ? "female" : "male";
-    const who = sp.id === "horse" ? `A feral ${genderWord}` : `A ${genderWord} ${sp.desc}`;
+    const natural = sp.kind === "anthro" ? "anthro" : "feral";
+    const gw = g === "Female" ? "female" : "male";
+    let who;
+    if (sp.id === "horse") who = form === "anthro" ? `An anthro ${g === "Female" ? "mare" : "stallion"}` : `A feral ${g === "Female" ? "mare" : "stallion"}`;
+    else if (form === natural) who = `A ${gw} ${sp.desc}`;
+    else who = `A ${gw} ${form} ${sp.noun || sp.title.toLowerCase()}`;
     const s = [];
     const T = cap(p.they);
     const art = (w) => (/^[aeiou]/i.test(w || "") ? "an " : "a ") + (w || "natural build");
@@ -2021,7 +2255,7 @@ calm, sleepy mood`);
     if (rules.extra && rules.extra.trim()) s.push(rules.extra.trim());
     if (rules.closing && rules.closing.on && rules.closing.text) s.push(rules.closing.text);
     const text = (rules.style.trim() + " " + s.join(" ")).replace(/\s*\n+\s*/g, " ");
-    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: titleFor(sp, g), species: sp.id, gender: g, text, key, createdAt: Date.now() };
+    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: titleFor(sp, g, form), species: sp.id, form, gender: g, text, key, createdAt: Date.now() };
   }
 
   function generateMany(rules, opts, n, history) {
@@ -2064,7 +2298,167 @@ calm, sleepy mood`);
     return (h >>> 0).toString(36);
   }
 
-  root.BDA_PROMPTS = { DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, fingerprint, clone };
+
+  // ---------------------------------------------------------------- bulk keys: easy mass-adding (by hand or from an AI)
+  const GROUPED = ["roles", "poses", "expressions", "backgrounds", "builds", "details"];
+  const GROUPS = ["anthro", "horse", "hunt", "raptor"];
+  function keyList(rules) {
+    const keys = [];
+    for (const g of GROUPED) for (const grp of GROUPS) keys.push(g + "." + grp);
+    keys.push("cameras", "lighting", "atmosphere", "lipLick.text", "belly.shape", "belly.detail", "belly.motion");
+    for (const sp of rules.species) keys.push("colors." + sp.id);
+    return keys;
+  }
+  const KEY_HELP = {
+    roles: "the situation; continues a sentence starting with She/He (e.g. \"is showing off after a successful hunt\")",
+    poses: "a full pose phrase (e.g. \"lying on {their} side, the belly resting heavily on the ground\")",
+    expressions: "a facial expression (e.g. \"smug half-lidded grin\")",
+    backgrounds: "a minimal/simple background (e.g. \"plain gradient background\")",
+    builds: "a body build ending in the word build (e.g. \"lean, muscular build\")",
+    details: "a small extra detail about tail/ears/mane/feathers (e.g. \"tail tip twitching\")",
+    cameras: "a camera angle (e.g. \"low angle looking up at {them}\")",
+    lighting: "a lighting phrase (e.g. \"soft warm rim light\")",
+    atmosphere: "a mood ending in mood or atmosphere (e.g. \"lazy, relaxed mood\")",
+    "lipLick.text": "a lip-licking phrase for big cats (e.g. \"licking {their} lips\")",
+    "belly.shape": "belly shape words (e.g. \"heavily rounded\")",
+    "belly.detail": "the bloated / someone-inside description (e.g. \"irregularly bloated, with uneven contours and soft lumps that suggest someone is inside\")",
+    "belly.motion": "an extra belly touch (e.g. \"one side bulging more than the other\")",
+    colors: "a coat/fur/scale description; start with M: or F: for males or females only"
+  };
+  const GROUP_HELP = { anthro: "anthros (teasing / controlling)", horse: "horses (have swallowed their Master; heavy, grounded)", hunt: "big cats, wolves, bears and other ferals (showing off after a hunt)", raptor: "raptors, dinosaurs, dragons and crocodiles" };
+  const getP = (o, path) => path.split(".").reduce((a, k) => (a ? a[k] : undefined), o);
+
+  // Text format:   [poses.anthro]  then one entry per line.   [species] lines:  id | Title | noun | anthro/feral | hunt/horse/raptor
+  // Also accepts JSON: {"poses.anthro": ["…"], …}
+  function parseBulk(text) {
+    text = String(text || "").replace(/^﻿/, "").trim();
+    const out = { lists: {}, species: [], errors: [] };
+    const code = /```(?:\w+)?\s*([\s\S]*?)```/.exec(text);
+    if (code && !/^\s*\[/.test(text)) text = code[1].trim();
+    if (/^\{/.test(text)) {
+      try {
+        const j = JSON.parse(text);
+        for (const k in j) {
+          if (k === "species" && Array.isArray(j[k])) out.species.push(...j[k]);
+          else if (Array.isArray(j[k])) out.lists[k] = j[k].map((x) => String(x).trim()).filter(Boolean);
+        }
+        return out;
+      } catch (e) { out.errors.push("That looked like JSON but couldn't be read: " + e.message); return out; }
+    }
+    let cur = null;
+    for (let line of text.split(/\r?\n/)) {
+      line = line.trim().replace(/^[-*•]\s+/, "").replace(/^\d+[.)]\s+/, "").replace(/^"(.*)",?$/, "$1");
+      if (!line || line.startsWith("#") || line.startsWith("//")) continue;
+      const h = /^\[\s*([\w.\-]+)\s*\]$/.exec(line);
+      if (h) { cur = h[1]; continue; }
+      if (!cur) { out.errors.push(`Line before any [key] heading was skipped: "${line.slice(0, 50)}"`); continue; }
+      if (cur === "species") {
+        const f = line.split("|").map((x) => x.trim());
+        if (f.length < 3) { out.errors.push(`Species line needs at least: id | Title | noun — "${line.slice(0, 50)}"`); continue; }
+        out.species.push({ id: f[0], title: f[1], noun: f[2], kind: /anthro/i.test(f[3] || "") ? "anthro" : "feral", feralGroup: GROUPS.includes(f[4]) && f[4] !== "anthro" ? f[4] : "hunt", bigcat: /big ?cat|lick/i.test(f[5] || "") });
+        continue;
+      }
+      (out.lists[cur] = out.lists[cur] || []).push(line);
+    }
+    return out;
+  }
+
+  // Adds new entries (duplicates skipped). Returns { studio, report: [[key, added, skipped]], errors }.
+  function applyBulk(studio, parsed) {
+    studio = norm(clone(studio));
+    const rules = rulesOf(studio);
+    const report = [], errors = parsed.errors.slice();
+    const u = studio.rules = studio.rules || {};
+    const valid = new Set(keyList(rules));
+    // new species first (so colors.<id> can follow)
+    for (const sp of parsed.species) {
+      const id = String(sp.id || "").toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 30);
+      if (!id || !sp.title) { errors.push("A species was missing its id or title"); continue; }
+      const list = (u.species = u.species || []);
+      if (rules.species.find((x) => x.id === id)) { report.push(["species " + id, 0, 1]); continue; }
+      const kind = sp.kind === "anthro" ? "anthro" : "feral";
+      const fg = GROUPS.includes(sp.feralGroup) && sp.feralGroup !== "anthro" ? sp.feralGroup : "hunt";
+      list.push({ id, title: String(sp.title).slice(0, 40), noun: String(sp.noun || sp.title).toLowerCase(), desc: (kind === "anthro" ? "anthro " : "feral ") + String(sp.noun || sp.title).toLowerCase(),
+        kind, group: kind === "anthro" ? "anthro" : fg, feralGroup: fg, forms: "both", bigcat: !!sp.bigcat, on: true, weight: 1, genders: "both", colors: (sp.colors || []).slice(0, 50), custom: true });
+      rules.species.push(list[list.length - 1]);
+      valid.add("colors." + id);
+      report.push(["species " + id, 1, 0]);
+    }
+    for (const key in parsed.lists) {
+      if (!valid.has(key)) { errors.push(`Unknown key [${key}] — skipped`); continue; }
+      const lines = parsed.lists[key].map((x) => x.replace(/\s+/g, " ").replace(/[.;]+$/, "").trim()).filter((x) => x.length > 1 && x.length < 400);
+      if (key.startsWith("colors.")) {
+        const id = key.slice(7);
+        const sp = rules.species.find((x) => x.id === id);
+        const cur = sp.colors || [];
+        const add = lines.filter((x) => !cur.some((c) => c.toLowerCase() === x.toLowerCase()));
+        const list = (u.species = u.species || []);
+        let o = list.find((x) => x.id === id);
+        if (!o) { o = { id }; list.push(o); }
+        o.colors = cur.concat(add); o.customColors = true;
+        report.push([key, add.length, lines.length - add.length]);
+        continue;
+      }
+      const cur = getP(rules, key) || [];
+      const add = [];
+      for (const x of lines) if (!cur.concat(add).some((c) => c.toLowerCase() === x.toLowerCase())) add.push(x);
+      const parts = key.split(".");
+      let o = u;
+      for (let i = 0; i < parts.length - 1; i++) { if (!o[parts[i]] || typeof o[parts[i]] !== "object") o[parts[i]] = {}; o = o[parts[i]]; }
+      o[parts[parts.length - 1]] = cur.concat(add);
+      report.push([key, add.length, lines.length - add.length]);
+    }
+    studio.rulesAt = Date.now();
+    return { studio, report, errors };
+  }
+
+  function exportKeys(rules) {
+    let out = "# Better DeviantArt — Prompt Studio keys\n# Paste this into Prompt Studio → Add keys to load it again.\n";
+    for (const k of keyList(rules)) {
+      const v = k.startsWith("colors.") ? (rules.species.find((x) => x.id === k.slice(7)) || {}).colors : getP(rules, k);
+      if (v && v.length) out += `\n[${k}]\n` + v.join("\n") + "\n";
+    }
+    return out;
+  }
+
+  // A short manual you can paste into ChatGPT/Claude/etc. to get more keys back in the right format.
+  function aiManual(rules, focus, n) {
+    n = Math.max(5, Math.min(200, +n || 25));
+    const keys = focus && focus.length ? focus : keyList(rules).filter((k) => !k.startsWith("colors."));
+    const ex = (k) => {
+      const v = k.startsWith("colors.") ? (rules.species.find((x) => x.id === k.slice(7)) || {}).colors : getP(rules, k);
+      return (v || []).slice(0, 3).map((x) => "  - " + x).join("\n");
+    };
+    const help = (k) => { const [a, b] = k.split("."); return (KEY_HELP[k] || KEY_HELP[a] || "") + (GROUP_HELP[b] ? " — for " + GROUP_HELP[b] : ""); };
+    return `You are helping me expand the word lists of an image-prompt generator (used on Perchance for AI art).
+Write NEW entries for the keys below. Reply with ONLY the result block, no other text.
+
+OUTPUT FORMAT (exactly like this):
+[key.name]
+first new entry
+second new entry
+
+- One entry per line. No numbering, no bullets, no quotes, no full stop at the end.
+- Use the [key.name] headings exactly as written below.
+- Write about ${n} new entries per key. Every entry must be different from the examples and from each other.
+- Placeholders: write {they} {them} {their} {themself} instead of he/she/him/her/his/himself — they are filled in automatically.
+- Optional: add new creatures under [species], one per line:  id | Title | noun | anthro or feral | hunt or horse or raptor | bigcat (only for big cats)
+  then give them colors under [colors.id].
+
+CONTENT RULES (follow them):
+- Each prompt shows one character in one pose. Clean digital illustration style, minimal or simple background.
+- Anthros are usually in teasing or controlling poses. Horses have swallowed their Master; their poses feel heavy and grounded. Other ferals are showing off after a hunt.
+- The belly is softly or heavily rounded, irregularly bloated, with uneven contours and soft lumps that suggest someone is inside.
+- Poses are suggestive but natural. Faces are expressive (smug, teasing, flushed, satisfied). Camera angles are dynamic.
+- Never include dialogue, speech bubbles, text, accessories (collars, saddles, clothes, props) or visible genitalia.
+- Keep each entry a short phrase that fits into a sentence (poses can be a bit longer).
+
+KEYS TO WRITE (with what each one is and current examples):
+${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
+`;
+  }
+
+  root.BDA_PROMPTS = { keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, fingerprint, clone };
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
 
 ;
@@ -2111,6 +2505,9 @@ calm, sleepy mood`);
   .bst-sp input[type=checkbox] { accent-color: var(--bst-a); width: 17px; height: 17px; }
   .bst-sp small { color: var(--muted, #8d9aa3); margin-left: auto; font-size: 11px; }
   .bst-saved { font-size: 12px; color: var(--muted, #8d9aa3); }
+  .bst-seg { display: flex; margin-top: 5px; background: var(--bg, #0b0f12); border: 1px solid var(--line, #263038); border-radius: 10px; padding: 3px; gap: 2px; }
+  .bst-seg button { flex: 1; background: none; border: 0; color: var(--muted, #8d9aa3); font: inherit; font-size: 14px; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+  .bst-seg button.on { background: var(--bst-a); color: #07110d; font-weight: 700; }
   details.bst-d > summary { cursor: pointer; font-weight: 650; padding: 4px 0; }
   `;
 
@@ -2124,12 +2521,12 @@ calm, sleepy mood`);
     const histKey = "bda.promptHistory";
     const hist = () => { try { return JSON.parse(localStorage.getItem(histKey) || "[]"); } catch (e) { return []; } };
     const addHist = (keys) => { try { localStorage.setItem(histKey, JSON.stringify(hist().concat(keys).slice(-800))); } catch (e) {} };
-    const ui = { species: "random", gender: "random", belly: "", count: 3, q: "", favOnly: false };
+    const ui = { species: "random", gender: "random", belly: "", count: 3, form: "random", q: "", favOnly: false, focus: "", aiN: 25 };
     try { Object.assign(ui, JSON.parse(localStorage.getItem("bda.studioUi") || "{}")); } catch (e) {}
-    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count })); } catch (e) {} };
+    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form })); } catch (e) {} };
 
     el.classList.add("bst");
-    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="saved">Saved<i data-n></i></button><button data-t="notes">Notes</button><button data-t="rules">Rules</button></div><div data-body></div>`;
+    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="saved">Saved<i data-n></i></button><button data-t="notes">Notes</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div>`;
     const body = el.querySelector("[data-body]");
     el.querySelector(".bst-tabs").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; render(); } };
 
@@ -2155,6 +2552,7 @@ calm, sleepy mood`);
       if (tab === "gen") renderGen();
       else if (tab === "saved") renderSaved();
       else if (tab === "notes") renderNotes();
+      else if (tab === "keys") renderKeys();
       else renderRules();
     }
 
@@ -2176,7 +2574,10 @@ calm, sleepy mood`);
     function renderGen() {
       const sp = rules.species;
       body.innerHTML = `<div class="bst-ctl">
-          <div><label>Species</label><select data-k="species"><option value="random">Random (any turned on)</option>${sp.map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${esc(s.title)}${s.kind === "feral" ? " (feral)" : " (anthro)"}</option>`).join("")}</select></div>
+          <div><label>Creature</label><select data-k="species"><option value="random">Random (any turned on)</option>
+            <optgroup label="Usually anthro">${sp.filter((s) => s.kind === "anthro").map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${esc(s.title)}</option>`).join("")}</optgroup>
+            <optgroup label="Usually feral">${sp.filter((s) => s.kind !== "anthro").map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${esc(s.title)}</option>`).join("")}</optgroup></select></div>
+          <div><label>Anthro?</label><div class="bst-seg" data-seg="form">${[["random", "Mixed"], ["anthro", "Anthro"], ["feral", "Feral"]].map(([v, t]) => `<button data-v="${v}" class="${ui.form === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
           <div><label>Gender</label><select data-k="gender"><option value="random">Random</option><option>Male</option><option>Female</option></select></div>
           <div><label>Belly</label><select data-k="belly"><option value="">Default (${esc(rules.belly.size)})</option>${Object.keys(rules.belly.sizes).map((k) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></div>
           <div><label>How many</label><select data-k="count">${[1, 3, 5, 10].map((n) => `<option>${n}</option>`).join("")}</select></div>
@@ -2184,6 +2585,65 @@ calm, sleepy mood`);
         <div class="bst-row"><button class="bst-btn a" data-x="gen">✦ Generate</button>${results.length ? `<button class="bst-btn" data-x="saveall">Save all</button><button class="bst-btn" data-x="clear">Clear</button>` : ""}<span class="bst-saved">${hist().length ? `Never repeats a recent combination (${hist().length} remembered)` : ""}</span></div>
         <div class="bst-list">${results.length ? results.map((p) => promptCard(p, false)).join("") : `<div class="bst-empty">Pick options (or leave them on Random) and tap <b>Generate</b>.<br>Change the wording, species, poses and more under <b>Rules</b>.</div>`}</div>`;
       body.querySelectorAll("[data-k]").forEach((s) => { s.value = String(ui[s.dataset.k]); s.onchange = () => { ui[s.dataset.k] = s.dataset.k === "count" ? +s.value : s.value; saveUi(); }; });
+      body.querySelector('[data-seg="form"]').onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; ui.form = b.dataset.v; saveUi(); renderGen(); };
+    }
+
+    // ---------------------------------------------------------------- Add keys (bulk) + AI manual
+    let pendingBulk = null;
+    function renderKeys() {
+      const keys = P.keyList(rules);
+      body.innerHTML = `
+        <div class="bst-sec"><h3>Add lots of keys at once</h3>
+          <p>Paste entries in this format (or the reply from an AI, as is). Duplicates are skipped automatically.</p>
+          <div class="bst-code" style="font-size:12px">[poses.anthro]
+sitting on a windowsill, one leg dangling
+stretched out on a rug, belly up
+
+[colors.lion]
+F: pale sandy coat with a cream belly
+
+[species]
+otter | Otter | river otter | feral | hunt</div>
+          <textarea rows="10" data-bulk placeholder="Paste keys here…" style="margin-top:10px"></textarea>
+          <div class="bst-row"><button class="bst-btn" data-x="bulkcheck">Check</button><button class="bst-btn a" data-x="bulkadd">Add to my keys</button><span class="bst-saved" data-bulkst></span></div>
+          <div data-bulkrep class="bst-meta"></div>
+        </div>
+        <div class="bst-sec"><h3>Get more from an AI</h3>
+          <p>Copies a mini instruction manual — paste it into ChatGPT, Claude, Gemini etc., then paste its reply in the box above.</p>
+          <div class="bst-ctl">
+            <div><label>Which keys</label><select data-ai="focus"><option value="">All word lists</option>
+              <option value="poses">All poses</option><option value="expressions">All expressions</option><option value="roles">All situations</option><option value="backgrounds">All backgrounds</option><option value="colors">All creature colors</option><option value="newspecies">New creatures</option>
+              ${keys.map((k) => `<option value="${k}">${k}</option>`).join("")}</select></div>
+            <div><label>New entries per key</label><select data-ai="aiN">${[10, 25, 50, 100].map((n) => `<option>${n}</option>`).join("")}</select></div>
+          </div>
+          <div class="bst-row"><button class="bst-btn a" data-x="aicopy">Copy AI instructions</button><button class="bst-btn" data-x="aiview">Show them</button></div>
+          <div data-aiout></div>
+        </div>
+        <div class="bst-sec"><h3>Back up or share your keys</h3><p>Every list in the same format, so you can paste it back later or on another device.</p>
+          <div class="bst-row"><button class="bst-btn" data-x="export">Copy all my keys</button><span class="bst-saved">${keys.length} keys · ${keys.reduce((a, k) => { const v = k.startsWith("colors.") ? (rules.species.find((x) => x.id === k.slice(7)) || {}).colors : k.split(".").reduce((o, x) => (o ? o[x] : undefined), rules); return a + ((v && v.length) || 0); }, 0)} entries</span></div></div>`;
+      body.querySelectorAll("[data-ai]").forEach((n) => { n.value = String(ui[n.dataset.ai]); n.onchange = () => { ui[n.dataset.ai] = n.dataset.ai === "aiN" ? +n.value : n.value; }; });
+      const ta = body.querySelector("[data-bulk]");
+      ta.oninput = () => { pendingBulk = null; body.querySelector("[data-bulkrep]").textContent = ""; };
+    }
+    function focusKeys() {
+      const all = P.keyList(rules);
+      const f = ui.focus;
+      if (!f) return all.filter((k) => !k.startsWith("colors."));
+      if (f === "colors") return all.filter((k) => k.startsWith("colors."));
+      if (f === "newspecies") return ["species"];
+      if (all.includes(f)) return [f];
+      return all.filter((k) => k.startsWith(f + "."));
+    }
+    function aiText() {
+      const keys = focusKeys();
+      let t = P.aiManual(rules, keys.filter((k) => k !== "species"), ui.aiN);
+      if (keys.includes("species")) t = P.aiManual(rules, ["colors." + rules.species[0].id], ui.aiN).split("KEYS TO WRITE")[0] +
+        `KEYS TO WRITE:\n[species] — about ${Math.min(ui.aiN, 30)} NEW creatures not already in this list: ${rules.species.map((x) => x.title).join(", ")}\nThen for each new creature a [colors.id] section with 4–6 color lines.\n`;
+      return t;
+    }
+    function bulkReport(r) {
+      const lines = r.report.map(([k, a, d]) => `${k}: +${a}${d ? ` (${d} already there)` : ""}`);
+      return (lines.join(" · ") || "Nothing new found.") + (r.errors.length ? " — ⚠ " + r.errors.slice(0, 4).join(" · ") : "");
     }
 
     function renderSaved() {
@@ -2288,6 +2748,7 @@ calm, sleepy mood`);
         for (const x of (studio.rules && studio.rules.species) || []) stored[x.id] = x;
         const list = rules.species.map((s) => {
           const o = stored[s.id] || {};
+          if (o.custom) return Object.assign({}, o, { on: s.on, weight: s.weight });
           const e = { id: s.id, on: s.on, weight: s.weight };
           if (o.customColors) { e.colors = s.colors; e.customColors = true; }
           if (o.customDesc) { e.desc = s.desc; e.customDesc = true; }
@@ -2311,9 +2772,25 @@ calm, sleepy mood`);
       const x = b.dataset.x;
       const card = b.closest("[data-id]");
       const p = card && findPrompt(card.dataset.id);
+      if (x === "bulkcheck" || x === "bulkadd") {
+        const ta = body.querySelector("[data-bulk]");
+        const r = P.applyBulk(studio, P.parseBulk(ta.value));
+        body.querySelector("[data-bulkrep]").textContent = bulkReport(r);
+        if (x === "bulkadd") {
+          const added = r.report.reduce((a, q) => a + q[1], 0);
+          if (!added) return toast("Nothing new to add", true);
+          studio = r.studio; rules = P.rulesOf(studio); persist(true);
+          ta.value = ""; toast(`Added ${added} new key${added === 1 ? "" : "s"}`);
+          body.querySelector("[data-bulkst]").textContent = `Added ${added} ✓`;
+        }
+        return;
+      }
+      if (x === "aicopy") return copy(aiText());
+      if (x === "aiview") { const o = body.querySelector("[data-aiout]"); o.innerHTML = `<div class="bst-code" style="margin-top:10px;max-height:320px;overflow:auto">${esc(aiText())}</div>`; return; }
+      if (x === "export") return copy(P.exportKeys(rules));
       if (x === "gen") {
         try {
-          results = P.generateMany(rules, { species: ui.species, gender: ui.gender, belly: ui.belly }, ui.count, hist()).concat(ui.count === 1 ? results.slice(0, 4) : []);
+          results = P.generateMany(rules, { species: ui.species, gender: ui.gender, belly: ui.belly, form: ui.form }, ui.count, hist()).concat(ui.count === 1 ? results.slice(0, 4) : []);
           addHist(results.slice(0, ui.count).map((r) => r.key));
         } catch (er) { return toast(er.message, true); }
         renderGen();
@@ -2324,7 +2801,7 @@ calm, sleepy mood`);
       else if (x === "save" && p) { studio.saved[p.id] = Object.assign({}, p, { updatedAt: Date.now(), note: "" }); persist(true); toast("Saved"); render(); }
       else if (x === "reroll" && p) {
         const sp = rules.species.find((s) => s.id === p.species);
-        const n = P.generate(rules, { species: sp ? sp.id : "random", gender: p.gender, belly: ui.belly, avoid: new Set(hist().concat(results.map((r) => r.key))) });
+        const n = P.generate(rules, { species: sp ? sp.id : "random", gender: p.gender, belly: ui.belly, form: p.form || ui.form, avoid: new Set(hist().concat(results.map((r) => r.key))) });
         addHist([n.key]);
         results = results.map((r) => (r.id === p.id ? n : r));
         renderGen();
