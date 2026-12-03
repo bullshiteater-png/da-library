@@ -1709,6 +1709,36 @@ plain gradient background`),
 simple sandy ground and plain sky
 plain gradient background`)
     },
+    markings: L(`a pale blaze down the face
+darker stripes across the shoulders
+faint spots along the back and flanks
+a white chest patch
+socks of lighter fur on the legs
+a dark dorsal stripe down the spine
+a scar across one eye
+freckle-like spots on the muzzle
+ringed markings on the tail
+a pale underside fading into darker sides
+glowing, tattoo-like swirls on the shoulders
+two-tone ears`),
+    markingChance: 35,
+    accessories: L(`a simple leather collar
+a bandana tied around the neck
+a gold anklet
+a few ear piercings
+a flower crown
+a ribbon tied around the tail
+light leg wraps
+a loose silk scarf
+a beaded necklace
+round glasses
+a plain hair tie in the mane
+a small bell on a ribbon
+a headband
+wrist cuffs
+a pendant on a thin chain`),
+    accessoryChance: 0,
+    perchanceUrl: "https://perchance.org/urvillain-imagine",
     negative: "text, speech bubble, words, watermark, signature, logo, collar, saddle, harness, clothing, jewelry, accessories, genitalia, extra limbs, extra tails, deformed anatomy, multiple characters, blurry, low quality",
     closing: { on: true, text: "No text, no dialogue, no speech bubbles, no accessories (no collars, saddles or clothing props), no visible genitalia." },
     extra: "",
@@ -2223,6 +2253,79 @@ silver dapple coat with a pale mane`);
 copper scales with green-tinted wings`);
   })(DEFAULT_RULES);
 
+
+  // ---------------------------------------------------------------- v6: changeable colors + creature patterns
+  (function v6(R) {
+    R.palette = L(`golden
+tawny
+sandy
+cream
+snow-white
+ivory
+silver-grey
+smoky grey
+charcoal
+jet-black
+chocolate brown
+russet red
+fiery orange
+copper
+honey blond
+lilac
+lavender
+deep purple
+royal blue
+icy blue
+teal
+emerald green
+mint green
+neon green
+crimson
+rose pink
+pastel pink
+peach
+midnight blue
+gold-and-black
+rainbow-tinted
+iridescent pearl-white`);
+    R.eyes = L(`amber eyes
+gold eyes
+green eyes
+icy blue eyes
+violet eyes
+red eyes
+mismatched blue and gold eyes
+glowing eyes`);
+    R.colorMode = "natural"; // natural = the creature's own color list · custom = palette + patterns · mix = either
+    R.eyeChance = 30;
+    const PAT = {
+      cat: `tabby stripes|calico patches|tuxedo markings|darker points on the ears, paws and tail|small spots|a solid coat with a paler belly`,
+      wolf_a: `a darker saddle across the back|a pale masked face|a solid coat with a paler belly|darker shading along the spine`,
+      werewolf: `shaggy mottling|a dark stripe down the spine|a solid, wild coat|a paler chest ruff`,
+      fox: `a white-tipped tail and dark socks|a cross-shaped shoulder marking|a pale chest and cheeks|a solid coat`,
+      horse: `dapples|pinto patches|appaloosa spots over the hips|roan ticking|a blaze and white socks|a solid coat with a darker mane and tail`,
+      unicorn: `soft dapples|a solid coat with a pastel mane|shimmering speckles`, pegasus: `dapples|pale feathered wings|a solid coat with darker wingtips`,
+      zebra: `bold stripes|thin, dense stripes|faded shadow stripes`,
+      lion: `a darker mane and tail tuft|faint cub spots on the legs|a paler belly and muzzle`,
+      cougar: `a solid coat with a dark-tipped tail|a pale muzzle and chest|faint spots on the legs`,
+      tiger: `bold stripes|thin, close-set stripes|broken, wavy stripes`,
+      snowleopard: `smoky rosettes|large open rosettes|a ringed, fluffy tail`, leopard: `small dense rosettes|large rosettes|faint ghost rosettes`,
+      jaguar: `big broken rosettes with center spots|dense rosettes`, cheetah: `solid round spots and tear marks|blotchy king-cheetah stripes`,
+      lynx: `faint spots|a ticked, frosted coat|bold cheek ruffs and tufted ears`, hyena: `scattered dark spots|faint stripes|a bristly mane`,
+      bear: `a solid coat|a pale chest blaze|silver-tipped fur on the hump`, coyote: `a grizzled, ticked coat|a dark-tipped tail`,
+      wolf_f: `a darker saddle across the back|a pale masked face|a solid coat with a paler belly|darker shading along the spine`,
+      velociraptor: `dark bands across the feathers|speckles|a striped tail`, utahraptor: `banded feathers|a pale throat|darker stripes along the back`,
+      dragon: `a contrasting underbelly|glowing veins|patterned wing membranes|metallic scale edges`, trex: `dark bands|mottled blotches|a pale underside`,
+      croc: `dark bands|a pale underside|mottled scutes`, dog: `spots|large patches|a saddle pattern|a masked face`,
+      rabbit: `patches|a pale belly|darker ear tips`, dragon_a: `contrasting stripes|a pale belly|darker horn tips`
+    };
+    const COAT = { anthro: "fur", horse: "coat", hunt: "coat", raptor: "scales" };
+    for (const x of R.species) {
+      x.patterns = (PAT[x.id] || "a solid coat|darker markings|a paler underside").split("|");
+      x.coat = /raptor|dragon|trex|croc|kobold/.test(x.id) || x.feralGroup === "raptor" ? (/velociraptor|utahraptor/.test(x.id) ? "feathers" : "scales") : x.kind === "anthro" ? "fur" : COAT[x.group] || "coat";
+    }
+  })(DEFAULT_RULES);
+
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const pick = (a, rnd) => (a && a.length ? a[Math.floor(rnd() * a.length)] : "");
 
@@ -2257,6 +2360,7 @@ copper scales with green-tinted wings`);
           if (o.on != null) s.on = o.on;
           if (o.weight != null) s.weight = o.weight;
           if (o.customColors && Array.isArray(o.colors)) s.colors = o.colors;
+          if (o.customPatterns && Array.isArray(o.patterns)) s.patterns = o.patterns;
           if (o.customDesc && o.desc) s.desc = o.desc;
           return s;
         });
@@ -2269,12 +2373,13 @@ copper scales with green-tinted wings`);
     const removed = (u.removed && typeof u.removed === "object") ? u.removed : {};
     const D = DEFAULT_RULES;
     for (const path of keyList(r)) {
-      if (path.startsWith("colors.")) {
-        const id = path.slice(7);
+      const spk = /^(colors|patterns)\.(.+)$/.exec(path);
+      if (spk) {
+        const [, f, id] = spk;
         const sp = r.species.find((x) => x.id === id), d = D.species.find((x) => x.id === id);
-        if (!sp || !d || sp.colors === d.colors) continue;
+        if (!sp || !d || !d[f] || sp[f] === d[f]) continue;
         const gone = removed[path] || [];
-        sp.colors = (sp.colors || []).concat(d.colors.filter((x) => !(sp.colors || []).includes(x) && !gone.includes(x)));
+        sp[f] = (sp[f] || []).concat(d[f].filter((x) => !(sp[f] || []).includes(x) && !gone.includes(x)));
         continue;
       }
       const mine = getP(u, path), def = getP(D, path);
@@ -2326,11 +2431,32 @@ copper scales with green-tinted wings`);
         build: pick((rules.builds || {})[grp], rnd),
         extraDetail: pick((rules.details || {})[grp], rnd),
         mood: pick(rules.atmosphere, rnd),
+        markings: rnd() * 100 < (+rules.markingChance || 0) ? pick(rules.markings, rnd) : "",
+        mainColor: "", accentColor: "", pattern: "", eyes: rnd() * 100 < (+rules.eyeChance || 0) ? pick(rules.eyes, rnd) : "",
+        accessory: rnd() * 100 < (+rules.accessoryChance || 0) ? pick(rules.accessories, rnd) : "",
         form: Math.floor(rnd() * 3)
       };
       // Things you picked yourself instead of random ("__none" = leave it out).
       const lock = opts.lock || {};
       for (const k in lock) if (lock[k] && k in parts && k !== "form") parts[k] = lock[k] === "__none" ? "" : String(lock[k]).replace(/^[MF]:\s*/, "");
+      // Changeable colors: main color + pattern (from this creature) + accent color.
+      const mode = opts.colorMode || rules.colorMode || "natural";
+      const wantCustom = lock.mainColor || lock.accentColor || lock.pattern || mode === "custom" || (mode === "mix" && rnd() < 0.5);
+      if (wantCustom && lock.color == null) {
+        const pal = rules.palette || [];
+        const main = lock.mainColor && lock.mainColor !== "__none" ? lock.mainColor : pick(pal, rnd);
+        const pat = lock.pattern === "__none" ? "" : lock.pattern || pick(sp.patterns || [], rnd);
+        let acc = lock.accentColor && lock.accentColor !== "__none" ? lock.accentColor : pick(pal.filter((x) => x !== main), rnd);
+        const coat = sp.coat || "fur";
+        parts.mainColor = main; parts.pattern = pat; parts.accentColor = acc;
+        if (pat && /solid/.test(pat)) { parts.color = `solid ${main} ${coat}` + pat.replace(/^a solid,?\s*(\w+,?\s*)?(coat|fur)/i, ""); parts.accentColor = ""; }
+        else parts.color = `${main} ${coat}` + (pat ? ` with ${pat}${lock.accentColor === "__none" ? "" : " in " + acc}` : "");
+      }
+      if (parts.eyes && parts.color) parts.color += `, ${parts.eyes}`;
+      // Typed-in text always wins ("force").
+      if (opts.forceColor && opts.forceColor.trim()) parts.color = opts.forceColor.trim().replace(/[.\s]+$/, "");
+      if (opts.forceMarkings && opts.forceMarkings.trim()) parts.markings = opts.forceMarkings.trim().replace(/[.\s]+$/, "");
+      if (opts.forceAccessory && opts.forceAccessory.trim()) parts.accessory = opts.forceAccessory.trim().replace(/[.\s]+$/, "");
       if (opts.layout != null && opts.layout !== "" && opts.layout !== "random") parts.form = +opts.layout;
       if (opts.lick === "off") parts.lick = "";
       else if (opts.lick === "on" && sp.bigcat && !parts.lick) parts.lick = pick(rules.lipLick.text, rnd);
@@ -2356,6 +2482,8 @@ copper scales with green-tinted wings`);
     if (parts.form === 0) {
       s.push(`${who}, with ${art(parts.build)}.`);
       if (parts.color) s.push(`${cap(parts.color)}.`);
+      if (parts.markings) s.push(`Markings: ${parts.markings}.`);
+      if (parts.accessory) s.push(`${T} wears ${parts.accessory}.`);
       s.push(`${T} ${fill(parts.role, p)}.`);
       s.push(`${cap(fill(parts.pose, p))}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
       s.push(`Camera: ${cam}.`);
@@ -2363,22 +2491,29 @@ copper scales with green-tinted wings`);
       s.push(`${T} has ${belly}.`);
     } else if (parts.form === 1) {
       s.push(`${cap(cam)} of ${who.replace(/^A /, "a ")}${parts.color ? ", " + parts.color : ""}.`);
-      s.push(`${T} ${fill(parts.role, p)}${parts.build ? ", with " + art(parts.build) : ""}.`);
+      if (parts.markings) s.push(`Markings: ${parts.markings}.`);
+      s.push(`${T} ${fill(parts.role, p)}${parts.build ? ", with " + art(parts.build) : ""}${parts.accessory ? ", wearing " + parts.accessory : ""}.`);
       s.push(`${cap(fill(parts.pose, p))}.`);
       s.push(`${cap(p.their)} belly is ${size.replace(/^an? /, "").replace(/ belly$/, "")}, ${parts.shape} and ${parts.detail}${parts.motion ? ", " + parts.motion : ""}.`);
       s.push(`${cap(p.their)} expression: ${exprTxt}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
     } else {
       s.push(`${who}, with ${art(parts.build)}.`);
       if (parts.color) s.push(`${cap(parts.color)}.`);
+      if (parts.markings || parts.accessory) s.push(`${parts.markings ? "Markings: " + parts.markings + ". " : ""}${parts.accessory ? T + " wears " + parts.accessory + "." : ""}`.trim());
       s.push(`${cap(fill(parts.pose, p))}. Camera angle: ${cam}.`);
       s.push(`${T} ${fill(parts.role, p)}. Expression: ${exprTxt}.`);
       s.push(`${T} has ${belly}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
     }
     s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`);
     if (rules.extra && rules.extra.trim()) s.push(rules.extra.trim());
-    if (rules.closing && rules.closing.on && rules.closing.text && !opts.noClosing) s.push(rules.closing.text);
+    if (rules.closing && rules.closing.on && rules.closing.text && !opts.noClosing) {
+      // With an accessory, the "no accessories" part of the closing line is dropped.
+      s.push(parts.accessory ? rules.closing.text.replace(/,?\s*no accessories(\s*\([^)]*\))?/i, "").replace(/\s+,/g, ",") : rules.closing.text);
+    }
+    let negative = rules.negative || "";
+    if (parts.accessory) negative = negative.split(/\s*,\s*/).filter((w) => !/^(collar|saddle|harness|clothing|jewelry|accessories)$/i.test(w)).join(", ");
     const text = (rules.style.trim() + " " + s.join(" ")).replace(/\s*\n+\s*/g, " ");
-    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: titleFor(sp, g, form), species: sp.id, form, negative: rules.negative || "", picks: parts, gender: g, text, key, createdAt: Date.now() };
+    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: titleFor(sp, g, form), species: sp.id, form, negative, picks: parts, gender: g, text, key, createdAt: Date.now() };
   }
 
   function generateMany(rules, opts, n, history) {
@@ -2433,8 +2568,10 @@ copper scales with green-tinted wings`);
   function keyList(rules) {
     const keys = [];
     for (const g of GROUPED) for (const grp of GROUPS) keys.push(g + "." + grp);
-    keys.push("cameras", "lighting", "atmosphere", "lipLick.text", "belly.shape", "belly.detail", "belly.motion");
+    keys.push("markings", "accessories", "cameras", "lighting", "atmosphere", "lipLick.text", "belly.shape", "belly.detail", "belly.motion");
+    keys.push("palette", "eyes");
     for (const sp of rules.species) keys.push("colors." + sp.id);
+    for (const sp of rules.species) keys.push("patterns." + sp.id);
     return keys;
   }
   const KEY_HELP = {
@@ -2444,6 +2581,8 @@ copper scales with green-tinted wings`);
     backgrounds: "a minimal/simple background (e.g. \"plain gradient background\")",
     builds: "a body build ending in the word build (e.g. \"lean, muscular build\")",
     details: "a small extra detail about tail/ears/mane/feathers (e.g. \"tail tip twitching\")",
+    markings: "a fur/scale marking (e.g. \"darker stripes across the shoulders\")",
+    accessories: "an accessory the character wears (e.g. \"a bandana tied around the neck\")",
     cameras: "a camera angle (e.g. \"low angle looking up at {them}\")",
     lighting: "a lighting phrase (e.g. \"soft warm rim light\")",
     atmosphere: "a mood ending in mood or atmosphere (e.g. \"lazy, relaxed mood\")",
@@ -2451,9 +2590,13 @@ copper scales with green-tinted wings`);
     "belly.shape": "belly shape words (e.g. \"heavily rounded\")",
     "belly.detail": "the bloated / someone-inside description (e.g. \"irregularly bloated, with uneven contours and soft lumps that suggest someone is inside\")",
     "belly.motion": "an extra belly touch (e.g. \"one side bulging more than the other\")",
-    colors: "a coat/fur/scale description; start with M: or F: for males or females only"
+    colors: "a coat/fur/scale description; start with M: or F: for males or females only",
+    patterns: "a pattern/marking layout this creature can have, without colors (e.g. \"bold stripes\", \"dapples\")",
+    palette: "a color name used for custom colors (e.g. \"lavender\", \"jet-black\")",
+    eyes: "an eye color (e.g. \"icy blue eyes\")"
   };
   const GROUP_HELP = { anthro: "anthros (teasing / controlling)", horse: "horses (have swallowed their Master; heavy, grounded)", hunt: "big cats, wolves, bears and other ferals (showing off after a hunt)", raptor: "raptors, dinosaurs, dragons and crocodiles" };
+  const spField = (rules, k) => { const m = /^(colors|patterns)\.(.+)$/.exec(k); return m ? (rules.species.find((x) => x.id === m[2]) || {})[m[1]] : null; };
   const getP = (o, path) => path.split(".").reduce((a, k) => (a ? a[k] : undefined), o);
 
   // Text format:   [poses.anthro]  then one entry per line.   [species] lines:  id | Title | noun | anthro/feral | hunt/horse/raptor
@@ -2507,23 +2650,25 @@ copper scales with green-tinted wings`);
       const kind = sp.kind === "anthro" ? "anthro" : "feral";
       const fg = GROUPS.includes(sp.feralGroup) && sp.feralGroup !== "anthro" ? sp.feralGroup : "hunt";
       list.push({ id, title: String(sp.title).slice(0, 40), noun: String(sp.noun || sp.title).toLowerCase(), desc: (kind === "anthro" ? "anthro " : "feral ") + String(sp.noun || sp.title).toLowerCase(),
-        kind, group: kind === "anthro" ? "anthro" : fg, feralGroup: fg, forms: "both", bigcat: !!sp.bigcat, on: true, weight: 1, genders: "both", colors: (sp.colors || []).slice(0, 50), custom: true });
+        kind, group: kind === "anthro" ? "anthro" : fg, feralGroup: fg, forms: "both", bigcat: !!sp.bigcat, on: true, weight: 1, genders: "both", colors: (sp.colors || []).slice(0, 50), patterns: (sp.patterns || []).slice(0, 30), coat: kind === "anthro" ? "fur" : fg === "raptor" ? "scales" : "coat", custom: true });
       rules.species.push(list[list.length - 1]);
       valid.add("colors." + id);
+      valid.add("patterns." + id);
       report.push(["species " + id, 1, 0]);
     }
     for (const key in parsed.lists) {
       if (!valid.has(key)) { errors.push(`Unknown key [${key}] — skipped`); continue; }
       const lines = parsed.lists[key].map((x) => x.replace(/\s+/g, " ").replace(/[.;]+$/, "").trim()).filter((x) => x.length > 1 && x.length < 400);
-      if (key.startsWith("colors.")) {
-        const id = key.slice(7);
+      const spk = /^(colors|patterns)\.(.+)$/.exec(key);
+      if (spk) {
+        const [, f, id] = spk;
         const sp = rules.species.find((x) => x.id === id);
-        const cur = sp.colors || [];
+        const cur = sp[f] || [];
         const add = lines.filter((x) => !cur.some((c) => c.toLowerCase() === x.toLowerCase()));
         const list = (u.species = u.species || []);
         let o = list.find((x) => x.id === id);
         if (!o) { o = { id }; list.push(o); }
-        o.colors = cur.concat(add); o.customColors = true;
+        o[f] = cur.concat(add); o[f === "colors" ? "customColors" : "customPatterns"] = true;
         report.push([key, add.length, lines.length - add.length]);
         continue;
       }
@@ -2543,7 +2688,7 @@ copper scales with green-tinted wings`);
   function exportKeys(rules) {
     let out = "# Better DeviantArt — Prompt Studio keys\n# Paste this into Prompt Studio → Add keys to load it again.\n";
     for (const k of keyList(rules)) {
-      const v = k.startsWith("colors.") ? (rules.species.find((x) => x.id === k.slice(7)) || {}).colors : getP(rules, k);
+      const v = spField(rules, k) || getP(rules, k);
       if (v && v.length) out += `\n[${k}]\n` + v.join("\n") + "\n";
     }
     return out;
@@ -2554,7 +2699,7 @@ copper scales with green-tinted wings`);
     n = Math.max(5, Math.min(200, +n || 25));
     const keys = focus && focus.length ? focus : keyList(rules).filter((k) => !k.startsWith("colors."));
     const ex = (k) => {
-      const v = k.startsWith("colors.") ? (rules.species.find((x) => x.id === k.slice(7)) || {}).colors : getP(rules, k);
+      const v = spField(rules, k) || getP(rules, k);
       return (v || []).slice(0, 3).map((x) => "  - " + x).join("\n");
     };
     const help = (k) => { const [a, b] = k.split("."); return (KEY_HELP[k] || KEY_HELP[a] || "") + (GROUP_HELP[b] ? " — for " + GROUP_HELP[b] : ""); };
@@ -2672,9 +2817,12 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     const addRecent = (list) => { try { localStorage.setItem(recentKey, JSON.stringify(list.concat(recent()).slice(0, 150))); } catch (e) {} };
     const addHist = (keys) => { try { localStorage.setItem(histKey, JSON.stringify(hist().concat(keys).slice(-800))); } catch (e) {} };
     const ui = { species: "random", gender: "random", belly: "", count: 3, form: "random", q: "", favOnly: false, focus: "", aiN: 25,
-      lock: {}, layout: "random", lick: "auto", closing: true, coll: "", unusedOnly: false, picksOpen: false };
+      lock: {}, layout: "random", lick: "auto", closing: true, forceColor: "", forceMarkings: "", forceAccessory: "", coll: "", unusedOnly: false, picksOpen: false };
     try { Object.assign(ui, JSON.parse(localStorage.getItem("bda.studioUi") || "{}")); } catch (e) {}
-    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, closing: ui.closing, picksOpen: ui.picksOpen })); } catch (e) {} };
+    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, closing: ui.closing, picksOpen: ui.picksOpen, colorMode: ui.colorMode, forceColor: ui.forceColor, forceMarkings: ui.forceMarkings, forceAccessory: ui.forceAccessory })); } catch (e) {}
+      // share with the Perchance helper
+      try { if (root.chrome && chrome.storage && chrome.storage.local) chrome.storage.local.set({ studioUi: genOpts() }); } catch (e) {}
+    };
 
     el.classList.add("bst");
     el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div>`;
@@ -2720,6 +2868,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           <button class="bst-btn a sm" data-x="copy">Copy prompt</button>
           <button class="bst-btn sm" data-x="copyall">Copy title + prompt</button>
           ${p.negative ? `<button class="bst-btn sm" data-x="copyneg">Copy negative</button>` : ""}
+          <button class="bst-btn sm" data-x="perchance" title="Opens your Perchance generator with this prompt filled in">▶ Perchance</button>
           ${saved ? `<button class="bst-btn sm" data-x="used">${p.used ? "✓ Used" : "Mark used"}</button><button class="bst-btn sm" data-x="vary">Variations</button><button class="bst-btn sm danger" data-x="del">Delete</button>`
             : `<button class="bst-btn sm" data-x="save">${isSaved ? "Saved ✓" : "Save"}</button>${where === "history" ? "" : `<button class="bst-btn sm" data-x="reroll">Re-roll</button>`}<button class="bst-btn sm" data-x="vary">Variations</button>${p.picks ? `<button class="bst-btn sm" data-x="lockpicks" title="Keep this prompt's color, pose, camera… for the next ones">Use these picks</button>` : ""}`}
         </div>
@@ -2743,7 +2892,11 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       const g = groupNow();
       const G = g ? g.grp : null;
       return [
-        ["color", "Colors / markings", g ? g.sp.colors : null, false],
+        ["color", "Natural colors (creature's own)", g ? g.sp.colors : null, false],
+        ["mainColor", "Main color", rules.palette, false],
+        ["pattern", "Pattern" + (g ? " (" + g.sp.title + ")" : ""), g ? g.sp.patterns : null, true],
+        ["accentColor", "Pattern color", rules.palette, true],
+        ["eyes", "Eye color", rules.eyes, true],
         ["role", "Situation", g ? rules.roles[g.roleGrp] : null, false],
         ["pose", "Pose", G ? rules.poses[G] : null, false],
         ["camera", "Camera angle", rules.cameras, false],
@@ -2755,18 +2908,27 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         ["motion", "Extra belly touch", rules.belly.motion, true],
         ["light", "Lighting", rules.lighting, false],
         ["bg", "Background", G ? rules.backgrounds[G] : null, false],
-        ["mood", "Mood", rules.atmosphere, true]
+        ["mood", "Mood", rules.atmosphere, true],
+        ["markings", "Markings", rules.markings, true],
+        ["accessory", "Accessory", rules.accessories, true]
       ];
     }
     function picksHtml() {
       const defs = pickDefs();
-      const nSet = Object.keys(ui.lock).filter((k) => ui.lock[k]).length + (ui.layout !== "random" ? 1 : 0) + (ui.lick !== "auto" ? 1 : 0) + (ui.closing === false ? 1 : 0);
+      const nSet = Object.keys(ui.lock).filter((k) => ui.lock[k]).length + ["forceColor", "forceMarkings", "forceAccessory"].filter((k) => (ui[k] || "").trim()).length + (ui.layout !== "random" ? 1 : 0) + (ui.lick !== "auto" ? 1 : 0) + (ui.closing === false ? 1 : 0);
       const short = (t) => (t.length > 70 ? t.slice(0, 68) + "…" : t);
       return `<details class="bst-box" data-picks${ui.picksOpen ? " open" : ""}><summary>Pick details ${nSet ? `<span class="bst-badge">${nSet} picked</span>` : `<span class="bst-saved">colors, pose, camera, background… (everything is random until you pick)</span>`}</summary>
         ${ui.species === "random" ? `<p class="bst-saved" style="margin:8px 0 0">Choose a creature above to pick its colors, pose, expression, build and background. Camera, belly, lighting and mood work for any creature.</p>` : ""}
+        <div class="bst-picks" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+          <div><label>Force colors / markings ✎</label><input type="text" data-force="forceColor" value="${esc(ui.forceColor || "")}" placeholder="Type anything, e.g. purple coat with a neon green mane"></div>
+          <div><label>Force markings ✎</label><input type="text" data-force="forceMarkings" value="${esc(ui.forceMarkings || "")}" placeholder="e.g. lightning-bolt marks on the hips"></div>
+          <div><label>Force accessory ✎</label><input type="text" data-force="forceAccessory" value="${esc(ui.forceAccessory || "")}" placeholder="e.g. a red bandana"></div>
+        </div>
+        <p class="bst-saved" style="margin:6px 0 0">Typed text is used in every prompt, for any creature, and beats the lists below. Clear the box to go back to random.</p>
         <div class="bst-picks">${defs.map(([k, label, list, optional]) => `<div><label>${label}</label><select data-lock="${k}"${!list ? " disabled" : ""}${ui.lock[k] ? ' class="set"' : ""}>
           <option value="">Random</option>${optional ? `<option value="__none"${ui.lock[k] === "__none" ? " selected" : ""}>— leave out —</option>` : ""}
           ${(list || []).map((x) => `<option value="${esc(x)}"${ui.lock[k] === x ? " selected" : ""}>${esc(short(x.replace(/^M:\s*/, "♂ ").replace(/^F:\s*/, "♀ ")))}</option>`).join("")}</select></div>`).join("")}
+          <div><label>Colors come from</label><select data-opt="colorMode">${[["", "Like in Rules"], ["natural", "Creature's natural colors"], ["custom", "Changeable colors + patterns"], ["mix", "A mix of both"]].map(([v, t]) => `<option value="${v}"${(ui.colorMode || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
           <div><label>Sentence layout</label><select data-opt="layout">${[["random", "Random"], ["0", "Layout 1 — description first"], ["1", "Layout 2 — camera first"], ["2", "Layout 3 — compact"]].map(([v, t]) => `<option value="${v}"${String(ui.layout) === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
           <div><label>Lip lick (big cats)</label><select data-opt="lick">${[["auto", "Like in Rules"], ["on", "Always"], ["off", "Never"]].map(([v, t]) => `<option value="${v}"${ui.lick === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
           <div><label>Closing rules line</label><select data-opt="closing"><option value="1"${ui.closing !== false ? " selected" : ""}>Add it</option><option value="0"${ui.closing === false ? " selected" : ""}>Leave it out</option></select></div>
@@ -2780,7 +2942,8 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         <button class="bst-chip" data-x="savepreset">＋ Save these settings as a preset</button></div>`;
     }
     function genOpts() {
-      return { species: ui.species, gender: ui.gender, belly: ui.belly, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, noClosing: ui.closing === false };
+      return { species: ui.species, gender: ui.gender, belly: ui.belly, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, noClosing: ui.closing === false,
+        colorMode: ui.colorMode || "", forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "" };
     }
 
     function renderGen() {
@@ -2801,8 +2964,9 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       body.querySelectorAll("[data-k]").forEach((s) => { s.value = String(ui[s.dataset.k]); s.onchange = () => { ui[s.dataset.k] = s.dataset.k === "count" ? +s.value : s.value; saveUi(); }; });
       body.querySelector('[data-seg="form"]').onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; ui.form = b.dataset.v; saveUi(); renderGen(); };
       const sel = body.querySelector('[data-k="species"]');
-      sel.onchange = () => { ui.species = sel.value; for (const k of ["color", "role", "pose", "expr", "build", "extraDetail", "bg"]) delete ui.lock[k]; saveUi(); renderGen(); };
+      sel.onchange = () => { ui.species = sel.value; for (const k of ["color", "pattern", "role", "pose", "expr", "build", "extraDetail", "bg"]) delete ui.lock[k]; saveUi(); renderGen(); };
       body.querySelectorAll("[data-lock]").forEach((n) => { n.onchange = () => { if (n.value) ui.lock[n.dataset.lock] = n.value; else delete ui.lock[n.dataset.lock]; saveUi(); n.classList.toggle("set", !!n.value); updBadge(); }; });
+      body.querySelectorAll("[data-force]").forEach((n) => { n.oninput = () => { ui[n.dataset.force] = n.value; saveUi(); }; n.onchange = updBadge; });
       body.querySelectorAll("[data-opt]").forEach((n) => { n.onchange = () => { const k = n.dataset.opt; ui[k] = k === "closing" ? n.value === "1" : n.value; saveUi(); updBadge(); }; });
       const det = body.querySelector("[data-picks]");
       det.ontoggle = () => { ui.picksOpen = det.open; saveUi(); };
@@ -2833,7 +2997,7 @@ otter | Otter | river otter | feral | hunt</div>
           <p>Copies a mini instruction manual — paste it into ChatGPT, Claude, Gemini etc., then paste its reply in the box above.</p>
           <div class="bst-ctl">
             <div><label>Which keys</label><select data-ai="focus"><option value="">All word lists</option>
-              <option value="poses">All poses</option><option value="expressions">All expressions</option><option value="roles">All situations</option><option value="backgrounds">All backgrounds</option><option value="colors">All creature colors</option><option value="newspecies">New creatures</option>
+              <option value="poses">All poses</option><option value="expressions">All expressions</option><option value="roles">All situations</option><option value="backgrounds">All backgrounds</option><option value="colors">All creature colors</option><option value="patterns">All creature patterns</option><option value="palette">Color palette</option><option value="newspecies">New creatures</option>
               ${keys.map((k) => `<option value="${k}">${k}</option>`).join("")}</select></div>
             <div><label>New entries per key</label><select data-ai="aiN">${[10, 25, 50, 100].map((n) => `<option>${n}</option>`).join("")}</select></div>
           </div>
@@ -2841,7 +3005,7 @@ otter | Otter | river otter | feral | hunt</div>
           <div data-aiout></div>
         </div>
         <div class="bst-sec"><h3>Back up or share your keys</h3><p>Every list in the same format, so you can paste it back later or on another device.</p>
-          <div class="bst-row"><button class="bst-btn" data-x="export">Copy all my keys</button><span class="bst-saved">${keys.length} keys · ${keys.reduce((a, k) => { const v = k.startsWith("colors.") ? (rules.species.find((x) => x.id === k.slice(7)) || {}).colors : k.split(".").reduce((o, x) => (o ? o[x] : undefined), rules); return a + ((v && v.length) || 0); }, 0)} entries</span></div></div>`;
+          <div class="bst-row"><button class="bst-btn" data-x="export">Copy all my keys</button><span class="bst-saved">${keys.length} keys · ${keys.reduce((a, k) => { const m2 = /^(colors|patterns)\.(.+)$/.exec(k); const v = m2 ? (rules.species.find((x) => x.id === m2[2]) || {})[m2[1]] : k.split(".").reduce((o, x) => (o ? o[x] : undefined), rules); return a + ((v && v.length) || 0); }, 0)} entries</span></div></div>`;
       body.querySelectorAll("[data-ai]").forEach((n) => { n.value = String(ui[n.dataset.ai]); n.onchange = () => { ui[n.dataset.ai] = n.dataset.ai === "aiN" ? +n.value : n.value; }; });
       const ta = body.querySelector("[data-bulk]");
       ta.oninput = () => { pendingBulk = null; body.querySelector("[data-bulkrep]").textContent = ""; };
@@ -2849,8 +3013,9 @@ otter | Otter | river otter | feral | hunt</div>
     function focusKeys() {
       const all = P.keyList(rules);
       const f = ui.focus;
-      if (!f) return all.filter((k) => !k.startsWith("colors."));
+      if (!f) return all.filter((k) => !/^(colors|patterns)\./.test(k));
       if (f === "colors") return all.filter((k) => k.startsWith("colors."));
+      if (f === "patterns") return all.filter((k) => k.startsWith("patterns."));
       if (f === "newspecies") return ["species"];
       if (all.includes(f)) return [f];
       return all.filter((k) => k.startsWith(f + "."));
@@ -2924,6 +3089,10 @@ otter | Otter | river otter | feral | hunt</div>
       ["details.hunt", "Big cat & wolf little details", ""],
       ["details.raptor", "Raptor little details", ""],
       ["atmosphere", "Mood / atmosphere", ""],
+      ["palette", "Color palette (changeable colors)", "Any color names, e.g. lavender, jet-black, neon green."],
+      ["eyes", "Eye colors", ""],
+      ["markings", "Markings", ""],
+      ["accessories", "Accessories", "Only used when you turn accessories on or pick one."],
       ["lighting", "Lighting", ""],
       ["backgrounds.anthro", "Anthro backgrounds", ""],
       ["backgrounds.horse", "Horse backgrounds", ""],
@@ -2957,12 +3126,19 @@ otter | Otter | river otter | feral | hunt</div>
             <div><label>Big cats lick lips</label><select data-r="lipLick.chance">${[0, 25, 50, 75, 100].map((n) => `<option value="${n}">${n ? n + "% of the time" : "Never"}</option>`).join("")}</select></div>
           </div>
           <details class="bst-d" style="margin-top:10px"><summary>Colors &amp; descriptions per species</summary>
-          ${sp.map((s, i) => `<div style="margin-top:10px"><label>${esc(s.title)} — description</label><input type="text" data-spd="${i}" value="${esc(s.desc)}"><label style="margin-top:6px">${esc(s.title)} — colors (one per line; start a line with M: or F: for males or females only)</label><textarea rows="3" data-spc="${i}">${esc((s.colors || []).join("\n"))}</textarea></div>`).join("")}
+          ${sp.map((s, i) => `<div style="margin-top:10px"><label>${esc(s.title)} — description</label><input type="text" data-spd="${i}" value="${esc(s.desc)}"><label style="margin-top:6px">${esc(s.title)} — colors (one per line; start a line with M: or F: for males or females only)</label><textarea rows="3" data-spc="${i}">${esc((s.colors || []).join("\n"))}</textarea><label style="margin-top:6px">${esc(s.title)} — patterns (no colors, e.g. bold stripes)</label><textarea rows="3" data-spp="${i}">${esc((s.patterns || []).join("\n"))}</textarea></div>`).join("")}
           </details>
         </div>
         <div class="bst-sec"><h3>Word lists</h3><p>One option per line. Each prompt picks one at random, so more lines means more variety.</p>
           ${LISTS.map(([path, label, hint]) => `<details class="bst-d"><summary>${esc(label)} <span class="bst-saved">(${(getPath(rules, path) || []).length})</span></summary>${hint ? `<p style="margin-top:4px">${esc(hint)}</p>` : ""}<textarea rows="6" data-list="${path}">${esc((getPath(rules, path) || []).join("\n"))}</textarea></details>`).join("")}
         </div>
+        <div class="bst-sec"><h3>Colors</h3><p>Natural = each creature's own color list. Changeable = a main color from your palette + one of the creature's patterns (stripes, rosettes, dapples…) in a second color. You can also pick them per prompt in Pick details.</p>
+          <div class="bst-ctl"><div><label>Colors come from</label><select data-r="colorMode"><option value="natural">Natural colors</option><option value="custom">Changeable colors + patterns</option><option value="mix">A mix of both</option></select></div>
+          <div><label>Random eye color</label><select data-r="eyeChance">${[0, 15, 30, 60, 100].map((n) => `<option value="${n}">${n ? n + "% of prompts" : "Never"}</option>`).join("")}</select></div></div></div>
+        <div class="bst-sec"><h3>Markings &amp; accessories</h3><p>How often a random marking or accessory is added (you can also pick or type one in Pick details). Accessories are off by default; when one is added, the “no accessories” part of the closing line is dropped automatically.</p>
+          <div class="bst-ctl"><div><label>Random markings</label><select data-r="markingChance">${[0, 15, 35, 60, 100].map((n) => `<option value="${n}">${n ? n + "% of prompts" : "Never"}</option>`).join("")}</select></div>
+          <div><label>Random accessories</label><select data-r="accessoryChance">${[0, 15, 35, 60, 100].map((n) => `<option value="${n}">${n ? n + "% of prompts" : "Never"}</option>`).join("")}</select></div></div></div>
+        <div class="bst-sec"><h3>Perchance</h3><p>Your generator. “▶ Perchance” on a prompt opens it with the prompt (and negative prompt) filled in.</p><input type="text" data-r="perchanceUrl" value="${esc(rules.perchanceUrl || "")}" placeholder="https://perchance.org/your-generator"></div>
         <div class="bst-sec"><h3>Negative prompt</h3><p>Shown under each prompt with its own copy button — paste it into Perchance's negative prompt box.</p><textarea rows="3" data-r="negative">${esc(rules.negative || "")}</textarea></div>
         <div class="bst-sec"><h3>Belly sizes</h3>${Object.keys(rules.belly.sizes).map((k) => `<label style="margin-top:6px">${k}</label><input type="text" data-r="belly.sizes.${k}" value="${esc(rules.belly.sizes[k])}">`).join("")}</div>
         <div class="bst-sec"><h3>Always add</h3><p>Your own extra line, added to every prompt (e.g. “Thick outlines.”).</p><textarea rows="2" data-r="extra">${esc(rules.extra || "")}</textarea>
@@ -2972,7 +3148,7 @@ otter | Otter | river otter | feral | hunt</div>
       body.querySelectorAll("[data-r]").forEach((n) => {
         const v = getPath(rules, n.dataset.r);
         if (n.tagName === "SELECT") n.value = String(v);
-        n.onchange = () => setRule(n.dataset.r, n.dataset.r === "lipLick.chance" ? +n.value : n.value);
+        n.onchange = () => setRule(n.dataset.r, /chance$|Chance$/.test(n.dataset.r) ? +n.value : n.value);
       });
       body.querySelectorAll("[data-rc]").forEach((n) => { n.onchange = () => setRule(n.dataset.rc, n.checked); });
       body.querySelectorAll("[data-list]").forEach((n) => { n.onchange = () => {
@@ -2994,10 +3170,12 @@ otter | Otter | river otter | feral | hunt</div>
           if (o.custom) return Object.assign({}, o, { on: s.on, weight: s.weight });
           const e = { id: s.id, on: s.on, weight: s.weight };
           if (o.customColors) { e.colors = s.colors; e.customColors = true; }
+          if (o.customPatterns) { e.patterns = s.patterns; e.customPatterns = true; }
           if (o.customDesc) { e.desc = s.desc; e.customDesc = true; }
           return e;
         });
         if (patch.colors) patch.customColors = true;
+        if (patch.patterns) patch.customPatterns = true;
         if (patch.desc) patch.customDesc = true;
         Object.assign(list[i], patch);
         setRule("species", list);
@@ -3005,6 +3183,7 @@ otter | Otter | river otter | feral | hunt</div>
       body.querySelectorAll("[data-sp]").forEach((n) => { n.onchange = () => spEdit(+n.dataset.sp, { on: n.checked }); });
       body.querySelectorAll("[data-spw]").forEach((n) => { n.onclick = (e) => e.stopPropagation(); n.onchange = () => spEdit(+n.dataset.spw, { weight: Math.max(0, +n.value || 0) }); });
       body.querySelectorAll("[data-spd]").forEach((n) => { n.onchange = () => spEdit(+n.dataset.spd, { desc: n.value.trim() }); });
+      body.querySelectorAll("[data-spp]").forEach((n) => { n.onchange = () => spEdit(+n.dataset.spp, { patterns: n.value.split("\n").map((x) => x.trim()).filter(Boolean) }); });
       body.querySelectorAll("[data-spc]").forEach((n) => { n.onchange = () => spEdit(+n.dataset.spc, { colors: n.value.split("\n").map((x) => x.trim()).filter(Boolean) }); });
     }
 
@@ -3049,12 +3228,16 @@ otter | Otter | river otter | feral | hunt</div>
       if (x === "export") return copy(P.exportKeys(rules));
       if (x === "gen") return doGenerate();
       if (x === "copybatch") return copy(results.map((r) => one(r.text)).join("\n\n"));
-      if (x === "clearpicks") { ui.lock = {}; ui.layout = "random"; ui.lick = "auto"; ui.closing = true; saveUi(); return renderGen(); }
+      if (x === "clearpicks") { ui.lock = {}; ui.layout = "random"; ui.lick = "auto"; ui.closing = true; ui.forceColor = ui.forceMarkings = ui.forceAccessory = ""; ui.colorMode = ""; saveUi(); return renderGen(); }
       if (x === "randpicks") { for (const [k, , list] of pickDefs()) if (list && list.length) ui.lock[k] = list[Math.floor(Math.random() * list.length)]; saveUi(); ui.picksOpen = true; return renderGen(); }
       if (x === "lockpicks" && p && p.picks) {
         ui.species = p.species; ui.form = p.form || ui.form; ui.gender = p.gender;
         ui.lock = {};
-        for (const k of ["color", "role", "pose", "camera", "expr", "build", "extraDetail", "shape", "detail", "motion", "light", "bg", "mood"]) if (p.picks[k]) ui.lock[k] = p.picks[k];
+        const pk = p.picks;
+        if (pk.mainColor) { for (const k of ["mainColor", "pattern", "accentColor"]) if (pk[k]) ui.lock[k] = pk[k]; }
+        for (const k of ["role", "pose", "camera", "expr", "build", "extraDetail", "shape", "detail", "motion", "light", "bg", "mood", "markings", "accessory", "eyes"]) if (pk[k]) ui.lock[k] = pk[k];
+        if (!pk.mainColor && pk.color) ui.lock.color = (rules.species.find((q) => q.id === p.species) || { colors: [] }).colors.find((c) => c.replace(/^[MF]:\s*/, "") === pk.color.replace(/, [^,]*eyes$/, "")) || undefined;
+        if (!ui.lock.color) delete ui.lock.color;
         ui.layout = String(p.picks.form); ui.picksOpen = true; saveUi(); tab = "gen"; render();
         return toast("Picks loaded — change any of them and Generate");
       }
@@ -3069,6 +3252,14 @@ otter | Otter | river otter | feral | hunt</div>
         return toast("3 variations — same creature, colors and pose");
       }
       if (x === "copyneg" && p) return copy(p.negative);
+      if (x === "perchance" && p) {
+        const url = (rules.perchanceUrl || "https://perchance.org/urvillain-imagine").split("#")[0];
+        const h = "#bdaPrompt=" + encodeURIComponent(one(p.text)) + (p.negative ? "&bdaNeg=" + encodeURIComponent(p.negative) : "") + "&bdaTitle=" + encodeURIComponent(p.title || "");
+        if (studio.saved[p.id] && !studio.saved[p.id].used) { studio.saved[p.id].used = true; studio.saved[p.id].updatedAt = Date.now(); persist(); }
+        copy(one(p.text)); // also on the clipboard, for browsers without the extension (e.g. phones): just paste
+        window.open(url + h, "_blank", "noopener");
+        return;
+      }
       if (x === "savepreset") {
         const name = prompt("Name this preset (e.g. Horse lying down, Big cats only):");
         if (!name || !name.trim()) return;
@@ -3153,6 +3344,24 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "4.7", date: "Dec 2026", title: "Changeable colors + creature patterns", items: [
+      ["new", "Changeable colors: pick a main color and a pattern color from a palette of 30+ colors (lavender, jet-black, neon green, icy blue…), or let them be random."],
+      ["new", "Patterns are their own thing per creature: tigers get stripes, leopards rosettes, horses dapples / pinto / appaloosa, raptors bands… Pick one in Pick details, edit them per creature in Rules."],
+      ["new", "Eye colors (optional, with a how-often setting)."],
+      ["new", "“Colors come from”: the creature's natural colors, changeable colors + patterns, or a mix — in Rules and per prompt."],
+      ["better", "The palette, eye colors and every creature's patterns can be bulk-added in Add keys, and the AI manual covers them too."]
+    ] },
+    { v: "4.6", date: "Dec 2026", title: "Perchance, other art sites, forced colors & accessories", tag: "big", items: [
+      ["new", "Perchance helper: a ✦ Prompts button on Perchance generators (like urvillain-imagine). Make a prompt or pick a saved one, then “Fill in & generate”. The negative prompt is filled in too."],
+      ["new", "▶ Perchance on every prompt in Prompt Studio opens your generator with that prompt already filled in (works from the phone page too, if your phone browser has the extension)."],
+      ["new", "Perchance queue: runs 3–50 prompts in a row automatically and can save every image it makes."],
+      ["new", "Save the images Perchance makes straight into your Library, with the prompt kept as a note."],
+      ["new", "Other art sites: Save / View buttons on artworks on Pixiv, ArtStation, Fur Affinity, Inkbunny, e621, Weasyl, SoFurry, Newgrounds, Tumblr, X, Bluesky, Pinterest, Reddit, Instagram, Cara, Itaku and Toyhouse. Hover + S saves, Z views."],
+      ["new", "Force colors / markings / accessory: type anything and it's used in every prompt, for any creature."],
+      ["new", "Markings (stripes, spots, blazes, scars…) and optional accessories (bandanas, anklets, piercings, flower crowns…), with their own lists and how-often settings."],
+      ["better", "With an accessory, the “no accessories” rule and the matching negative-prompt words are dropped automatically."],
+      ["better", "Your Perchance generator address is a setting in Rules."]
+    ] },
     { v: "4.5", date: "Dec 2026", title: "Pick-your-details, presets & a real update log", tag: "big", items: [
       ["new", "Pick details: choose the exact colors/markings, pose, camera, expression, body build, background, lighting, mood and belly wording — or leave any of them random."],
       ["new", "“Use these picks” on any prompt loads all of its details so you can change just one thing."],
