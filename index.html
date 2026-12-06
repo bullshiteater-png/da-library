@@ -157,10 +157,32 @@ body.selecting .card .chk { display: flex; }
 .gbtn:active { transform: scale(.97); }
 .muted { color: var(--muted); font-size: 13px; }
 .studio-hide { display: none !important; }
-#studioView { padding: 12px 14px calc(90px + var(--safe-b)); max-width: 900px; margin: 0 auto; }
+#studioView { padding: 12px 14px calc(90px + var(--safe-b)); max-width: 1400px; margin: 0 auto; }
 .kindb { position: absolute; left: 6px; top: 6px; background: rgba(10,14,17,.78); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .5px; padding: 3px 7px; border-radius: 7px; pointer-events: none; }
 body.selecting .kindb { left: 38px; }
 #mediaF { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px; font-size: 13px; }
+
+/* ---------- app mode: iPad / iPhone / Android ---------- */
+.toast.act { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+.toastbtn { background: none; border: 0; color: var(--accent); font-weight: 750; font-size: 14px; cursor: pointer; padding: 2px 4px; }
+.steps { padding-left: 20px; line-height: 1.6; } .steps li { margin-bottom: 6px; }
+.kbdish { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+#netbar { border-color: #ffb86b; }
+html.standalone .top { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, .bst-code, .sheet .sub, .empty p { -webkit-user-select: text; user-select: text; }
+.card img { -webkit-touch-callout: none; }
+/* iPad landscape & big screens: categories + tags in a sidebar */
+@media (min-width: 900px) {
+  #chips, #tagrow { position: fixed; left: 0; width: 230px; flex-direction: column; align-items: stretch; overflow-y: auto; overflow-x: hidden; padding: 10px 12px; z-index: 5; }
+  #chips { top: calc(68px + env(safe-area-inset-top, 0px)); max-height: 46vh; border-right: 1px solid var(--line); }
+  #tagrow { top: calc(68px + 46vh + env(safe-area-inset-top, 0px)); bottom: 0; flex-wrap: wrap; flex-direction: row; align-content: flex-start; border-right: 1px solid var(--line); }
+  #chips .chip { justify-content: space-between; }
+  .searchbar, .viewbar, .banner, main { margin-left: 240px; }
+}
+@media (min-width: 900px) { #chips[hidden] + #tagrow { top: calc(68px + env(safe-area-inset-top, 0px)); } }
+@media (min-width: 900px) { html.studio-on .banner { margin-left: 14px; } }
 
 </style>
 </head>
@@ -191,6 +213,7 @@ body.selecting .kindb { left: 38px; }
     <option value="new">Newest</option><option value="old">Oldest</option><option value="artist">Artist A–Z</option><option value="title">Title A–Z</option>
   </select>
 </div>
+<div class="banner" id="netbar" hidden><span>You're offline — showing what's saved on this device. Changes sync when you're back online.</span></div>
 <div class="banner" id="notice" hidden></div>
 <div class="banner" id="banner" hidden></div>
 <main id="grid"></main>
@@ -212,7 +235,11 @@ body.selecting .kindb { left: 38px; }
 </div>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google" };</script>
+<script>window.BDA_BOOT = { mode: "google", build: "202612060845" };
+// The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
+if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
+if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
+</script>
 <script>
 // DeviantArt / wixmp URL helpers shared by the content script and background worker.
 (function (root) {
@@ -2731,7 +2758,58 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
 `;
   }
 
-  root.BDA_PROMPTS = { keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, fingerprint, clone };
+
+  // ---------------------------------------------------------------- "Quick idea": turn a short description into picks
+  const STOP = new Set("with from that this have into onto over under their them they very some just like your the and for are was were its his her".split(" "));
+  const words = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
+  function parseIdea(rules, text) {
+    const t = " " + String(text || "").toLowerCase() + " ";
+    const W = new Set(words(text));
+    const out = { lock: {} };
+    // creature: the longest name found
+    let best = null;
+    for (const sp of rules.species) for (const n of [sp.title, sp.noun].filter(Boolean)) {
+      const nn = n.toLowerCase().replace(/^anthro /, "");
+      if (new RegExp("\\b" + nn.replace(/[-]/g, "[- ]?") + "s?\\b").test(t) && (!best || nn.length > best[1].length)) best = [sp, nn];
+    }
+    if (/\b(stallion|mare|horse|pony)\b/.test(t) && (!best || best[0].id === "horse")) best = [rules.species.find((x) => x.id === "horse"), "horse"];
+    if (best) out.species = best[0].id;
+    if (/\b(female|she|her|mare|girl|woman|lady)\b/.test(t)) out.gender = "Female";
+    else if (/\b(male|he|him|stallion|boy|man|guy)\b/.test(t)) out.gender = "Male";
+    if (/\banthro\b/.test(t)) out.form = "anthro"; else if (/\bferal\b/.test(t)) out.form = "feral";
+    // colors from the palette (first = main, second = pattern color)
+    const BASIC = "red orange yellow gold golden green blue purple violet pink black white grey gray brown silver cream tan teal cyan magenta lilac lavender crimson copper bronze beige ivory maroon navy turquoise".split(" ");
+    const found = [];
+    for (const c of rules.palette || []) { const i = t.indexOf(" " + c.toLowerCase()); if (i >= 0) found.push([i, c, c.length]); }
+    for (const c of BASIC) { const m = new RegExp("\\b" + c + "\\b").exec(t); if (m && !found.some(([i, , len]) => m.index >= i && m.index <= i + len)) found.push([m.index, c, c.length]); }
+    const cols = found.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    if (cols[0]) out.lock.mainColor = cols[0];
+    if (cols[1]) out.lock.accentColor = cols[1];
+    const sp = best && best[0];
+    if (sp && sp.patterns) {
+      const pat = sp.patterns.map((p) => [words(p).filter((w) => W.has(w) || W.has(w.replace(/s$/, ""))).length, p]).sort((a, b) => b[0] - a[0])[0];
+      if (pat && pat[0] > 0) out.lock.pattern = pat[1];
+    }
+    const grp = sp ? ((out.form || (sp.kind === "anthro" ? "anthro" : "feral")) === "anthro" ? "anthro" : (sp.feralGroup || "hunt")) : null;
+    const lists = { pose: grp && rules.poses[grp], camera: rules.cameras, expr: grp && rules.expressions[grp], bg: grp && rules.backgrounds[grp], light: rules.lighting,
+      mood: rules.atmosphere, build: grp && (rules.builds || {})[grp], markings: rules.markings, accessory: rules.accessories, eyes: rules.eyes };
+    for (const k in lists) {
+      const L2 = lists[k] || [];
+      let top = null;
+      for (const e of L2) {
+        const ew = words(e);
+        const hits = ew.filter((w) => W.has(w));
+        const hit = hits.length + (hits.some((w) => w.length >= 6) ? 0.5 : 0);
+        if ((hits.length >= 2 || hits.some((w) => w.length >= 6)) && (!top || hit > top[0])) top = [hit, e];
+      }
+      if (top) out.lock[k] = top[1];
+    }
+    // a pattern word ("stripes") shouldn't also pick a marking
+    if (out.lock.pattern && out.lock.markings && words(out.lock.markings).some((w) => words(out.lock.pattern).includes(w))) delete out.lock.markings;
+    return out;
+  }
+
+  root.BDA_PROMPTS = { parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, fingerprint, clone };
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
 
 ;
@@ -2800,6 +2878,14 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
   .bst-badge { background: var(--bst-a); color: #07110d; border-radius: 999px; font-size: 11px; font-weight: 800; padding: 1px 7px; }
   .bst-neg { margin-top: 8px; font-size: 12.5px; color: var(--muted, #8d9aa3); }
   .bst-kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line, #263038); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--muted, #8d9aa3); }
+  .bst-idea { background: linear-gradient(135deg, color-mix(in srgb, var(--bst-a) 12%, var(--panel, #12181c)), var(--panel, #12181c)); border: 1px solid color-mix(in srgb, var(--bst-a) 35%, var(--line, #263038)); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+  .bst-code[contenteditable="true"] { outline: 2px solid var(--bst-a); background: color-mix(in srgb, var(--bst-a) 6%, var(--bg, #0b0f12)); }
+  @media (min-width: 1100px) {
+    .bst-two { display: grid; grid-template-columns: minmax(380px, 440px) 1fr; gap: 16px; align-items: start; }
+    .bst-left { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow: auto; padding-right: 4px; }
+    .bst-right .bst-list { margin-top: 0; }
+    .bst-left .bst-picks { grid-template-columns: 1fr 1fr !important; }
+  }
   @media (max-width: 560px) { .bst-card .bst-row .bst-btn.sm { flex: 1 1 auto; justify-content: center; } }
   `;
 
@@ -2812,6 +2898,9 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     let tab = "gen";
     const histKey = "bda.promptHistory";
     const hist = () => { try { return JSON.parse(localStorage.getItem(histKey) || "[]"); } catch (e) { return []; } };
+    const rcKey = "bda.recentCreatures";
+    const recentCreatures = () => { try { return JSON.parse(localStorage.getItem(rcKey) || "[]"); } catch (e) { return []; } };
+    const useCreature = (id) => { if (!id || id === "random") return; try { localStorage.setItem(rcKey, JSON.stringify([id].concat(recentCreatures().filter((x) => x !== id)).slice(0, 8))); } catch (e) {} };
     const recentKey = "bda.promptRecent";
     const recent = () => { try { return JSON.parse(localStorage.getItem(recentKey) || "[]"); } catch (e) { return []; } };
     const addRecent = (list) => { try { localStorage.setItem(recentKey, JSON.stringify(list.concat(recent()).slice(0, 150))); } catch (e) {} };
@@ -2862,12 +2951,13 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       const colls = [...new Set(Object.values(studio.saved).map((x) => x.coll).filter(Boolean))];
       return `<div class="bst-card${saved && p.used ? " used" : ""}" data-id="${esc(p.id)}" data-where="${where || (saved ? "saved" : "gen")}">
         <h4>${esc(p.title)} <small>${words(p.text)} words · ${one(p.text).length} chars</small>${saved ? `<button class="star${p.fav ? " on" : ""}" data-x="fav" title="Favourite">★</button>` : ""}</h4>
-        <div class="bst-code">${esc(one(p.text))}</div>
+        <div class="bst-code" data-code>${esc(one(p.text))}</div>
         ${p.negative ? `<div class="bst-neg"><b>Negative prompt:</b> ${esc(p.negative)}</div>` : ""}
         <div class="bst-row">
           <button class="bst-btn a sm" data-x="copy">Copy prompt</button>
           <button class="bst-btn sm" data-x="copyall">Copy title + prompt</button>
           ${p.negative ? `<button class="bst-btn sm" data-x="copyneg">Copy negative</button>` : ""}
+          <button class="bst-btn sm" data-x="edit" title="Change the wording yourself">✎ Edit</button>
           <button class="bst-btn sm" data-x="perchance" title="Opens your Perchance generator with this prompt filled in">▶ Perchance</button>
           ${saved ? `<button class="bst-btn sm" data-x="used">${p.used ? "✓ Used" : "Mark used"}</button><button class="bst-btn sm" data-x="vary">Variations</button><button class="bst-btn sm danger" data-x="del">Delete</button>`
             : `<button class="bst-btn sm" data-x="save">${isSaved ? "Saved ✓" : "Save"}</button>${where === "history" ? "" : `<button class="bst-btn sm" data-x="reroll">Re-roll</button>`}<button class="bst-btn sm" data-x="vary">Variations</button>${p.picks ? `<button class="bst-btn sm" data-x="lockpicks" title="Keep this prompt's color, pose, camera… for the next ones">Use these picks</button>` : ""}`}
@@ -2938,8 +3028,22 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     }
     function presetsHtml() {
       const ps = Object.values(studio.presets || {}).filter((x) => !x.gone).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-      return `<div class="bst-row" style="margin-top:12px">${ps.map((x) => `<button class="bst-chip" data-x="preset" data-pid="${esc(x.id)}">★ ${esc(x.name)} <span class="x" data-x="delpreset" data-pid="${esc(x.id)}" title="Delete preset">✕</span></button>`).join("")}
-        <button class="bst-chip" data-x="savepreset">＋ Save these settings as a preset</button></div>`;
+      const desc = (x) => { const u = x.ui || {}; const bits = [];
+        const sp = rules.species.find((q) => q.id === u.species); if (sp) bits.push(sp.title);
+        if (u.form && u.form !== "random") bits.push(u.form); if (u.gender && u.gender !== "random") bits.push(u.gender);
+        const n = Object.keys(u.lock || {}).filter((k) => u.lock[k]).length; if (n) bits.push(n + " picks");
+        for (const k of ["forceColor", "forceMarkings", "forceAccessory"]) if ((u[k] || "").trim()) bits.push("“" + u[k].trim().slice(0, 24) + "”");
+        if (x.rules) bits.push("+ Rules"); return bits.join(" · ") || "everything random"; };
+      return `<div class="bst-row" style="margin-top:12px">${ps.map((x) => `<button class="bst-chip" data-x="preset" data-pid="${esc(x.id)}" title="${esc(desc(x))}">★ ${esc(x.name)} <span class="x" data-x="updpreset" data-pid="${esc(x.id)}" title="Replace with the current settings">⟳</span><span class="x" data-x="delpreset" data-pid="${esc(x.id)}" title="Delete preset">✕</span></button>`).join("")}
+        <button class="bst-chip" data-x="savepreset">＋ Save everything as a preset</button></div>
+        <div class="bst-box" data-presetform hidden><b>Save a preset</b><p class="bst-saved" style="margin:4px 0 0">Saves the creature, Anthro/Feral, gender, belly, how many, every pick, the forced colors / markings / accessory, colors mode, layout, lip lick and closing line.</p>
+          <input type="text" data-pname placeholder="Name, e.g. Purple tigers lying down" maxlength="40">
+          <label class="bst-chk" style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:inherit;margin-top:8px"><input type="checkbox" data-prules style="width:auto;margin:0"> Also save my Rules (art style, word lists, negative prompt…) with it</label>
+          <div class="bst-row"><button class="bst-btn a sm" data-x="dosavepreset">Save preset</button><button class="bst-btn sm" data-x="cancelpreset">Cancel</button></div></div>`;
+    }
+    function presetSnapshot() {
+      return JSON.parse(JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick,
+        closing: ui.closing, colorMode: ui.colorMode || "", forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "", picksOpen: !!ui.picksOpen }));
     }
     function genOpts() {
       return { species: ui.species, gender: ui.gender, belly: ui.belly, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, noClosing: ui.closing === false,
@@ -2948,7 +3052,11 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
 
     function renderGen() {
       const sp = rules.species;
-      body.innerHTML = `<div class="bst-ctl">
+      const rc = recentCreatures().filter((id) => sp.find((x) => x.id === id && x.on !== false)).slice(0, 8);
+      body.innerHTML = `<div class="bst-two"><div class="bst-left">
+        <div class="bst-idea"><label>Quick idea ✎</label><div class="bst-row" style="margin-top:4px;flex-wrap:nowrap"><input type="text" data-idea value="${esc(ui.idea || "")}" placeholder="e.g. purple female tiger with black stripes, lying on her back, low angle" style="margin:0"><button class="bst-btn a sm" data-x="idea" style="flex:none">Go</button></div>
+          <div class="bst-saved" style="margin-top:4px">Type what you want — it picks the creature, gender, colors, pattern, pose, camera… and fills the rest at random.</div></div>
+        <div class="bst-ctl">
           <div><label>Creature</label><select data-k="species"><option value="random">Random (any turned on)</option>
             <optgroup label="Usually anthro">${sp.filter((s) => s.kind === "anthro").map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${esc(s.title)}</option>`).join("")}</optgroup>
             <optgroup label="Usually feral">${sp.filter((s) => s.kind !== "anthro").map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${esc(s.title)}</option>`).join("")}</optgroup></select></div>
@@ -2957,12 +3065,16 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           <div><label>Belly</label><select data-k="belly"><option value="">Default (${esc(rules.belly.size)})</option>${Object.keys(rules.belly.sizes).map((k) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></div>
           <div><label>How many</label><select data-k="count">${[1, 3, 5, 10].map((n) => `<option>${n}</option>`).join("")}</select></div>
         </div>
+        ${rc.length ? `<div class="bst-row">${rc.map((id) => `<button class="bst-chip${ui.species === id ? " on" : ""}" data-x="quicksp" data-sp="${esc(id)}">${esc((sp.find((x) => x.id === id) || {}).title || id)}</button>`).join("")}<button class="bst-chip${ui.species === "random" ? " on" : ""}" data-x="quicksp" data-sp="random">🎲 Any</button></div>` : ""}
         ${picksHtml()}
         ${presetsHtml()}
         <div class="bst-row"><button class="bst-btn a" data-x="gen">✦ Generate <span class="bst-kbd" style="color:inherit;border-color:rgba(0,0,0,.25)">G</span></button>${results.length ? `<button class="bst-btn" data-x="copybatch" title="Every prompt, with a blank line between them">Copy all</button><button class="bst-btn" data-x="saveall">Save all</button><button class="bst-btn" data-x="clear">Clear</button>` : ""}<span class="bst-saved">${hist().length ? `Never repeats a recent combination (${hist().length} remembered)` : ""}</span></div>
-        <div class="bst-list">${results.length ? results.map((p) => promptCard(p, false)).join("") : `<div class="bst-empty">Pick options (or leave them on Random) and tap <b>Generate</b>.<br>Change the wording, species, poses and more under <b>Rules</b>.</div>`}</div>`;
+        </div><div class="bst-right"><div class="bst-list">${results.length ? results.map((p) => promptCard(p, false)).join("") : `<div class="bst-empty">Pick options (or leave them on Random) and tap <b>Generate</b>.<br>Change the wording, species, poses and more under <b>Rules</b>.</div>`}</div></div></div>`;
       body.querySelectorAll("[data-k]").forEach((s) => { s.value = String(ui[s.dataset.k]); s.onchange = () => { ui[s.dataset.k] = s.dataset.k === "count" ? +s.value : s.value; saveUi(); }; });
       body.querySelector('[data-seg="form"]').onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; ui.form = b.dataset.v; saveUi(); renderGen(); };
+      const ideaIn = body.querySelector("[data-idea]");
+      ideaIn.oninput = () => { ui.idea = ideaIn.value; };
+      ideaIn.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); body.querySelector('[data-x="idea"]').click(); } };
       const sel = body.querySelector('[data-k="species"]');
       sel.onchange = () => { ui.species = sel.value; for (const k of ["color", "pattern", "role", "pose", "expr", "build", "extraDetail", "bg"]) delete ui.lock[k]; saveUi(); renderGen(); };
       body.querySelectorAll("[data-lock]").forEach((n) => { n.onchange = () => { if (n.value) ui.lock[n.dataset.lock] = n.value; else delete ui.lock[n.dataset.lock]; saveUi(); n.classList.toggle("set", !!n.value); updBadge(); }; });
@@ -3033,10 +3145,14 @@ otter | Otter | river otter | feral | hunt</div>
     }
 
     function renderHistory() {
-      const list = recent();
+      const hq = (ui.hq || "").toLowerCase();
+      const list = recent().filter((p) => !hq || (p.title + " " + p.text).toLowerCase().includes(hq));
       body.innerHTML = `<div class="bst-sec"><h3>History</h3><p>The last ${list.length} prompts you generated on this device, even ones you didn't save.</p>
-        <div class="bst-row"><button class="bst-btn sm danger" data-x="clearhist">Clear history</button><button class="bst-btn sm" data-x="forget" title="Lets old combinations come up again">Forget used combinations</button></div></div>
-        <div class="bst-list">${list.length ? list.map((p) => promptCard(p, false, "history")).join("") : `<div class="bst-empty">Nothing yet — generate some prompts.</div>`}</div>`;
+        <div class="bst-row"><button class="bst-btn sm danger" data-x="clearhist">Clear history</button><button class="bst-btn sm" data-x="forget" title="Lets old combinations come up again">Forget used combinations</button></div>
+        <input type="search" data-hq placeholder="Search history…" value="${esc(ui.hq || "")}" style="margin-top:10px"></div>
+        <div class="bst-list">${list.length ? list.map((p) => promptCard(p, false, "history")).join("") : `<div class="bst-empty">${hq ? "Nothing matches." : "Nothing yet — generate some prompts."}</div>`}</div>`;
+      const hi = body.querySelector("[data-hq]");
+      hi.oninput = () => { ui.hq = hi.value; const pos = hi.selectionStart; renderHistory(); const n = body.querySelector("[data-hq]"); n.focus(); n.setSelectionRange(pos, pos); };
     }
 
     function renderSaved() {
@@ -3193,6 +3309,7 @@ otter | Otter | river otter | feral | hunt</div>
         const fresh = P.generateMany(rules, genOpts(), ui.count, hist());
         results = fresh.concat(ui.count === 1 ? results.slice(0, 4) : []);
         addHist(fresh.map((r) => r.key)); addRecent(fresh);
+        for (const r of fresh.slice(0, 1)) useCreature(r.species);
       } catch (er) { return toast(er.message, true); }
       tab = "gen"; render();
     }
@@ -3252,6 +3369,30 @@ otter | Otter | river otter | feral | hunt</div>
         return toast("3 variations — same creature, colors and pose");
       }
       if (x === "copyneg" && p) return copy(p.negative);
+      if (x === "idea") {
+        const txt = (body.querySelector("[data-idea]").value || "").trim();
+        if (!txt) return toast("Type an idea first", true);
+        const r = P.parseIdea(rules, txt);
+        ui.lock = r.lock; ui.species = r.species || "random"; ui.gender = r.gender || "random"; ui.form = r.form || "random";
+        const n = Object.keys(r.lock).length + (r.species ? 1 : 0) + (r.gender ? 1 : 0);
+        ui.picksOpen = true; saveUi();
+        doGenerate();
+        return toast(n ? `Understood ${n} thing${n === 1 ? "" : "s"} — see Pick details to adjust` : "Couldn't match anything — try creature names, colors or poses", !n);
+      }
+      if (x === "quicksp") { ui.species = b.dataset.sp; for (const k of ["color", "pattern", "role", "pose", "expr", "build", "extraDetail", "bg"]) delete ui.lock[k]; saveUi(); return renderGen(); }
+      if (x === "edit" && p) {
+        const code = card.querySelector("[data-code]");
+        if (code.isContentEditable) {
+          code.contentEditable = "false"; b.textContent = "✎ Edit";
+          const txt = one(code.textContent);
+          if (txt && txt !== one(p.text)) {
+            p.text = txt; p.edited = true;
+            if (studio.saved[p.id]) { studio.saved[p.id].text = txt; studio.saved[p.id].updatedAt = Date.now(); persist(true); }
+            toast("Your wording is kept");
+          }
+        } else { code.contentEditable = "true"; code.focus(); b.textContent = "✓ Done"; toast("Edit the text, then tap Done"); }
+        return;
+      }
       if (x === "perchance" && p) {
         const url = (rules.perchanceUrl || "https://perchance.org/urvillain-imagine").split("#")[0];
         const h = "#bdaPrompt=" + encodeURIComponent(one(p.text)) + (p.negative ? "&bdaNeg=" + encodeURIComponent(p.negative) : "") + "&bdaTitle=" + encodeURIComponent(p.title || "");
@@ -3260,12 +3401,18 @@ otter | Otter | river otter | feral | hunt</div>
         window.open(url + h, "_blank", "noopener");
         return;
       }
-      if (x === "savepreset") {
-        const name = prompt("Name this preset (e.g. Horse lying down, Big cats only):");
-        if (!name || !name.trim()) return;
-        const id = "pr" + Date.now().toString(36);
-        studio.presets = Object.assign({}, studio.presets, { [id]: { id, name: name.trim().slice(0, 40), ui: { species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, closing: ui.closing }, updatedAt: Date.now() } });
-        persist(true); renderGen(); return toast("Preset saved");
+      if (x === "savepreset") { const f = body.querySelector("[data-presetform]"); f.hidden = false; f.querySelector("[data-pname]").focus(); return; }
+      if (x === "cancelpreset") { body.querySelector("[data-presetform]").hidden = true; return; }
+      if (x === "dosavepreset" || x === "updpreset") {
+        if (x === "updpreset") e.stopPropagation();
+        const old = x === "updpreset" ? studio.presets[b.dataset.pid] : null;
+        if (old && !confirm(`Replace “${old.name}” with the current settings?`)) return;
+        const name = old ? old.name : (body.querySelector("[data-pname]").value || "").trim();
+        if (!name) return toast("Give the preset a name", true);
+        const withRules = old ? !!old.rules : body.querySelector("[data-prules]").checked;
+        const id = old ? old.id : "pr" + Date.now().toString(36);
+        studio.presets = Object.assign({}, studio.presets, { [id]: { id, name: name.slice(0, 40), ui: presetSnapshot(), rules: withRules ? JSON.parse(JSON.stringify(studio.rules || {})) : undefined, updatedAt: Date.now() } });
+        persist(true); renderGen(); return toast(old ? "Preset updated" : "Preset saved");
       }
       if (x === "delpreset") {
         e.stopPropagation();
@@ -3275,7 +3422,14 @@ otter | Otter | river otter | feral | hunt</div>
       }
       if (x === "preset") {
         const pr = studio.presets[b.dataset.pid];
-        if (pr && pr.ui) { Object.assign(ui, JSON.parse(JSON.stringify(pr.ui))); saveUi(); renderGen(); toast(`Preset “${pr.name}” loaded`); }
+        if (pr && pr.ui) {
+          // fill in anything the preset doesn't have with defaults, so nothing from before leaks through
+          Object.assign(ui, { lock: {}, layout: "random", lick: "auto", closing: true, colorMode: "", forceColor: "", forceMarkings: "", forceAccessory: "" }, JSON.parse(JSON.stringify(pr.ui)));
+          if (pr.rules && confirm(`“${pr.name}” has its own Rules (art style, word lists…). Switch to them too?\n(OK = use the preset's Rules, Cancel = keep your current Rules)`)) {
+            studio.rules = JSON.parse(JSON.stringify(pr.rules)); studio.rulesAt = Date.now(); rules = P.rulesOf(studio); persist(true);
+          }
+          saveUi(); renderGen(); toast(`Preset “${pr.name}” loaded`);
+        }
         return;
       }
       if (x === "clearhist") { if (confirm("Clear the history on this device?")) { try { localStorage.removeItem(recentKey); } catch (er) {} renderHistory(); } return; }
@@ -3344,6 +3498,26 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "4.9", date: "Dec 2026", title: "Quick idea, complete presets & saving links on your phone", items: [
+      ["new", "Quick idea: type what you want (e.g. “purple female tiger with black stripes, lying on her back, low angle”) and it picks the creature, gender, colors, pattern, pose, camera and more, then generates."],
+      ["better", "Presets now save everything: creature, Anthro/Feral, gender, belly, how many, every pick, the forced colors / markings / accessory, colors mode, layout, lip lick and closing line — optionally your Rules too."],
+      ["new", "⟳ on a preset replaces it with your current settings; hover a preset to see what's in it."],
+      ["new", "Save links on the phone/web page: DeviantArt links, image or video links, or any web page as a bookmark (+ button → Links, the menu, or just paste)."],
+      ["new", "DeviantArt links saved on your phone get their picture, artist and tags automatically the next time your computer syncs."],
+      ["fix", "The iPad/iPhone “install as an app” mode was removed (the page goes back to being a normal web page; older installs clean themselves up)."]
+    ] },
+    { v: "4.8", date: "Dec 2026", title: "A real iPad & iPhone app", tag: "big", items: [
+      ["new", "Install your Library as an app on iPad/iPhone (Safari → Share → Add to Home Screen): its own icon, full screen without Safari's bars, and it opens offline with everything you've already loaded."],
+      ["new", "iPad layout: categories and tags in a sidebar, and Prompt Studio side-by-side (settings left, prompts right) in landscape."],
+      ["new", "Bottom tab bar on touch screens: Library · Prompts · Random · Add · More."],
+      ["new", "Pinch the grid to make thumbnails bigger or smaller."],
+      ["new", "Keyboard shortcuts on the web/iPad app: / search · R random · Space slideshow · P Prompt Studio · A add."],
+      ["new", "Undo after removing something (6 seconds)."],
+      ["new", "Offline banner — your changes sync when you're back online."],
+      ["new", "✎ Edit any prompt's wording yourself before copying (saved prompts keep your edit)."],
+      ["new", "Recently used creatures as one-tap chips; search in History."],
+      ["better", "“Get app files” on the Google & phone page saves all 6 files to upload to GitHub."]
+    ] },
     { v: "4.7", date: "Dec 2026", title: "Changeable colors + creature patterns", items: [
       ["new", "Changeable colors: pick a main color and a pattern color from a palette of 30+ colors (lavender, jet-black, neon green, icy blue…), or let them be random."],
       ["new", "Patterns are their own thing per creature: tigers get stripes, leopards rosettes, horses dapples / pinto / appaloosa, raptors bands… Pick one in Pick details, edit them per creature in Rules."],
@@ -3740,6 +3914,8 @@ otter | Otter | river otter | feral | hunt</div>
     if (e.code === "auth/unauthorized-domain") m = `Add “${location.hostname}” to Firebase → Authentication → Settings → Authorized domains (setup step 6), then try again.`;
     else if (e.code === "auth/operation-not-allowed") m = "Turn on Google sign-in: Firebase → Authentication → Sign-in method → Google → Enable (setup step 2).";
     else if (e.code === "auth/network-request-failed") m = "No connection — check your internet and try again.";
+    else if (/popup|redirect|web-storage|internal-error/.test(e.code) && (navigator.standalone || matchMedia("(display-mode: standalone)").matches))
+      m = "Sign-in didn't finish inside the app. Try once more — if it keeps happening, open this page in Safari, sign in there, then re-add it to your Home Screen.";
     B.toast(m, true);
     B.status = m;
     emit();
@@ -3941,14 +4117,21 @@ otter | Otter | river otter | feral | hunt</div>
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   let toastT;
-  function toast(text, isErr) {
-    if (window.BDA_VIEWER && BDA_VIEWER.isOpen()) return BDA_VIEWER.toast(text, isErr);
+  function toast(text, isErr, action) {
+    if (window.BDA_VIEWER && BDA_VIEWER.isOpen() && !action) return BDA_VIEWER.toast(text, isErr);
     const t = $("#toast");
     t.textContent = text;
+    if (action) {
+      const b = document.createElement("button");
+      b.className = "toastbtn"; b.textContent = action.label;
+      b.onclick = () => { t.classList.remove("show", "act"); action.run(); };
+      t.appendChild(b);
+    }
+    t.classList.toggle("act", !!action);
     t.classList.toggle("err", !!isErr);
     t.classList.add("show");
     clearTimeout(toastT);
-    toastT = setTimeout(() => t.classList.remove("show"), isErr ? 4000 : 2000);
+    toastT = setTimeout(() => t.classList.remove("show", "act"), action ? 6000 : isErr ? 4000 : 2000);
   }
 
   function server(fn, ...args) {
@@ -4019,9 +4202,18 @@ otter | Otter | river otter | feral | hunt</div>
 
   async function edit(ops, msg) {
     if (!CAN_EDIT) return toast("This link is view-only", true);
+    // Keep removed items for a moment so they can be brought back.
+    const removed = [];
+    for (const op of ops) if (op.op === "remove") for (const id of [].concat(op.ids || op.id || [])) if (lib.items[id]) removed.push(JSON.parse(JSON.stringify(lib.items[id])));
     applyOps(lib, ops);
     render();
-    if (msg) toast(msg);
+    if (msg) toast(msg, false, removed.length ? { label: "Undo", run: () => {
+      const t = Date.now();
+      for (const it of removed) { lib.items[it.id] = Object.assign(it, { updatedAt: t }); delete lib.deleted[it.id]; }
+      render();
+      if (EXT) EXT.commit(lib).catch(() => {});
+      toast(`Brought back ${removed.length}`);
+    } } : undefined);
     if (EXT) {
       try { await EXT.commit(lib); } catch (e) { toast("Couldn't save: " + (e.message || e.code || e), true); }
       return;
@@ -4101,7 +4293,7 @@ otter | Otter | river otter | feral | hunt</div>
       <div class="chk">${svg("check")}</div>
       <button class="more" aria-label="Options">${svg("more")}</button>
       <div class="info"><div class="t">${esc(it.title || "Untitled")}</div>
-      <div class="a"><span>${it.artist ? "by " + esc(it.artist) : IMG.isUpload(it) ? "Your image" : it.remote ? "Image link" : ""}</span>${it.category && view() !== "category" ? `<span class="cat">${esc(it.category)}</span>` : ""}</div>${tagChips(it)}</div>`;
+      <div class="a"><span>${it.artist ? "by " + esc(it.artist) : IMG.isUpload(it) ? "Your image" : it.link ? "🔗 " + esc(hostOf(it.url)) : it.remote ? "Image link" : it.needsInfo ? "DeviantArt · picture comes when your computer syncs" : ""}</span>${it.category && view() !== "category" ? `<span class="cat">${esc(it.category)}</span>` : ""}</div>${tagChips(it)}</div>`;
     const img = el.querySelector("img");
     const k = IMG.kind(it);
     if (k !== "image") {
@@ -4245,7 +4437,7 @@ otter | Otter | river otter | feral | hunt</div>
       <h3 style="margin-top:12px">${esc(it.title || "Untitled")}</h3>
       <div class="sub">${it.artist ? "by " + esc(it.artist) : IMG.isUpload(it) ? "Your image" : ""}${it.category ? " · " + esc(it.category) : ""}</div>
       <div class="row">
-        ${IMG.isUpload(it) ? "" : `<a class="pill accent" href="${esc(it.remote ? it.img : it.url)}" target="_blank" rel="noopener" style="text-decoration:none">${it.remote ? "Open image link" : "Open on DeviantArt"}</a>`}
+        ${IMG.isUpload(it) ? "" : `<a class="pill accent" href="${esc(it.remote ? it.img : it.url)}" target="_blank" rel="noopener" style="text-decoration:none">${it.link ? "Open link" : it.remote ? "Open image link" : "Open on DeviantArt"}</a>`}
         <button class="pill${IMG.isUpload(it) ? " accent" : ""}" data-a="view">View</button>
         ${IMG.isUpload(it) || it.remote || (EXT && !EXT.imageLink) ? "" : `<a class="pill" href="${esc(it.img || it.thumb)}" target="_blank" rel="noopener" style="text-decoration:none">Full image</a>`}
       </div>
@@ -4320,12 +4512,13 @@ otter | Otter | river otter | feral | hunt</div>
     const opts = [];
     if (HAS_SERVER || (EXT && EXT.refresh)) opts.push(["refresh", "refresh", "Refresh", "Get the latest from your computer"]);
     if (CAN_EDIT) opts.push(["add", "size", "Add your own images", "From your photos or files"]);
+    if (CAN_EDIT) opts.push(["links", "open", "Save links", "DeviantArt links, image links, any web page"]);
     opts.push(["select", "select", "Select several", "Move or remove many at once"]);
     if (CAN_EDIT) opts.push(["cats", "tag", "Manage categories", ""]);
     opts.push(["size", "size", "Thumbnail size", ["Small", "Medium", "Large"][state.col <= 130 ? 0 : state.col <= 190 ? 1 : 2]]);
     opts.push(["slide", "play", "Slideshow speed", store.get("slide", 5) + " seconds"]);
     if (CAN_EDIT && docUrl) opts.push(["doc", "doc", "Open Google Doc", "Every link, grouped by category"]);
-    opts.push(["home", "home", "Add to Home Screen", "Open this like an app"]);
+    opts.push(["home", "home", "Bookmark this page", "Open your Library in one tap"]);
     if (window.BDA_CHANGELOG) opts.push(["updates", "doc", "What's new", "Update log · v" + BDA_CHANGELOG.latest]);
     if (window.BDA_STUDIO_UI) opts.push(["studio", "tag", "Prompt Studio", "Perchance prompt generator"]);
     if (EXT && EXT.menu) for (const k in EXT.menu) opts.push([k, EXT.menu[k].icon || "refresh", EXT.menu[k].label, EXT.menu[k].sub || ""]);
@@ -4340,6 +4533,7 @@ otter | Otter | river otter | feral | hunt</div>
         else if (m === "updates") { openSheet(`<h3>What's new</h3><div class="sub">Your Library and prompts always come along with updates.</div><div id="clog"></div>`, (b2) => BDA_CHANGELOG.render(b2.querySelector("#clog"), { limit: 3 })); }
         else if (m === "studio") { closeSheet(); setStudio(true); }
         else if (m === "add") { closeSheet(); $("#addFile").click(); }
+        else if (m === "links") linksSheet("");
         else if (m === "cats") categoriesSheet();
         else if (m === "size") {
           state.col = state.col <= 130 ? 165 : state.col <= 190 ? 250 : 115;
@@ -4352,9 +4546,7 @@ otter | Otter | river otter | feral | hunt</div>
           menuSheet();
         } else if (m === "doc") { const a = document.createElement("a"); a.href = docUrl; a.target = "_blank"; a.rel = "noopener"; a.click(); }
         else if (m === "home") {
-          const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-          ask(EXT && EXT.kind === "artifact" ? "In the Claude app, open this page and use Share → Add to Home Screen (or bookmark it in your browser). It always opens your latest Library." :
-            ios ? "Tap the Share button in Safari, then “Add to Home Screen”." : "Open your browser menu (⋮) and choose “Add to Home screen” or “Install app”.", { okLabel: "Got it", noCancel: true });
+          ask(IOS ? "To open your Library in one tap: in Safari, tap Share → Add Bookmark (or Add to Favorites)." : "Bookmark this page in your browser to open your Library in one tap.", { okLabel: "Got it", noCancel: true });
         } else if (EXT && EXT.menu && EXT.menu[m]) { closeSheet(); EXT.menu[m].run(); }
       };
     });
@@ -4423,12 +4615,69 @@ otter | Otter | river otter | feral | hunt</div>
     if (ok) toast(`Added ${ok} image${ok === 1 ? "" : "s"}${state.filter ? " to " + state.filter : ""}`);
   }
   $("#addBtn").hidden = !CAN_EDIT;
-  $("#addBtn").onclick = () => $("#addFile").click();
+  $("#addBtn").onclick = () => addChooser();
+  function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
+  function addChooser() {
+    openSheet(`<h3>Add to your Library</h3><div class="menu-list">
+      <button data-c="files">${svg("size")}<span>Photos, images or videos<small>From your device</small></span></button>
+      <button data-c="links">${svg("open")}<span>Links<small>DeviantArt links, image links or any web page</small></span></button></div>`, (b) => {
+      b.querySelector('[data-c="files"]').onclick = () => { closeSheet(); $("#addFile").click(); };
+      b.querySelector('[data-c="links"]').onclick = () => linksSheet("");
+    });
+  }
+  // Save links (works on phones too): DeviantArt deviations, direct image/video links, or any page as a bookmark.
+  function linksSheet(prefill) {
+    let cat = state.filter || "";
+    openSheet(`<h3>Save links</h3><div class="sub">Paste one or more links (one per line). DeviantArt deviations get their picture and tags the next time Better DeviantArt syncs on your computer.</div>
+      <textarea rows="5" data-links placeholder="https://www.deviantart.com/artist/art/Title-123456789&#10;https://example.com/picture.png">${esc(prefill || "")}</textarea>
+      <div class="lbl">Category</div>${categoryChips(cat, true)}
+      <div class="lbl">Quick tags</div><input type="text" data-tags placeholder="horse, reference" maxlength="300">
+      <div class="lbl">Title <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional, for a single link)</span></div><input type="text" data-title maxlength="120">
+      <div class="row"><button class="pill accent" data-save>Save links</button><button class="pill" data-cancel>Cancel</button></div>`, (b) => {
+      b.querySelector("[data-cancel]").onclick = closeSheet;
+      b.onclick = (e) => { const c = e.target.closest("[data-cat]"); if (c) { cat = c.dataset.cat; b.querySelectorAll("[data-cat]").forEach((x) => x.classList.toggle("cur", x === c)); } };
+      const nw = b.querySelector("[data-new]"); if (nw) nw.oninput = () => { cat = nw.value.trim(); b.querySelectorAll("[data-cat]").forEach((x) => x.classList.remove("cur")); };
+      const ta = b.querySelector("[data-links]"); setTimeout(() => ta.focus(), 50);
+      b.querySelector("[data-save]").onclick = async () => {
+        const links = [...new Set((ta.value.match(/https?:\/\/[^\s<>"']+/g) || []).map((x) => x.replace(/[),.]+$/, "")))];
+        if (!links.length) return toast("Paste at least one link", true);
+        const tags = TAGS.parse(b.querySelector("[data-tags]").value);
+        const title1 = b.querySelector("[data-title]").value.trim();
+        closeSheet();
+        saveLinks(links, cat, tags, links.length === 1 ? title1 : "");
+      };
+    });
+  }
+  const hash = (u) => Math.abs([...u].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(36);
+  async function saveLinks(links, category, tags, title1) {
+    if (!CAN_EDIT) return toast("Sign in first", true);
+    const t = Date.now();
+    let n = 0, dup = 0;
+    const c = String(category || "").trim().slice(0, 60);
+    if (c && !lib.categories.includes(c)) { lib.categories.push(c); lib.categoriesAt = t; }
+    for (const url of links) {
+      let it;
+      const da = window.BDA_URL && BDA_URL.parseDeviationUrl(url);
+      if (da && da.id) it = { id: String(da.id), url: da.url || url, title: title1 || da.title || "Deviation", artist: da.artist || "", img: "", thumb: "", needsInfo: true };
+      else if (/\.(png|jpe?g|gif|webp|avif)(\?|#|$)/i.test(url)) it = { id: "r" + hash(url), remote: true, url, img: url, thumb: url, title: title1 || IMG.cleanTitle(decodeURIComponent(url.split(/[?#]/)[0].split("/").pop() || "Image")), artist: "" };
+      else if (/\.(mp4|webm|mov)(\?|#|$)/i.test(url)) it = { id: "r" + hash(url), remote: true, url, img: url, thumb: "", video: url, media: "video", title: title1 || IMG.cleanTitle(decodeURIComponent(url.split(/[?#]/)[0].split("/").pop() || "Video")), artist: "" };
+      else it = { id: "l" + hash(url), link: true, url, img: "", thumb: "", title: title1 || (hostOf(url) + decodeURIComponent(new URL(url).pathname.replace(/\/$/, ""))).slice(0, 120), artist: "" };
+      if (lib.items[it.id]) { dup++; continue; }
+      lib.items[it.id] = Object.assign(it, { category: c, tags: tags || [], note: "", savedAt: t, updatedAt: t });
+      delete lib.deleted[it.id];
+      n++;
+    }
+    render();
+    if (EXT) { try { await EXT.commit(lib); } catch (e) { return toast("Couldn't save: " + (e.message || e), true); } }
+    toast(n ? `Saved ${n} link${n === 1 ? "" : "s"}${dup ? ` · ${dup} already saved` : ""}` : "Already in your Library");
+  }
   $("#addFile").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; addImages(f); };
   document.addEventListener("paste", (e) => {
     if (!CAN_EDIT || (e.target && e.target.matches && e.target.matches("input, textarea"))) return;
     const files = [...(e.clipboardData && e.clipboardData.files || [])];
-    if (files.length) { e.preventDefault(); addImages(files); }
+    if (files.length) { e.preventDefault(); addImages(files); return; }
+    const text = (e.clipboardData && e.clipboardData.getData("text")) || "";
+    if (/https?:\/\//.test(text)) { e.preventDefault(); linksSheet(text); }
   });
 
   // ---------------------------------------------------------------- events
@@ -4445,6 +4694,7 @@ otter | Otter | river otter | feral | hunt</div>
       return updateSel();
     }
     if (e.target.closest(".more")) return itemSheet(it);
+    if (it.link || (it.needsInfo && !it.img)) return window.open(it.url, "_blank", "noopener");
     openViewer(visible, visible.findIndex((x) => x.id === it.id));
   });
   // Long-press a card to start selecting.
@@ -4489,6 +4739,7 @@ otter | Otter | river otter | feral | hunt</div>
     $("#studioBtn").hidden = !can;
     on = on && can;
     $("#studioView").hidden = !on;
+    document.documentElement.classList.toggle("studio-on", on);
     $("#studioBtn").classList.toggle("on", on);
     for (const sel of ["#grid", "#chips", "#tagrow", ".viewbar", "#searchbar"]) { const n = $(sel); if (n) n.classList.toggle("studio-hide", on); }
     if (on && !studioMounted) { studioMounted = true; studioUi = BDA_STUDIO_UI.mount($("#studioView"), studioStore, { toast }); }
@@ -4520,14 +4771,48 @@ otter | Otter | river otter | feral | hunt</div>
     if (e.key === "Escape" && !$("#sheet").hidden) closeSheet();
   });
 
-  // First-visit tip
-  if (!store.get("tipSeen", false) && MODE !== "offline" && /mobi|android|iphone|ipad/i.test(navigator.userAgent)) {
-    const b = $("#banner");
-    b.innerHTML = EXT && EXT.kind === "artifact" ? `<span>Tip: bookmark this page, or add it to your Home Screen from your browser's Share menu, to open your Library in one tap.</span><button>Got it</button>`
-      : `<span>Tip: add this page to your Home Screen to open your Library like an app.</span><button>Got it</button>`;
-    b.hidden = false;
-    b.querySelector("button").onclick = () => { b.hidden = true; store.set("tipSeen", true); };
+  // ---------------------------------------------------------------- app on iPad / iPhone / Android
+  const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const IPAD = /ipad/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const STANDALONE = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  document.documentElement.classList.toggle("standalone", STANDALONE);
+  document.documentElement.classList.toggle("touch", matchMedia("(pointer: coarse)").matches);
+  // Offline / back online
+  function netBanner() {
+    const n = $("#netbar");
+    if (!n) return;
+    n.hidden = navigator.onLine;
   }
+  window.addEventListener("online", () => { netBanner(); toast("Back online — syncing"); });
+  window.addEventListener("offline", netBanner);
+  netBanner();
+  // Pinch the grid to change thumbnail size (touch screens).
+  (() => {
+    let d0 = 0, c0 = 0;
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    $("#grid").addEventListener("touchstart", (e) => { if (e.touches.length === 2) { d0 = dist(e.touches); c0 = state.col; } }, { passive: true });
+    $("#grid").addEventListener("touchmove", (e) => {
+      if (e.touches.length !== 2 || !d0) return;
+      e.preventDefault();
+      state.col = Math.round(Math.max(100, Math.min(420, c0 * dist(e.touches) / d0)));
+      document.documentElement.style.setProperty("--col", state.col + "px");
+    }, { passive: false });
+    $("#grid").addEventListener("touchend", () => { if (d0) { d0 = 0; store.set("col", state.col); } }, { passive: true });
+  })();
+  // Keyboard (iPad keyboards too): / search · R random · Space slideshow · P prompts · A add · Esc close
+  document.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+    if (window.BDA_VIEWER && BDA_VIEWER.isOpen()) return;
+    if (!$("#sheet").hidden) return;
+    const studioOn = !$("#studioView").hidden;
+    if (e.key === "/" && !studioOn) { e.preventDefault(); if ($("#searchbar").hidden) $("#searchBtn").click(); else $("#q").focus(); }
+    else if ((e.key === "r" || e.key === "R") && !studioOn) $("#randomBtn").click();
+    else if (e.key === " " && !studioOn) { e.preventDefault(); $("#playBtn").click(); }
+    else if (e.key === "p" || e.key === "P") setStudio(!studioOn);
+    else if ((e.key === "a" || e.key === "A") && CAN_EDIT) $("#addFile").click();
+  });
+
 
   if (EXT) {
     EXT.onUpdate(() => {
