@@ -226,6 +226,14 @@ body.selecting #totopBtn { bottom: calc(80px + var(--safe-b)); }
 .helpgrid { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; font-size: 14px; }
 #studioView .bst-tabs { position: static; }
 
+/* Prompt Studio stays open even when the library re-renders after a sync */
+html.studio-on #grid, html.studio-on #chips, html.studio-on #tagrow, html.studio-on .viewbar, html.studio-on #searchbar { display: none !important; }
+/* Classic layout: plain columns, pictures at their natural size, no placeholders */
+.ccols { column-width: var(--col); column-gap: 10px; }
+.ccols .card { break-inside: avoid; margin: 0 0 10px; display: block; }
+.ccols .ph { aspect-ratio: auto !important; animation: none; background: #151b1f; }
+.ccols .ph img { position: static; height: auto !important; display: block; opacity: 1 !important; transition: none; }
+
 </style>
 </head>
 <body>
@@ -251,7 +259,7 @@ body.selecting #totopBtn { bottom: calc(80px + var(--safe-b)); }
     <button data-v="auto">Auto</button><button data-v="shuffle">Shuffle</button><button data-v="category">Categories</button><button data-v="artist">Artists</button><button data-v="month">Months</button>
   </div>
   <select id="mediaF" aria-label="Media type"><option value="">All</option><option value="image">Images</option><option value="gif">GIFs</option><option value="video">Videos</option><option value="fav">♥ Favourites</option></select>
-  <div class="seg lay" id="layoutSeg" title="Layout"><button data-l="masonry" title="Masonry">▦</button><button data-l="grid" title="Even grid">▤</button><button data-l="list" title="List">☰</button></div>
+  <div class="seg lay" id="layoutSeg" title="Layout"><button data-l="masonry" title="Masonry">▦</button><button data-l="grid" title="Even grid">▤</button><button data-l="list" title="List">☰</button><button data-l="classic" title="Classic (original image formatting)">◫</button></div>
   <select id="sort" aria-label="Sort">
     <option value="new">Newest</option><option value="old">Oldest</option><option value="artist">Artist A–Z</option><option value="title">Title A–Z</option>
   </select>
@@ -279,7 +287,7 @@ body.selecting #totopBtn { bottom: calc(80px + var(--safe-b)); }
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612080251" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612080422" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -3069,6 +3077,8 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       const on = el.querySelector(".bst-tabs button.on");
       if (on && on.parentElement.scrollWidth > on.parentElement.clientWidth) on.parentElement.scrollTo({ left: on.offsetLeft - 40, behavior: "smooth" });
       el.querySelector("[data-n]").textContent = Object.keys(studio.saved).length || "";
+      const y0 = window.scrollY, t0 = tab;
+      requestAnimationFrame(() => { if (tab === t0 && Math.abs(window.scrollY - y0) > 2) window.scrollTo(0, y0); });
       if (tab === "gen") renderGen();
       else if (tab === "saved") renderSaved();
       else if (tab === "notes") renderNotes();
@@ -3790,13 +3800,22 @@ otter | Otter | river otter | feral | hunt</div>
       }
     });
 
+    let lastJson = "";
     function apply(s) {
+      const j = JSON.stringify(s || {});
+      if (j === lastJson) return; // our own save echoing back: nothing changed
+      lastJson = j;
       studio = P.norm(s);
       rules = P.rulesOf(studio);
       // don't redraw while typing
       const a = document.activeElement;
       if (a && el.contains(a) && /TEXTAREA|INPUT/.test(a.tagName)) { el.querySelector("[data-n]").textContent = Object.keys(studio.saved).length || ""; return; }
+      // keep scroll position and any open sections
+      const y = window.scrollY, sc = body.scrollTop;
+      const open = [...body.querySelectorAll("details")].map((d) => d.open);
       render();
+      body.querySelectorAll("details").forEach((d, i) => { if (open[i] != null && open.length === body.querySelectorAll("details").length) d.open = open[i]; });
+      body.scrollTop = sc; window.scrollTo(0, y);
     }
     store.load().then(apply).catch(() => apply(P.emptyStudio()));
     if (store.onChange) store.onChange(apply);
@@ -4798,7 +4817,7 @@ otter | Otter | river otter | feral | hunt</div>
           visible.push(it);
         }
       } else {
-        g.className = state.layout === "list" ? "rows" : "tiles";
+        g.className = state.layout === "list" ? "rows" : state.layout === "classic" ? "ccols" : "tiles";
         for (const it of arr) { g.appendChild(card(it)); visible.push(it); }
       }
       sec.appendChild(g);
