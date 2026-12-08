@@ -173,16 +173,17 @@ html { -webkit-text-size-adjust: 100%; }
 body { -webkit-user-select: none; user-select: none; }
 input, textarea, .bst-code, .sheet .sub, .empty p { -webkit-user-select: text; user-select: text; }
 .card img { -webkit-touch-callout: none; }
-/* iPad landscape & big screens: categories + tags in a sidebar */
+/* Big screens: categories + tags in one sidebar */
+#side { display: contents; }
 @media (min-width: 900px) {
-  #chips, #tagrow { position: fixed; left: 0; width: 230px; flex-direction: column; align-items: stretch; overflow-y: auto; overflow-x: hidden; padding: 10px 12px; z-index: 5; }
-  #chips { top: calc(68px + env(safe-area-inset-top, 0px)); max-height: 46vh; border-right: 1px solid var(--line); }
-  #tagrow { top: calc(68px + 46vh + env(safe-area-inset-top, 0px)); bottom: 0; flex-wrap: wrap; flex-direction: row; align-content: flex-start; border-right: 1px solid var(--line); }
-  #chips .chip { justify-content: space-between; }
+  #side { display: block; position: fixed; left: 0; top: calc(64px + env(safe-area-inset-top, 0px)); bottom: 0; width: 236px; overflow-y: auto; border-right: 1px solid var(--line); padding: 8px 0 24px; z-index: 5; scrollbar-width: thin; }
+  #side #chips, #side #tagrow { flex-direction: column; align-items: stretch; overflow: visible; padding: 6px 12px; }
+  #side #tagrow { flex-direction: row; flex-wrap: wrap; align-items: flex-start; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 12px; }
+  #side #chips .chip { justify-content: space-between; white-space: normal; text-align: left; }
   .searchbar, .viewbar, .banner, main { margin-left: 240px; }
+  html.studio-on #side { display: none; }
 }
-@media (min-width: 900px) { #chips[hidden] + #tagrow { top: calc(68px + env(safe-area-inset-top, 0px)); } }
-@media (min-width: 900px) { html.studio-on .banner { margin-left: 14px; } }
+@media (min-width: 900px) { html.studio-on .banner, html.studio-on .searchbar, html.studio-on .viewbar { margin-left: 14px; } }
 
 /* ---------- steady gallery layouts ---------- */
 .ph { position: relative; width: 100%; background: linear-gradient(110deg, #151b1f 30%, #1d252a 50%, #151b1f 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; overflow: hidden; }
@@ -206,6 +207,25 @@ input, textarea, .bst-code, .sheet .sub, .empty p { -webkit-user-select: text; u
 .card .fav.on { color: #ff6b9a; }
 .seg.lay { flex: none; } .seg.lay button { flex: none; padding: 7px 10px; font-size: 14px; }
 
+/* ---------- small-screen fixes ---------- */
+html.nolib .viewbar, html.nolib #side, html.nolib #chips, html.nolib #tagrow { display: none !important; }
+@media (max-width: 640px) {
+  .viewbar { flex-wrap: wrap; }
+  .viewbar #viewSeg { flex: 1 1 100%; }
+  .viewbar select { flex: 1 1 auto; min-width: 0; }
+  .seg button { padding: 7px 6px; }
+}
+.rows .ph { order: 0; } .rows .info { order: 1; padding: 8px 10px; } .rows .fav { order: 2; opacity: 1; } .rows .more { order: 3; }
+.rows .kindb { left: 4px; top: 4px; font-size: 9.5px; padding: 2px 5px; }
+.card .t { min-width: 0; }
+.chip { max-width: 70vw; } .chip span { overflow: hidden; text-overflow: ellipsis; }
+#totopBtn { position: fixed; right: 14px; bottom: calc(18px + var(--safe-b)); z-index: 25; width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+#totopBtn.show { opacity: 1; transform: none; pointer-events: auto; }
+body.selecting #totopBtn { bottom: calc(80px + var(--safe-b)); }
+.kbd2 { display: inline-block; min-width: 22px; text-align: center; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; font: 12px ui-monospace, monospace; }
+.helpgrid { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; font-size: 14px; }
+#studioView .bst-tabs { position: static; }
+
 </style>
 </head>
 <body>
@@ -224,8 +244,8 @@ input, textarea, .bst-code, .sheet .sub, .empty p { -webkit-user-select: text; u
   </div>
 </header>
 <div class="searchbar" id="searchbar" hidden><input type="search" id="q" placeholder="Search or type a tag… e.g. horse" autocomplete="off"></div>
-<nav class="chips" id="chips"></nav>
-<nav class="chips tagrow" id="tagrow"></nav>
+<aside id="side"><nav class="chips" id="chips"></nav>
+<nav class="chips tagrow" id="tagrow"></nav></aside>
 <div class="viewbar">
   <div class="seg" id="viewSeg">
     <button data-v="auto">Auto</button><button data-v="shuffle">Shuffle</button><button data-v="category">Categories</button><button data-v="artist">Artists</button><button data-v="month">Months</button>
@@ -256,9 +276,10 @@ input, textarea, .bst-code, .sheet .sub, .empty p { -webkit-user-select: text; u
   <div class="grab"></div>
   <div id="sheetBody"></div>
 </div>
+<button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612080204" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612080251" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -2985,6 +3006,16 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     .bst-right .bst-list { margin-top: 0; }
     .bst-left .bst-picks { grid-template-columns: 1fr 1fr !important; }
   }
+  .bst-card h4 { flex-wrap: wrap; row-gap: 2px; }
+  .bst-card h4 small { flex-basis: auto; }
+  .bst-box > summary .bst-saved { font-weight: 500; }
+  @media (max-width: 560px) {
+    .bst-box > summary { flex-wrap: wrap; }
+    .bst-box > summary .bst-saved { flex-basis: 100%; padding-left: 16px; }
+    .bst-card h4 small { flex-basis: 100%; }
+    .bst-key .kb { padding: 4px 4px; }
+    .bst-tabs button { flex: none; padding: 8px 12px; }
+  }
   @media (max-width: 560px) { .bst-card .bst-row .bst-btn.sm { flex: 1 1 auto; justify-content: center; } }
   `;
 
@@ -3035,6 +3066,8 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
 
     function render() {
       el.querySelectorAll(".bst-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
+      const on = el.querySelector(".bst-tabs button.on");
+      if (on && on.parentElement.scrollWidth > on.parentElement.clientWidth) on.parentElement.scrollTo({ left: on.offsetLeft - 40, behavior: "smooth" });
       el.querySelector("[data-n]").textContent = Object.keys(studio.saved).length || "";
       if (tab === "gen") renderGen();
       else if (tab === "saved") renderSaved();
@@ -3780,6 +3813,13 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "5.3", date: "Dec 2026", title: "UI polish", items: [
+      ["fix", "Phone view bar no longer squeezes the layout buttons; it wraps cleanly on small screens."],
+      ["fix", "Signed-out page now hides empty filters and toolbars."],
+      ["fix", "Desktop sidebar keeps categories and tags together without gaps; list rows have tidy button order."],
+      ["fix", "Prompt Studio card titles and the Pick details summary wrap properly on phones; tabs no longer hide under the header."],
+      ["new", "Back-to-top button, keyboard help sheet (press ?), and A to add."],
+    ]},
     { v: "5.2", date: "Dec 2026", title: "A calmer gallery & prompts from pictures", items: [
       ["fix", "The phone/web gallery no longer jumps around while pictures load: each card keeps its space (with a soft loading shimmer), pictures fade in, and the page stays where you were scrolled."],
       ["fix", "New saves arriving from your computer are added at the end of a column instead of reshuffling the whole page, and cards are reused instead of reloaded."],
@@ -4713,6 +4753,7 @@ otter | Otter | river otter | feral | hunt</div>
     renderNotice();
     renderChips();
     const all = items();
+    document.documentElement.classList.toggle("nolib", !all.length);
     $("#count").innerHTML = `${all.length} saved${lib.categories.length ? " · " + lib.categories.length + " categories" : ""}` +
       (EXT ? (EXT.badge ? `<span class="ro${EXT.badgeOk ? " ok" : ""}">${esc(EXT.badge)}</span>` : "") : CAN_EDIT ? "" : '<span class="ro">' + (MODE === "offline" ? "offline copy" : "view only") + "</span>");
     $("#addBtn").hidden = !CAN_EDIT;
@@ -4926,6 +4967,13 @@ otter | Otter | river otter | feral | hunt</div>
     });
   }
 
+  function helpSheet() {
+    const rows = [["/", "Search"], ["R", "Random picture"], ["Space", "Slideshow"], ["P", "Prompt Studio"], ["A", "Add pictures or links"], ["?", "This help"],
+      ["← →", "Previous / next in the viewer"], ["M · K", "Video sound · pause"], ["P (viewer)", "Prompt from the picture"], ["Esc", "Close"]];
+    openSheet(`<h3>Keyboard shortcuts</h3><div class="sub">Also handy: pinch the grid to resize, long-press a picture to select several.</div>
+      <div class="helpgrid">${rows.map(([k, d]) => `<span>${k.split(" ").map((x) => (x === "·" ? " · " : `<span class="kbd2">${esc(x)}</span>`)).join(" ")}</span><span>${esc(d)}</span>`).join("")}</div>
+      <div class="row" style="margin-top:14px"><button class="pill accent" data-ok>Got it</button></div>`, (b) => { b.querySelector("[data-ok]").onclick = closeSheet; });
+  }
   function menuSheet() {
     const opts = [];
     if (HAS_SERVER || (EXT && EXT.refresh)) opts.push(["refresh", "refresh", "Refresh", "Get the latest from your computer"]);
@@ -4938,6 +4986,7 @@ otter | Otter | river otter | feral | hunt</div>
     opts.push(["titles", "doc", "Titles under pictures", state.titles ? "Shown — tap to hide for a clean gallery" : "Hidden — tap to show"]);
     if (CAN_EDIT && docUrl) opts.push(["doc", "doc", "Open Google Doc", "Every link, grouped by category"]);
     opts.push(["home", "home", "Bookmark this page", "Open your Library in one tap"]);
+    opts.push(["help", "doc", "Keyboard shortcuts", "Press ? any time"]);
     if (window.BDA_CHANGELOG) opts.push(["updates", "doc", "What's new", "Update log · v" + BDA_CHANGELOG.latest]);
     if (window.BDA_STUDIO_UI) opts.push(["studio", "tag", "Prompt Studio", "Perchance prompt generator"]);
     if (EXT && EXT.menu) for (const k in EXT.menu) opts.push([k, EXT.menu[k].icon || "refresh", EXT.menu[k].label, EXT.menu[k].sub || ""]);
@@ -4953,6 +5002,7 @@ otter | Otter | river otter | feral | hunt</div>
         else if (m === "studio") { closeSheet(); setStudio(true); }
         else if (m === "add") { closeSheet(); $("#addFile").click(); }
         else if (m === "links") linksSheet("");
+        else if (m === "help") helpSheet();
         else if (m === "cats") categoriesSheet();
         else if (m === "size") {
           state.col = state.col <= 130 ? 165 : state.col <= 190 ? 250 : 115;
@@ -5203,6 +5253,10 @@ otter | Otter | river otter | feral | hunt</div>
   };
   $("#playBtn").onclick = () => openViewer(shuffled(filtered()), 0, true);
   $("#menuBtn").onclick = menuSheet;
+  // Back to top
+  const tt = $("#totopBtn");
+  window.addEventListener("scroll", () => tt.classList.toggle("show", window.scrollY > 900), { passive: true });
+  tt.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && HAS_SERVER && Date.now() - lastFetch > 60000) refresh(true);
@@ -5250,7 +5304,8 @@ otter | Otter | river otter | feral | hunt</div>
     else if ((e.key === "r" || e.key === "R") && !studioOn) $("#randomBtn").click();
     else if (e.key === " " && !studioOn) { e.preventDefault(); $("#playBtn").click(); }
     else if (e.key === "p" || e.key === "P") setStudio(!studioOn);
-    else if ((e.key === "a" || e.key === "A") && CAN_EDIT) $("#addFile").click();
+    else if ((e.key === "a" || e.key === "A") && CAN_EDIT) addChooser();
+    else if (e.key === "?") helpSheet();
   });
 
 
