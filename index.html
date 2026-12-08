@@ -184,6 +184,28 @@ input, textarea, .bst-code, .sheet .sub, .empty p { -webkit-user-select: text; u
 @media (min-width: 900px) { #chips[hidden] + #tagrow { top: calc(68px + env(safe-area-inset-top, 0px)); } }
 @media (min-width: 900px) { html.studio-on .banner { margin-left: 14px; } }
 
+/* ---------- steady gallery layouts ---------- */
+.ph { position: relative; width: 100%; background: linear-gradient(110deg, #151b1f 30%, #1d252a 50%, #151b1f 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; overflow: hidden; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.ph img { position: absolute; inset: 0; width: 100%; height: 100% !important; min-height: 0 !important; object-fit: cover; transition: opacity .25s; }
+.ph img.ld { opacity: 0; }
+.mcols { display: flex; gap: 10px; align-items: flex-start; }
+.mcol { flex: 1; min-width: 0; }
+.mcol .card { margin-bottom: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--col), 1fr)); gap: 10px; }
+.tiles .card { margin: 0; } .tiles .ph { aspect-ratio: 1 / 1 !important; }
+.rows { display: flex; flex-direction: column; gap: 6px; }
+.rows .card { display: flex; align-items: center; margin: 0; }
+.rows .ph { width: 76px; flex: none; aspect-ratio: 1 / 1 !important; }
+.rows .info { flex: 1; min-width: 0; }
+.rows .more { position: static; margin-right: 8px; flex: none; }
+.rows .fav { position: static; margin-right: 4px; }
+.notitles .card .info { display: none; }
+.card .fav { position: absolute; top: 6px; right: 44px; width: 32px; height: 32px; border-radius: 10px; background: rgba(10,14,17,.72); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 16px; cursor: pointer; padding: 0; opacity: 0; transition: opacity .15s; }
+.card:hover .fav, .card .fav.on, html.touch .card .fav { opacity: 1; }
+.card .fav.on { color: #ff6b9a; }
+.seg.lay { flex: none; } .seg.lay button { flex: none; padding: 7px 10px; font-size: 14px; }
+
 </style>
 </head>
 <body>
@@ -206,9 +228,10 @@ input, textarea, .bst-code, .sheet .sub, .empty p { -webkit-user-select: text; u
 <nav class="chips tagrow" id="tagrow"></nav>
 <div class="viewbar">
   <div class="seg" id="viewSeg">
-    <button data-v="auto">Auto</button><button data-v="shuffle">Shuffle</button><button data-v="category">Categories</button><button data-v="artist">Artists</button>
+    <button data-v="auto">Auto</button><button data-v="shuffle">Shuffle</button><button data-v="category">Categories</button><button data-v="artist">Artists</button><button data-v="month">Months</button>
   </div>
-  <select id="mediaF" aria-label="Media type"><option value="">All</option><option value="image">Images</option><option value="gif">GIFs</option><option value="video">Videos</option></select>
+  <select id="mediaF" aria-label="Media type"><option value="">All</option><option value="image">Images</option><option value="gif">GIFs</option><option value="video">Videos</option><option value="fav">♥ Favourites</option></select>
+  <div class="seg lay" id="layoutSeg" title="Layout"><button data-l="masonry" title="Masonry">▦</button><button data-l="grid" title="Even grid">▤</button><button data-l="list" title="List">☰</button></div>
   <select id="sort" aria-label="Sort">
     <option value="new">Newest</option><option value="old">Oldest</option><option value="artist">Artist A–Z</option><option value="title">Title A–Z</option>
   </select>
@@ -235,7 +258,7 @@ input, textarea, .bst-code, .sheet .sub, .empty p { -webkit-user-select: text; u
 </div>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612060845" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612080204" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -937,6 +960,7 @@ service cloud.firestore {
           <button class="btn vidonly" data-act="vplay" data-tip="Play / pause video (K)">${svg("pause")}</button>
           <button class="btn vidonly" data-act="mute" data-tip="Sound on / off (M)">${svg("muted")}</button>
           <span class="sep"></span>
+          ${this.actions.prompt ? `<button class="btn" data-act="prompt" data-tip="Make a prompt from this picture (P)"><span style="font-size:16px;line-height:1">✦</span></button>` : ""}
           ${this.actions.save ? `<button class="btn" data-act="save" data-tip="Save to Library (S)">${svg("save")}</button>` : ""}
           ${this.actions.download ? `<button class="btn" data-act="download" data-tip="${this.prefs.downloadLabel || "Download"} (D)">${svg("download")}</button>` : ""}
           ${this.prefs.noImageLink ? "" : `<a class="btn" data-link="img" target="_blank" rel="noopener" data-tip="Open image in new tab (O)">${svg("open")}</a>`}
@@ -1382,7 +1406,7 @@ service cloud.firestore {
       const map = {
         Escape: "close", ArrowLeft: "prev", ArrowRight: "next", "+": "in", "=": "in", "-": "out", _: "out",
         0: "fit", 1: "actual", w: "width", r: "rotate", R: "rotateL", b: "bg", f: "full", " ": "play",
-        d: "download", s: "save", o: "openimg", Enter: "page", Home: "first", End: "last", i: "ui", m: "mute", k: "vplay"
+        d: "download", s: "save", o: "openimg", Enter: "page", Home: "first", End: "last", i: "ui", m: "mute", k: "vplay", p: "prompt"
       };
       let act = map[k] || map[k.toLowerCase()];
       if (k === "R") act = "rotateL";
@@ -1425,6 +1449,7 @@ service cloud.firestore {
           else this.host.requestFullscreen().catch(() => {});
           return;
         case "ui": this.prefs.autoHideUI = !this.prefs.autoHideUI; this._wake(); return this.toast(this.prefs.autoHideUI ? "Controls auto-hide on" : "Controls stay visible");
+        case "prompt": return it && this.actions.prompt && this.actions.prompt(it);
         case "mute": { this.muted = !this.vid.muted; this.vid.muted = this.muted; this._syncVidBtns(); return this.toast(this.muted ? "Muted" : "Sound on"); }
         case "vplay": { if (this.vid.paused) this.vid.play().catch(() => {}); else this.vid.pause(); return setTimeout(() => this._syncVidBtns(), 50); }
         case "download": return it && this.actions.download && this.actions.download(it, this.current.best);
@@ -2421,7 +2446,39 @@ glowing eyes`);
   }
 
   // One unique prompt. opts: { species: id|"random", gender: "random"|"Male"|"Female", belly: size, avoid: Set of keys }
-  function generate(rules, opts = {}, rnd = Math.random) {
+  // Seeded randomness so a prompt can be made again exactly (same seed + same settings = same prompt).
+  function seeded(seed) {
+    let a = 0;
+    for (const ch of String(seed)) a = (Math.imul(a ^ ch.charCodeAt(0), 2654435761) >>> 0);
+    return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const newSeed = () => Math.random().toString(36).slice(2, 8);
+  // Picking from a list respects your ★ favourites (3× as likely), ⦸ switched-off entries and banned words.
+  // 👍/👎 learning: liked entries come up more, disliked ones less.
+  function learnWeight(score) { score = +score || 0; return score > 0 ? 1 + Math.min(score, 8) * 0.5 : score < 0 ? Math.pow(0.55, Math.min(-score, 6)) : 1; }
+  function makePk(rules, rnd, paths) {
+    const fav = rules.boost || {}, off = rules.disabled || {}, learn = rules.learn || {};
+    const banned = (rules.banned || []).map((w) => String(w).toLowerCase().trim()).filter(Boolean);
+    return (path, list, key) => {
+      if (paths && key) paths[key] = path;
+      list = (list || []).filter((x) => !(off[path] || []).includes(x) && !banned.some((w) => x.toLowerCase().includes(w)));
+      if (!list.length) return "";
+      const f = fav[path] || [], L2 = learn[path] || {};
+      if (!f.length && !Object.keys(L2).length) return list[Math.floor(rnd() * list.length)];
+      const wts = list.map((x) => (f.includes(x) ? 3 : 1) * learnWeight(L2[x]));
+      let r = rnd() * wts.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < list.length; i++) if ((r -= wts[i]) < 0) return list[i];
+      return list[list.length - 1];
+    };
+  }
+
+  function generate(rules, opts = {}, rnd0) {
+    const seed = opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : newSeed();
+    const rnd = rnd0 || seeded(seed + "|" + (opts.seedSalt || ""));
+    const paths = {};
+    const pk0 = makePk(rules, rnd, paths);
+    let curKey = "";
+    const pk = (path, list) => pk0(path, list, curKey);
     const on = rules.species.filter((s) => s.on !== false && (!opts.form || opts.form === "random" || !s.forms || s.forms === "both" || s.forms === opts.form));
     if (!on.length) throw new Error("Turn on at least one species in Rules");
     const avoid = opts.avoid || new Set();
@@ -2443,24 +2500,25 @@ glowing eyes`);
       if (sp.forms === "anthro") form = "anthro"; else if (sp.forms === "feral") form = "feral";
       const grp = form === "anthro" ? "anthro" : (sp.feralGroup || (sp.kind === "feral" ? sp.group : "hunt"));
       const roleGrp = sp.roleGroup === "horse" ? "horse" : grp;
+      const rich = opts.detail === "rich", short = opts.detail === "short";
       const parts = {
-        color: pick((sp.colors || []).filter((c) => !/^[MF]:/.test(c) || c[0] === g[0]), rnd).replace(/^[MF]:\s*/, ""),
-        role: pick(rules.roles[roleGrp] || rules.roles.hunt, rnd),
-        pose: pick(rules.poses[grp] || rules.poses.hunt, rnd),
-        camera: pick(rules.cameras, rnd),
-        expr: pick(rules.expressions[grp] || rules.expressions.hunt, rnd),
-        lick: sp.bigcat && rules.lipLick && rules.lipLick.on && rnd() * 100 < (+rules.lipLick.chance || 0) ? pick(rules.lipLick.text, rnd) : "",
-        shape: pick(rules.belly.shape, rnd),
-        detail: pick(rules.belly.detail, rnd),
-        motion: pick(rules.belly.motion, rnd),
-        light: pick(rules.lighting, rnd),
-        bg: pick(rules.backgrounds[grp] || rules.backgrounds.hunt, rnd),
-        build: pick((rules.builds || {})[grp], rnd),
-        extraDetail: pick((rules.details || {})[grp], rnd),
-        mood: pick(rules.atmosphere, rnd),
-        markings: rnd() * 100 < (+rules.markingChance || 0) ? pick(rules.markings, rnd) : "",
-        mainColor: "", accentColor: "", pattern: "", eyes: rnd() * 100 < (+rules.eyeChance || 0) ? pick(rules.eyes, rnd) : "",
-        accessory: rnd() * 100 < (+rules.accessoryChance || 0) ? pick(rules.accessories, rnd) : "",
+        color: pk("colors." + sp.id, (sp.colors || []).filter((c) => !/^[MF]:/.test(c) || c[0] === g[0])).replace(/^[MF]:\s*/, ""),
+        role: pk("roles." + roleGrp, rules.roles[roleGrp] || rules.roles.hunt),
+        pose: pk("poses." + grp, rules.poses[grp] || rules.poses.hunt),
+        camera: pk("cameras", rules.cameras),
+        expr: pk("expressions." + grp, rules.expressions[grp] || rules.expressions.hunt),
+        lick: sp.bigcat && rules.lipLick && rules.lipLick.on && rnd() * 100 < (+rules.lipLick.chance || 0) ? pk("lipLick.text", rules.lipLick.text) : "",
+        shape: pk("belly.shape", rules.belly.shape),
+        detail: pk("belly.detail", rules.belly.detail),
+        motion: short ? "" : pk("belly.motion", rules.belly.motion),
+        light: pk("lighting", rules.lighting),
+        bg: pk("backgrounds." + grp, rules.backgrounds[grp] || rules.backgrounds.hunt),
+        build: pk("builds." + grp, (rules.builds || {})[grp]),
+        extraDetail: short ? "" : pk("details." + grp, (rules.details || {})[grp]),
+        mood: short ? "" : pk("atmosphere", rules.atmosphere),
+        markings: !short && (rich || rnd() * 100 < (+rules.markingChance || 0)) ? pk("markings", rules.markings) : "",
+        mainColor: "", accentColor: "", pattern: "", eyes: !short && (rich || rnd() * 100 < (+rules.eyeChance || 0)) ? pk("eyes", rules.eyes) : "",
+        accessory: rnd() * 100 < (+rules.accessoryChance || 0) ? pk("accessories", rules.accessories) : "",
         form: Math.floor(rnd() * 3)
       };
       // Things you picked yourself instead of random ("__none" = leave it out).
@@ -2471,9 +2529,9 @@ glowing eyes`);
       const wantCustom = lock.mainColor || lock.accentColor || lock.pattern || mode === "custom" || (mode === "mix" && rnd() < 0.5);
       if (wantCustom && lock.color == null) {
         const pal = rules.palette || [];
-        const main = lock.mainColor && lock.mainColor !== "__none" ? lock.mainColor : pick(pal, rnd);
-        const pat = lock.pattern === "__none" ? "" : lock.pattern || pick(sp.patterns || [], rnd);
-        let acc = lock.accentColor && lock.accentColor !== "__none" ? lock.accentColor : pick(pal.filter((x) => x !== main), rnd);
+        const main = lock.mainColor && lock.mainColor !== "__none" ? lock.mainColor : pk("palette", pal);
+        const pat = lock.pattern === "__none" ? "" : lock.pattern || pk("patterns." + sp.id, sp.patterns || []);
+        let acc = lock.accentColor && lock.accentColor !== "__none" ? lock.accentColor : pk("palette", pal.filter((x) => x !== main));
         const coat = sp.coat || "fur";
         parts.mainColor = main; parts.pattern = pat; parts.accentColor = acc;
         if (pat && /solid/.test(pat)) { parts.color = `solid ${main} ${coat}` + pat.replace(/^a solid,?\s*(\w+,?\s*)?(coat|fur)/i, ""); parts.accentColor = ""; }
@@ -2487,6 +2545,9 @@ glowing eyes`);
       if (opts.layout != null && opts.layout !== "" && opts.layout !== "random") parts.form = +opts.layout;
       if (opts.lick === "off") parts.lick = "";
       else if (opts.lick === "on" && sp.bigcat && !parts.lick) parts.lick = pick(rules.lipLick.text, rnd);
+      Object.assign(paths, { color: "colors." + sp.id, role: "roles." + roleGrp, pose: "poses." + grp, camera: "cameras", expr: "expressions." + grp, lick: "lipLick.text",
+        shape: "belly.shape", detail: "belly.detail", motion: "belly.motion", light: "lighting", bg: "backgrounds." + grp, build: "builds." + grp, extraDetail: "details." + grp,
+        mood: "atmosphere", markings: "markings", eyes: "eyes", accessory: "accessories", pattern: "patterns." + sp.id, mainColor: "palette", accentColor: "palette" });
       const key = [sp.id, form, g, parts.pose, parts.camera, parts.expr, parts.color, parts.form].join("|");
       best = { sp, g, p, parts, key, form };
       if (!avoid.has(key)) break;
@@ -2505,8 +2566,18 @@ glowing eyes`);
     const exprTxt = fill(parts.expr, p) + (parts.lick ? ", " + fill(parts.lick, p) : "");
     const cam = fill(parts.camera, p);
     const belly = `${size}, ${parts.shape} and ${parts.detail}${parts.motion ? ", " + parts.motion : ""}`;
-    // Three sentence layouts so prompts don't all read the same.
-    if (parts.form === 0) {
+    // Your own sentence template (Rules → Template), used for layout "custom" or mixed in at random.
+    const useTpl = rules.template && rules.template.trim() && (opts.layout === "custom" || (opts.layout === "random" || opts.layout == null || opts.layout === "" ? rules.templateMix && rnd() < 0.34 : false));
+    if (useTpl) {
+      const tok = { who, Who: who, color: parts.color, markings: parts.markings, accessory: parts.accessory, situation: fill(parts.role, p), pose: fill(parts.pose, p),
+        detail: parts.extraDetail ? fill(parts.extraDetail, p) : "", camera: cam, expression: exprTxt, belly, build: parts.build, lighting: parts.light, background: parts.bg,
+        mood: parts.mood, they: p.they, They: cap(p.they), their: p.their, Their: cap(p.their), them: p.them, eyes: parts.eyes };
+      let t = rules.template.replace(/\{(\w+)\}/g, (m, k) => (k in tok ? tok[k] || "" : m));
+      // tidy up gaps left by empty pieces
+      t = t.replace(/\b(Markings|Accessory|Detail|Mood|Eyes):\s*[.,]/g, "").replace(/\s+([.,])/g, "$1").replace(/,\s*,/g, ",").replace(/,\s*\./g, ".").replace(/\.\s*\./g, ".").replace(/\s{2,}/g, " ").trim();
+      t = t.replace(/(^|[.!?]\s+)([a-z])/g, (m, a, c) => a + c.toUpperCase());
+      s.push(t);
+    } else if (parts.form === 0) {
       s.push(`${who}, with ${art(parts.build)}.`);
       if (parts.color) s.push(`${cap(parts.color)}.`);
       if (parts.markings) s.push(`Markings: ${parts.markings}.`);
@@ -2531,7 +2602,7 @@ glowing eyes`);
       s.push(`${T} ${fill(parts.role, p)}. Expression: ${exprTxt}.`);
       s.push(`${T} has ${belly}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
     }
-    s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`);
+    if (!useTpl) s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`);
     if (rules.extra && rules.extra.trim()) s.push(rules.extra.trim());
     if (rules.closing && rules.closing.on && rules.closing.text && !opts.noClosing) {
       // With an accessory, the "no accessories" part of the closing line is dropped.
@@ -2540,13 +2611,23 @@ glowing eyes`);
     let negative = rules.negative || "";
     if (parts.accessory) negative = negative.split(/\s*,\s*/).filter((w) => !/^(collar|saddle|harness|clothing|jewelry|accessories)$/i.test(w)).join(", ");
     const text = (rules.style.trim() + " " + s.join(" ")).replace(/\s*\n+\s*/g, " ");
-    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: titleFor(sp, g, form), species: sp.id, form, negative, picks: parts, gender: g, text, key, createdAt: Date.now() };
+    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: titleFor(sp, g, form), species: sp.id, form, negative, picks: parts, paths, seed: opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : seed, gender: g, text, key, createdAt: Date.now() };
   }
 
   function generateMany(rules, opts, n, history) {
     const avoid = new Set(history || []);
     const out = [];
-    for (let i = 0; i < n; i++) { const r = generate(rules, Object.assign({}, opts, { avoid }), Math.random); avoid.add(r.key); out.push(r); }
+    const used = new Set();
+    for (let i = 0; i < n; i++) {
+      const o = Object.assign({}, opts, { avoid, seedSalt: opts.seed ? String(i) : "" });
+      // Spread: a different creature for every prompt in the batch.
+      if (opts.spread && (!opts.species || opts.species === "random")) {
+        const pool = rules.species.filter((s) => s.on !== false && !used.has(s.id) && (!opts.form || opts.form === "random" || !s.forms || s.forms === "both" || s.forms === opts.form));
+        if (pool.length) o.species = pool[Math.floor(Math.random() * pool.length)].id;
+      }
+      const r = generate(rules, o);
+      avoid.add(r.key); used.add(r.species); out.push(r);
+    }
     return out;
   }
 
@@ -2770,9 +2851,12 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     let best = null;
     for (const sp of rules.species) for (const n of [sp.title, sp.noun].filter(Boolean)) {
       const nn = n.toLowerCase().replace(/^anthro /, "");
-      if (new RegExp("\\b" + nn.replace(/[-]/g, "[- ]?") + "s?\\b").test(t) && (!best || nn.length > best[1].length)) best = [sp, nn];
+      const m = new RegExp("\\b" + nn.replace(/[-]/g, "[- ]?") + "s?\\b").exec(t);
+      // the first creature mentioned wins (longer name if two start at the same place)
+      if (m && (!best || m.index < best[2] || (m.index === best[2] && nn.length > best[1].length))) best = [sp, nn, m.index];
     }
-    if (/\b(stallion|mare|horse|pony)\b/.test(t) && (!best || best[0].id === "horse")) best = [rules.species.find((x) => x.id === "horse"), "horse"];
+    const hm = /\b(stallion|mare|pony)s?\b/.exec(t);
+    if (hm && (!best || hm.index < best[2])) best = [rules.species.find((x) => x.id === "horse"), "horse", hm.index];
     if (best) out.species = best[0].id;
     if (/\b(female|she|her|mare|girl|woman|lady)\b/.test(t)) out.gender = "Female";
     else if (/\b(male|he|him|stallion|boy|man|guy)\b/.test(t)) out.gender = "Male";
@@ -2809,7 +2893,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     return out;
   }
 
-  root.BDA_PROMPTS = { parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, fingerprint, clone };
+  root.BDA_PROMPTS = { seeded, newSeed, parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, fingerprint, clone };
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
 
 ;
@@ -2859,6 +2943,21 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
   .bst-seg { display: flex; margin-top: 5px; background: var(--bg, #0b0f12); border: 1px solid var(--line, #263038); border-radius: 10px; padding: 3px; gap: 2px; }
   .bst-seg button { flex: 1; background: none; border: 0; color: var(--muted, #8d9aa3); font: inherit; font-size: 14px; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
   .bst-seg button.on { background: var(--bst-a); color: #07110d; font-weight: 700; }
+  .bst-chk2 { display: flex !important; gap: 8px; align-items: center; text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; font-weight: 500 !important; color: var(--text, #e8eef1) !important; margin-top: 10px; }
+  .bst-chk2 input { width: auto !important; margin: 0 !important; }
+  .bst-seedbtn { background: none; border: 1px dashed var(--line, #263038); color: var(--muted, #8d9aa3); border-radius: 6px; font: 11.5px ui-monospace, monospace; padding: 0 5px; cursor: pointer; }
+  .bst-addrow { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
+  .bst-addrow textarea { margin: 0; flex: 1; }
+  .bst-keys { display: flex; flex-direction: column; gap: 4px; }
+  .bst-key { display: flex; align-items: center; gap: 6px; background: var(--panel, #12181c); border: 1px solid var(--line, #263038); border-radius: 10px; padding: 5px 8px; }
+  .bst-key.off { opacity: .5; } .bst-key.off .kt { text-decoration: line-through; }
+  .bst-key .kt { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.35; }
+  .bst-key .kt small { display: block; color: var(--muted, #8d9aa3); font-size: 11.5px; }
+  .bst-key .kt em { font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--bst-a); margin-left: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .bst-key .kt em.sc { color: #ffd166; } .bst-key .kt em.sc.neg { color: #ff8a95; }
+  .bst-key .kb { background: none; border: 1px solid transparent; color: var(--muted, #8d9aa3); border-radius: 7px; padding: 4px 7px; cursor: pointer; font: inherit; font-size: 13px; flex: none; }
+  .bst-key .kb:hover { border-color: var(--line, #263038); color: var(--text, #e8eef1); }
+  .bst-key .kb.on { color: #ffd166; } .bst-key .kb[data-x="koff"].on { color: #ff8a95; }
   details.bst-d > summary { cursor: pointer; font-weight: 650; padding: 4px 0; }
   .bst-tabs { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px); }
   .bst-card { transition: border-color .15s; }
@@ -2906,15 +3005,15 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     const addRecent = (list) => { try { localStorage.setItem(recentKey, JSON.stringify(list.concat(recent()).slice(0, 150))); } catch (e) {} };
     const addHist = (keys) => { try { localStorage.setItem(histKey, JSON.stringify(hist().concat(keys).slice(-800))); } catch (e) {} };
     const ui = { species: "random", gender: "random", belly: "", count: 3, form: "random", q: "", favOnly: false, focus: "", aiN: 25,
-      lock: {}, layout: "random", lick: "auto", closing: true, forceColor: "", forceMarkings: "", forceAccessory: "", coll: "", unusedOnly: false, picksOpen: false };
+      lock: {}, layout: "random", lick: "auto", closing: true, forceColor: "", forceMarkings: "", forceAccessory: "", detail: "normal", spread: false, seed: "", coll: "", unusedOnly: false, picksOpen: false };
     try { Object.assign(ui, JSON.parse(localStorage.getItem("bda.studioUi") || "{}")); } catch (e) {}
-    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, closing: ui.closing, picksOpen: ui.picksOpen, colorMode: ui.colorMode, forceColor: ui.forceColor, forceMarkings: ui.forceMarkings, forceAccessory: ui.forceAccessory })); } catch (e) {}
+    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, closing: ui.closing, picksOpen: ui.picksOpen, detail: ui.detail, spread: ui.spread, seed: ui.seed, colorMode: ui.colorMode, forceColor: ui.forceColor, forceMarkings: ui.forceMarkings, forceAccessory: ui.forceAccessory })); } catch (e) {}
       // share with the Perchance helper
       try { if (root.chrome && chrome.storage && chrome.storage.local) chrome.storage.local.set({ studioUi: genOpts() }); } catch (e) {}
     };
 
     el.classList.add("bst");
-    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div>`;
+    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div>`;
     const body = el.querySelector("[data-body]");
     el.querySelector(".bst-tabs").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; render(); } };
 
@@ -2942,6 +3041,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       else if (tab === "notes") renderNotes();
       else if (tab === "keys") renderKeys();
       else if (tab === "history") renderHistory();
+      else if (tab === "browse") renderBrowse();
       else renderRules();
     }
 
@@ -2950,13 +3050,14 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       const isSaved = !!studio.saved[p.id];
       const colls = [...new Set(Object.values(studio.saved).map((x) => x.coll).filter(Boolean))];
       return `<div class="bst-card${saved && p.used ? " used" : ""}" data-id="${esc(p.id)}" data-where="${where || (saved ? "saved" : "gen")}">
-        <h4>${esc(p.title)} <small>${words(p.text)} words · ${one(p.text).length} chars</small>${saved ? `<button class="star${p.fav ? " on" : ""}" data-x="fav" title="Favourite">★</button>` : ""}</h4>
+        <h4>${esc(p.title)} <small>${words(p.text)} words · ${one(p.text).length} chars${p.seed ? ` · seed <button class="bst-seedbtn" data-x="reuseseed" title="Use this seed again (same settings = same prompt)">${esc(p.seed)}</button>` : ""}</small>${saved ? `<button class="star${p.fav ? " on" : ""}" data-x="fav" title="Favourite">★</button>` : ""}</h4>
         <div class="bst-code" data-code>${esc(one(p.text))}</div>
         ${p.negative ? `<div class="bst-neg"><b>Negative prompt:</b> ${esc(p.negative)}</div>` : ""}
         <div class="bst-row">
           <button class="bst-btn a sm" data-x="copy">Copy prompt</button>
           <button class="bst-btn sm" data-x="copyall">Copy title + prompt</button>
           ${p.negative ? `<button class="bst-btn sm" data-x="copyneg">Copy negative</button>` : ""}
+          ${p.paths ? `<button class="bst-btn sm${p.rating === 1 ? " a" : ""}" data-x="like" title="More like this: its pose, colors, camera… come up more often">👍</button><button class="bst-btn sm${p.rating === -1 ? " danger" : ""}" data-x="dislike" title="Less like this">👎</button>` : ""}
           <button class="bst-btn sm" data-x="edit" title="Change the wording yourself">✎ Edit</button>
           <button class="bst-btn sm" data-x="perchance" title="Opens your Perchance generator with this prompt filled in">▶ Perchance</button>
           ${saved ? `<button class="bst-btn sm" data-x="used">${p.used ? "✓ Used" : "Mark used"}</button><button class="bst-btn sm" data-x="vary">Variations</button><button class="bst-btn sm danger" data-x="del">Delete</button>`
@@ -3005,7 +3106,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     }
     function picksHtml() {
       const defs = pickDefs();
-      const nSet = Object.keys(ui.lock).filter((k) => ui.lock[k]).length + ["forceColor", "forceMarkings", "forceAccessory"].filter((k) => (ui[k] || "").trim()).length + (ui.layout !== "random" ? 1 : 0) + (ui.lick !== "auto" ? 1 : 0) + (ui.closing === false ? 1 : 0);
+      const nSet = Object.keys(ui.lock).filter((k) => ui.lock[k]).length + ["forceColor", "forceMarkings", "forceAccessory", "seed"].filter((k) => (ui[k] || "").trim()).length + (ui.layout !== "random" ? 1 : 0) + (ui.lick !== "auto" ? 1 : 0) + (ui.closing === false ? 1 : 0);
       const short = (t) => (t.length > 70 ? t.slice(0, 68) + "…" : t);
       return `<details class="bst-box" data-picks${ui.picksOpen ? " open" : ""}><summary>Pick details ${nSet ? `<span class="bst-badge">${nSet} picked</span>` : `<span class="bst-saved">colors, pose, camera, background… (everything is random until you pick)</span>`}</summary>
         ${ui.species === "random" ? `<p class="bst-saved" style="margin:8px 0 0">Choose a creature above to pick its colors, pose, expression, build and background. Camera, belly, lighting and mood work for any creature.</p>` : ""}
@@ -3018,8 +3119,9 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         <div class="bst-picks">${defs.map(([k, label, list, optional]) => `<div><label>${label}</label><select data-lock="${k}"${!list ? " disabled" : ""}${ui.lock[k] ? ' class="set"' : ""}>
           <option value="">Random</option>${optional ? `<option value="__none"${ui.lock[k] === "__none" ? " selected" : ""}>— leave out —</option>` : ""}
           ${(list || []).map((x) => `<option value="${esc(x)}"${ui.lock[k] === x ? " selected" : ""}>${esc(short(x.replace(/^M:\s*/, "♂ ").replace(/^F:\s*/, "♀ ")))}</option>`).join("")}</select></div>`).join("")}
+          <div><label>Seed (same seed = same prompt)</label><input type="text" data-seed value="${esc(ui.seed || "")}" placeholder="random each time" maxlength="24"></div>
           <div><label>Colors come from</label><select data-opt="colorMode">${[["", "Like in Rules"], ["natural", "Creature's natural colors"], ["custom", "Changeable colors + patterns"], ["mix", "A mix of both"]].map(([v, t]) => `<option value="${v}"${(ui.colorMode || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
-          <div><label>Sentence layout</label><select data-opt="layout">${[["random", "Random"], ["0", "Layout 1 — description first"], ["1", "Layout 2 — camera first"], ["2", "Layout 3 — compact"]].map(([v, t]) => `<option value="${v}"${String(ui.layout) === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+          <div><label>Sentence layout</label><select data-opt="layout">${[["random", "Random"], ["0", "Layout 1 — description first"], ["1", "Layout 2 — camera first"], ["2", "Layout 3 — compact"], ["custom", "My template (Rules)"]].map(([v, t]) => `<option value="${v}"${String(ui.layout) === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
           <div><label>Lip lick (big cats)</label><select data-opt="lick">${[["auto", "Like in Rules"], ["on", "Always"], ["off", "Never"]].map(([v, t]) => `<option value="${v}"${ui.lick === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
           <div><label>Closing rules line</label><select data-opt="closing"><option value="1"${ui.closing !== false ? " selected" : ""}>Add it</option><option value="0"${ui.closing === false ? " selected" : ""}>Leave it out</option></select></div>
         </div>
@@ -3043,11 +3145,11 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     }
     function presetSnapshot() {
       return JSON.parse(JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick,
-        closing: ui.closing, colorMode: ui.colorMode || "", forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "", picksOpen: !!ui.picksOpen }));
+        closing: ui.closing, colorMode: ui.colorMode || "", detail: ui.detail || "normal", spread: !!ui.spread, seed: ui.seed || "", forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "", picksOpen: !!ui.picksOpen }));
     }
     function genOpts() {
       return { species: ui.species, gender: ui.gender, belly: ui.belly, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, noClosing: ui.closing === false,
-        colorMode: ui.colorMode || "", forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "" };
+        colorMode: ui.colorMode || "", detail: ui.detail || "normal", spread: !!ui.spread, seed: (ui.seed || "").trim(), forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "" };
     }
 
     function renderGen() {
@@ -3065,12 +3167,18 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           <div><label>Belly</label><select data-k="belly"><option value="">Default (${esc(rules.belly.size)})</option>${Object.keys(rules.belly.sizes).map((k) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></div>
           <div><label>How many</label><select data-k="count">${[1, 3, 5, 10].map((n) => `<option>${n}</option>`).join("")}</select></div>
         </div>
+        <div class="bst-ctl" style="margin-top:8px">
+          <div><label>Detail</label><div class="bst-seg" data-seg="detail">${[["short", "Short"], ["normal", "Normal"], ["rich", "Rich"]].map(([v, t]) => `<button data-v="${v}" class="${(ui.detail || "normal") === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
+          <div><label>Batch</label><label class="bst-chk2"><input type="checkbox" data-spread${ui.spread ? " checked" : ""}> A different creature each</label></div>
+        </div>
         ${rc.length ? `<div class="bst-row">${rc.map((id) => `<button class="bst-chip${ui.species === id ? " on" : ""}" data-x="quicksp" data-sp="${esc(id)}">${esc((sp.find((x) => x.id === id) || {}).title || id)}</button>`).join("")}<button class="bst-chip${ui.species === "random" ? " on" : ""}" data-x="quicksp" data-sp="random">🎲 Any</button></div>` : ""}
         ${picksHtml()}
         ${presetsHtml()}
         <div class="bst-row"><button class="bst-btn a" data-x="gen">✦ Generate <span class="bst-kbd" style="color:inherit;border-color:rgba(0,0,0,.25)">G</span></button>${results.length ? `<button class="bst-btn" data-x="copybatch" title="Every prompt, with a blank line between them">Copy all</button><button class="bst-btn" data-x="saveall">Save all</button><button class="bst-btn" data-x="clear">Clear</button>` : ""}<span class="bst-saved">${hist().length ? `Never repeats a recent combination (${hist().length} remembered)` : ""}</span></div>
         </div><div class="bst-right"><div class="bst-list">${results.length ? results.map((p) => promptCard(p, false)).join("") : `<div class="bst-empty">Pick options (or leave them on Random) and tap <b>Generate</b>.<br>Change the wording, species, poses and more under <b>Rules</b>.</div>`}</div></div></div>`;
       body.querySelectorAll("[data-k]").forEach((s) => { s.value = String(ui[s.dataset.k]); s.onchange = () => { ui[s.dataset.k] = s.dataset.k === "count" ? +s.value : s.value; saveUi(); }; });
+      body.querySelector('[data-seg="detail"]').onclick = (e) => { const b2 = e.target.closest("[data-v]"); if (!b2) return; ui.detail = b2.dataset.v; saveUi(); renderGen(); };
+      body.querySelector("[data-spread]").onchange = (e) => { ui.spread = e.target.checked; saveUi(); };
       body.querySelector('[data-seg="form"]').onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; ui.form = b.dataset.v; saveUi(); renderGen(); };
       const ideaIn = body.querySelector("[data-idea]");
       ideaIn.oninput = () => { ui.idea = ideaIn.value; };
@@ -3078,6 +3186,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       const sel = body.querySelector('[data-k="species"]');
       sel.onchange = () => { ui.species = sel.value; for (const k of ["color", "pattern", "role", "pose", "expr", "build", "extraDetail", "bg"]) delete ui.lock[k]; saveUi(); renderGen(); };
       body.querySelectorAll("[data-lock]").forEach((n) => { n.onchange = () => { if (n.value) ui.lock[n.dataset.lock] = n.value; else delete ui.lock[n.dataset.lock]; saveUi(); n.classList.toggle("set", !!n.value); updBadge(); }; });
+      const sd = body.querySelector("[data-seed]"); if (sd) { sd.oninput = () => { ui.seed = sd.value; saveUi(); }; sd.onchange = updBadge; }
       body.querySelectorAll("[data-force]").forEach((n) => { n.oninput = () => { ui[n.dataset.force] = n.value; saveUi(); }; n.onchange = updBadge; });
       body.querySelectorAll("[data-opt]").forEach((n) => { n.onchange = () => { const k = n.dataset.opt; ui[k] = k === "closing" ? n.value === "1" : n.value; saveUi(); updBadge(); }; });
       const det = body.querySelector("[data-picks]");
@@ -3153,6 +3262,149 @@ otter | Otter | river otter | feral | hunt</div>
         <div class="bst-list">${list.length ? list.map((p) => promptCard(p, false, "history")).join("") : `<div class="bst-empty">${hq ? "Nothing matches." : "Nothing yet — generate some prompts."}</div>`}</div>`;
       const hi = body.querySelector("[data-hq]");
       hi.oninput = () => { ui.hq = hi.value; const pos = hi.selectionStart; renderHistory(); const n = body.querySelector("[data-hq]"); n.focus(); n.setSelectionRange(pos, pos); };
+    }
+
+
+    // ---------------------------------------------------------------- Keys: look up, add, sort, edit, ★ favourite, ⦸ switch off
+    const LABELS = { roles: "Situations", poses: "Poses", expressions: "Expressions", backgrounds: "Backgrounds", builds: "Body builds", details: "Little details",
+      cameras: "Camera angles", lighting: "Lighting", atmosphere: "Moods", markings: "Markings", accessories: "Accessories", palette: "Color palette", eyes: "Eye colors",
+      "lipLick.text": "Lip licks", "belly.shape": "Belly shapes", "belly.detail": "Belly descriptions", "belly.motion": "Extra belly touches", colors: "Colors", patterns: "Patterns" };
+    const GRP = { anthro: "anthro", horse: "horses", hunt: "big cats & wolves", raptor: "raptors & reptiles" };
+    function keyLabel(path) {
+      if (LABELS[path]) return LABELS[path];
+      const [a, b] = path.split(".");
+      if (a === "colors" || a === "patterns") return LABELS[a] + " · " + ((rules.species.find((x) => x.id === b) || {}).title || b);
+      return (LABELS[a] || a) + (b ? " · " + (GRP[b] || b) : "");
+    }
+    function listGet(path) {
+      const m = /^(colors|patterns)\.(.+)$/.exec(path);
+      if (m) return ((rules.species.find((x) => x.id === m[2]) || {})[m[1]] || []).slice();
+      return (path.split(".").reduce((o, k) => (o ? o[k] : undefined), rules) || []).slice();
+    }
+    function listDefault(path) {
+      const m = /^(colors|patterns)\.(.+)$/.exec(path);
+      if (m) return ((P.DEFAULT_RULES.species.find((x) => x.id === m[2]) || {})[m[1]] || []);
+      return path.split(".").reduce((o, k) => (o ? o[k] : undefined), P.DEFAULT_RULES) || [];
+    }
+    function saveList(path, val) {
+      const def = listDefault(path);
+      const rm = Object.assign({}, (studio.rules && studio.rules.removed) || {});
+      const gone = def.filter((x) => !val.includes(x));
+      if (gone.length) rm[path] = gone; else delete rm[path];
+      studio.rules = Object.assign({}, studio.rules || {}, { removed: rm });
+      const m = /^(colors|patterns)\.(.+)$/.exec(path);
+      if (!m) return setRule(path, val);
+      const [, f, id] = m;
+      const list = ((studio.rules && studio.rules.species) || []).map((x) => Object.assign({}, x));
+      let o = list.find((x) => x.id === id);
+      if (!o) { o = { id }; list.push(o); }
+      o[f] = val; o[f === "colors" ? "customColors" : "customPatterns"] = true;
+      setRule("species", list);
+    }
+    function toggleMark(kind, path, entry) {
+      const r = P.clone(studio.rules || {});
+      const m = r[kind] = r[kind] || {};
+      const arr = m[path] = m[path] || [];
+      const i = arr.indexOf(entry);
+      if (i >= 0) arr.splice(i, 1); else arr.push(entry);
+      if (!arr.length) delete m[path];
+      studio.rules = r; studio.rulesAt = Date.now(); rules = P.rulesOf(studio); persist();
+    }
+    const LOCKKEY = { roles: "role", poses: "pose", expressions: "expr", backgrounds: "bg", builds: "build", details: "extraDetail", cameras: "camera", lighting: "light",
+      atmosphere: "mood", markings: "markings", accessories: "accessory", eyes: "eyes", palette: "mainColor", "belly.shape": "shape", "belly.detail": "detail", "belly.motion": "motion", colors: "color", patterns: "pattern" };
+    const kb = { path: "poses.anthro", q: "", sort: "list", show: "all" };
+    function renderBrowse() {
+      const all = P.keyList(rules);
+      const q = kb.q.trim().toLowerCase();
+      const fav = rules.boost || {}, off = rules.disabled || {};
+      let rows = [];
+      const paths = q ? all : [kb.path];
+      for (const path of paths) {
+        const def = listDefault(path);
+        listGet(path).forEach((e, i) => {
+          if (q && !e.toLowerCase().includes(q) && !keyLabel(path).toLowerCase().includes(q)) return;
+          rows.push({ path, e, i, mine: !def.includes(e), fav: (fav[path] || []).includes(e), off: (off[path] || []).includes(e), score: ((rules.learn || {})[path] || {})[e] || 0 });
+        });
+      }
+      if (kb.show === "mine") rows = rows.filter((r) => r.mine);
+      else if (kb.show === "builtin") rows = rows.filter((r) => !r.mine);
+      else if (kb.show === "fav") rows = rows.filter((r) => r.fav);
+      else if (kb.show === "off") rows = rows.filter((r) => r.off);
+      else if (kb.show === "liked") rows = rows.filter((r) => r.score > 0);
+      else if (kb.show === "disliked") rows = rows.filter((r) => r.score < 0);
+      const S = { az: (a, b) => a.e.localeCompare(b.e), za: (a, b) => b.e.localeCompare(a.e), short: (a, b) => a.e.length - b.e.length, long: (a, b) => b.e.length - a.e.length,
+        mine: (a, b) => (b.mine - a.mine) || a.i - b.i, liked: (a, b) => b.score - a.score || a.i - b.i, fav: (a, b) => (b.fav - a.fav) || (a.off - b.off) || a.i - b.i, list: (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : a.i - b.i) };
+      rows.sort(S[kb.sort] || S.list);
+      const total = all.reduce((n, pth) => n + listGet(pth).length, 0);
+      const groups = {};
+      for (const pth of all) { const g = pth.split(".")[0]; (groups[g] = groups[g] || []).push(pth); }
+      const MAX = 400;
+      body.innerHTML = `
+        <div class="bst-sec"><h3>Keys</h3><p>${total} entries in ${all.length} lists. Search everything, add new ones, sort, edit — ★ makes an entry 3× as likely, ⦸ switches it off without deleting it.</p>
+          <div class="bst-ctl">
+            <div style="grid-column:1/-1"><label>Search all keys</label><input type="search" data-kq placeholder="e.g. lying, low angle, stripes, smug…" value="${esc(kb.q)}"></div>
+            <div><label>List</label><select data-kp${q ? " disabled" : ""}>${Object.keys(groups).map((g) => `<optgroup label="${esc(LABELS[g] || g)}">${groups[g].map((pth) => `<option value="${pth}"${pth === kb.path ? " selected" : ""}>${esc(keyLabel(pth))} (${listGet(pth).length})</option>`).join("")}</optgroup>`).join("")}</select></div>
+            <div><label>Sort</label><select data-ks>${[["list", "List order"], ["az", "A → Z"], ["za", "Z → A"], ["short", "Shortest first"], ["long", "Longest first"], ["mine", "Mine first"], ["fav", "★ first"], ["liked", "Most liked first"]].map(([v, t]) => `<option value="${v}"${kb.sort === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+            <div><label>Show</label><select data-kf>${[["all", "Everything"], ["mine", "Only mine"], ["builtin", "Only built-in"], ["fav", "Only ★"], ["off", "Only ⦸ off"], ["liked", "Only 👍 liked"], ["disliked", "Only 👎 disliked"]].map(([v, t]) => `<option value="${v}"${kb.show === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+          </div>
+          ${q ? "" : `<div class="bst-addrow"><textarea rows="2" data-kadd placeholder="Add to “${esc(keyLabel(kb.path))}” — one per line (Ctrl/⌘+Enter to add)"></textarea><button class="bst-btn a" data-x="kadd">＋ Add</button></div>`}
+        </div>
+        <div class="bst-keys">${rows.slice(0, MAX).map((r) => `<div class="bst-key${r.off ? " off" : ""}" data-path="${esc(r.path)}" data-e="${esc(r.e)}">
+            <button class="kb${r.fav ? " on" : ""}" data-x="kfav" title="Favourite: 3× as likely">★</button>
+            <span class="kt">${esc(r.e)}${q ? `<small>${esc(keyLabel(r.path))}</small>` : ""}${r.mine ? `<em>mine</em>` : ""}${r.score ? `<em class="sc${r.score < 0 ? " neg" : ""}">${r.score > 0 ? "👍" + r.score : "👎" + -r.score}</em>` : ""}</span>
+            <button class="kb" data-x="kuse" title="Use it in Pick details">Use</button>
+            <button class="kb${r.off ? " on" : ""}" data-x="koff" title="Switch off (not picked at random)">⦸</button>
+            <button class="kb" data-x="kedit" title="Edit">✎</button>
+            <button class="kb" data-x="kdel" title="Delete">✕</button></div>`).join("") || `<div class="bst-empty">${q ? "No keys match." : "This list is empty — add some above."}</div>`}
+          ${rows.length > MAX ? `<div class="bst-meta">Showing ${MAX} of ${rows.length} — search to narrow it down.</div>` : ""}</div>
+        <div class="bst-sec" style="margin-top:12px"><h3>Learning</h3><p>👍 and 👎 on prompts teach the generator what you like: every piece of a liked prompt comes up more often, disliked pieces less. ${Object.values(rules.learn || {}).reduce((n, m) => n + Object.keys(m).length, 0)} entries learned so far.</p>
+          <div class="bst-row"><button class="bst-btn sm danger" data-x="resetlearn">Forget all learning</button></div></div>
+        <div class="bst-sec" style="margin-top:12px"><h3>Banned words</h3><p>Any entry containing one of these words is never used (e.g. couch, bed, wings). Comma separated.</p>
+          <input type="text" data-banned value="${esc((rules.banned || []).join(", "))}" placeholder="couch, bed"></div>`;
+      const kq = body.querySelector("[data-kq]");
+      kq.oninput = () => { kb.q = kq.value; const pos = kq.selectionStart; renderBrowse(); const n = body.querySelector("[data-kq]"); n.focus(); n.setSelectionRange(pos, pos); };
+      const kp = body.querySelector("[data-kp]"); kp.onchange = () => { kb.path = kp.value; renderBrowse(); };
+      body.querySelector("[data-ks]").onchange = (e) => { kb.sort = e.target.value; renderBrowse(); };
+      body.querySelector("[data-kf]").onchange = (e) => { kb.show = e.target.value; renderBrowse(); };
+      const ka = body.querySelector("[data-kadd]");
+      if (ka) ka.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); body.querySelector('[data-x="kadd"]').click(); } };
+      body.querySelector("[data-banned]").onchange = (e) => setRule("banned", e.target.value.split(",").map((x) => x.trim()).filter(Boolean));
+    }
+    function browseClick(x, b) {
+      if (x === "kadd") {
+        const ta = body.querySelector("[data-kadd]");
+        const cur = listGet(kb.path);
+        const add = ta.value.split("\n").map((v) => v.trim().replace(/^[-*•]\s+|^\d+[.)]\s+/, "").replace(/[.;]+$/, "")).filter((v) => v.length > 1 && !cur.some((c) => c.toLowerCase() === v.toLowerCase()));
+        if (!add.length) return toast("Nothing new to add", true);
+        saveList(kb.path, cur.concat(add)); toast(`Added ${add.length}`); renderBrowse();
+        return;
+      }
+      const row = b.closest("[data-path]"); if (!row) return;
+      const path = row.dataset.path, e = row.dataset.e;
+      if (x === "kfav") { toggleMark("boost", path, e); renderBrowse(); }
+      else if (x === "koff") { toggleMark("disabled", path, e); renderBrowse(); }
+      else if (x === "kdel") { if (!confirm(`Delete “${e}”?`)) return; saveList(path, listGet(path).filter((v) => v !== e)); renderBrowse(); toast("Deleted"); }
+      else if (x === "kedit") {
+        const nv = prompt("Edit this entry:", e);
+        if (nv == null || !nv.trim() || nv.trim() === e) return;
+        saveList(path, listGet(path).map((v) => (v === e ? nv.trim() : v)));
+        // keep its ★ / ⦸ marks
+        const r = P.clone(studio.rules || {});
+        for (const k of ["boost", "disabled"]) if (r[k] && r[k][path]) r[k][path] = r[k][path].map((v) => (v === e ? nv.trim() : v));
+        studio.rules = r; rules = P.rulesOf(studio); persist();
+        renderBrowse(); toast("Saved");
+      } else if (x === "kuse") {
+        const [a, id] = path.split(".");
+        const lk = LOCKKEY[path] || LOCKKEY[a];
+        if (!lk) return toast("This one can't be picked directly", true);
+        if (a === "colors" || a === "patterns") ui.species = id;
+        else if (["roles", "poses", "expressions", "backgrounds", "builds", "details"].includes(a) && ui.species !== "random") {
+          const sp = rules.species.find((q) => q.id === ui.species);
+          const g = sp && (ui.form === "anthro" || (ui.form !== "feral" && sp.kind === "anthro") ? "anthro" : sp.feralGroup || "hunt");
+          if (g && g !== id && a !== "roles") toast("Note: this is for " + (GRP[id] || id) + " — pick a matching creature", true);
+        }
+        ui.lock[lk] = e; ui.picksOpen = true; saveUi(); tab = "gen"; render(); toast("Picked — Generate to use it");
+      }
     }
 
     function renderSaved() {
@@ -3255,6 +3507,9 @@ otter | Otter | river otter | feral | hunt</div>
           <div class="bst-ctl"><div><label>Random markings</label><select data-r="markingChance">${[0, 15, 35, 60, 100].map((n) => `<option value="${n}">${n ? n + "% of prompts" : "Never"}</option>`).join("")}</select></div>
           <div><label>Random accessories</label><select data-r="accessoryChance">${[0, 15, 35, 60, 100].map((n) => `<option value="${n}">${n ? n + "% of prompts" : "Never"}</option>`).join("")}</select></div></div></div>
         <div class="bst-sec"><h3>Perchance</h3><p>Your generator. “▶ Perchance” on a prompt opens it with the prompt (and negative prompt) filled in.</p><input type="text" data-r="perchanceUrl" value="${esc(rules.perchanceUrl || "")}" placeholder="https://perchance.org/your-generator"></div>
+        <div class="bst-sec"><h3>My sentence template</h3><p>Write your own prompt layout. Pieces: {Who} {color} {markings} {accessory} {They} {situation} {pose} {detail} {camera} {expression} {belly} {build} {eyes} {lighting} {background} {mood} {their} {them}. Empty pieces are tidied away. Use it with Sentence layout → “My template”, or mix it in at random.</p>
+          <textarea rows="4" data-r="template" placeholder="{Who}, {color}. {They} {situation}. {pose}, {detail}. Seen from a {camera}. Expression: {expression}. {They} has {belly}. {lighting}, {background}, {mood}.">${esc(rules.template || "")}</textarea>
+          <div class="bst-row"><label class="bst-chk2" style="margin:0"><input type="checkbox" data-rc="templateMix"${rules.templateMix ? " checked" : ""}> Mix my template in at random (about 1 in 3 prompts)</label></div></div>
         <div class="bst-sec"><h3>Negative prompt</h3><p>Shown under each prompt with its own copy button — paste it into Perchance's negative prompt box.</p><textarea rows="3" data-r="negative">${esc(rules.negative || "")}</textarea></div>
         <div class="bst-sec"><h3>Belly sizes</h3>${Object.keys(rules.belly.sizes).map((k) => `<label style="margin-top:6px">${k}</label><input type="text" data-r="belly.sizes.${k}" value="${esc(rules.belly.sizes[k])}">`).join("")}</div>
         <div class="bst-sec"><h3>Always add</h3><p>Your own extra line, added to every prompt (e.g. “Thick outlines.”).</p><textarea rows="2" data-r="extra">${esc(rules.extra || "")}</textarea>
@@ -3327,6 +3582,7 @@ otter | Otter | river otter | feral | hunt</div>
       const x = b.dataset.x;
       const card = b.closest("[data-id]");
       const p = card && findPrompt(card.dataset.id);
+      if (/^k(add|fav|off|del|edit|use)$/.test(x)) return browseClick(x, b);
       if (x === "bulkcheck" || x === "bulkadd") {
         const ta = body.querySelector("[data-bulk]");
         const r = P.applyBulk(studio, P.parseBulk(ta.value));
@@ -3345,7 +3601,7 @@ otter | Otter | river otter | feral | hunt</div>
       if (x === "export") return copy(P.exportKeys(rules));
       if (x === "gen") return doGenerate();
       if (x === "copybatch") return copy(results.map((r) => one(r.text)).join("\n\n"));
-      if (x === "clearpicks") { ui.lock = {}; ui.layout = "random"; ui.lick = "auto"; ui.closing = true; ui.forceColor = ui.forceMarkings = ui.forceAccessory = ""; ui.colorMode = ""; saveUi(); return renderGen(); }
+      if (x === "clearpicks") { ui.lock = {}; ui.layout = "random"; ui.lick = "auto"; ui.closing = true; ui.forceColor = ui.forceMarkings = ui.forceAccessory = ""; ui.colorMode = ""; ui.seed = ""; saveUi(); return renderGen(); }
       if (x === "randpicks") { for (const [k, , list] of pickDefs()) if (list && list.length) ui.lock[k] = list[Math.floor(Math.random() * list.length)]; saveUi(); ui.picksOpen = true; return renderGen(); }
       if (x === "lockpicks" && p && p.picks) {
         ui.species = p.species; ui.form = p.form || ui.form; ui.gender = p.gender;
@@ -3362,7 +3618,7 @@ otter | Otter | river otter | feral | hunt</div>
         const sp = rules.species.find((q) => q.id === p.species);
         const lock = {};
         if (p.picks) { lock.color = p.picks.color; lock.pose = p.picks.pose; }
-        const v = P.generateMany(rules, Object.assign({}, genOpts(), { species: sp ? sp.id : "random", gender: p.gender, form: p.form || ui.form, lock }), 3, hist().concat(p.key ? [p.key] : []));
+        const v = P.generateMany(rules, Object.assign({}, genOpts(), { seed: "", spread: false, species: sp ? sp.id : "random", gender: p.gender, form: p.form || ui.form, lock }), 3, hist().concat(p.key ? [p.key] : []));
         addHist(v.map((r) => r.key)); addRecent(v);
         results = v.concat(results.filter((r) => r.id !== p.id).slice(0, 7));
         tab = "gen"; render();
@@ -3379,6 +3635,30 @@ otter | Otter | river otter | feral | hunt</div>
         doGenerate();
         return toast(n ? `Understood ${n} thing${n === 1 ? "" : "s"} — see Pick details to adjust` : "Couldn't match anything — try creature names, colors or poses", !n);
       }
+      if (x === "reuseseed" && p) { ui.seed = p.seed; ui.picksOpen = true; saveUi(); tab = "gen"; render(); return toast("Seed " + p.seed + " set — Generate makes the same prompt with the same settings"); }
+      if ((x === "like" || x === "dislike") && p && p.paths) {
+        const d = x === "like" ? 1 : -1;
+        const undo = p.rating === d;
+        const delta = undo ? -d : d - (p.rating || 0);
+        const r = P.clone(studio.rules || {});
+        const L = r.learn = r.learn || {};
+        for (const k in p.paths) {
+          const v = p.picks && p.picks[k];
+          if (!v || k === "lick") continue;
+          const path = p.paths[k];
+          const entry = /^colors\./.test(path) ? ((rules.species.find((q) => "colors." + q.id === path) || { colors: [] }).colors.find((c) => c.replace(/^[MF]:\s*/, "") === v.replace(/, [^,]*eyes$/, "")) || null) : v;
+          if (!entry) continue;
+          const m = L[path] = L[path] || {};
+          m[entry] = Math.max(-6, Math.min(8, (m[entry] || 0) + delta));
+          if (!m[entry]) delete m[entry];
+        }
+        studio.rules = r; studio.rulesAt = Date.now(); rules = P.rulesOf(studio);
+        p.rating = undo ? 0 : d;
+        if (studio.saved[p.id]) { studio.saved[p.id].rating = p.rating; studio.saved[p.id].updatedAt = Date.now(); }
+        persist(); render();
+        return toast(undo ? "Rating removed" : d > 0 ? "👍 Noted — prompts like this come up more" : "👎 Noted — prompts like this come up less");
+      }
+      if (x === "resetlearn") { if (!confirm("Forget all 👍/👎 learning?")) return; const r = P.clone(studio.rules || {}); delete r.learn; studio.rules = r; studio.rulesAt = Date.now(); rules = P.rulesOf(studio); persist(true); return renderBrowse(); }
       if (x === "quicksp") { ui.species = b.dataset.sp; for (const k of ["color", "pattern", "role", "pose", "expr", "build", "extraDetail", "bg"]) delete ui.lock[k]; saveUi(); return renderGen(); }
       if (x === "edit" && p) {
         const code = card.querySelector("[data-code]");
@@ -3424,7 +3704,7 @@ otter | Otter | river otter | feral | hunt</div>
         const pr = studio.presets[b.dataset.pid];
         if (pr && pr.ui) {
           // fill in anything the preset doesn't have with defaults, so nothing from before leaks through
-          Object.assign(ui, { lock: {}, layout: "random", lick: "auto", closing: true, colorMode: "", forceColor: "", forceMarkings: "", forceAccessory: "" }, JSON.parse(JSON.stringify(pr.ui)));
+          Object.assign(ui, { lock: {}, layout: "random", lick: "auto", closing: true, colorMode: "", detail: "normal", spread: false, seed: "", forceColor: "", forceMarkings: "", forceAccessory: "" }, JSON.parse(JSON.stringify(pr.ui)));
           if (pr.rules && confirm(`“${pr.name}” has its own Rules (art style, word lists…). Switch to them too?\n(OK = use the preset's Rules, Cancel = keep your current Rules)`)) {
             studio.rules = JSON.parse(JSON.stringify(pr.rules)); studio.rulesAt = Date.now(); rules = P.rulesOf(studio); persist(true);
           }
@@ -3447,10 +3727,10 @@ otter | Otter | river otter | feral | hunt</div>
       else if (x === "saveall") { const t = Date.now(); for (const r of results) if (!studio.saved[r.id]) studio.saved[r.id] = Object.assign({}, r, { updatedAt: t, note: "" }); persist(true); toast(`Saved ${results.length}`); render(); }
       else if (x === "copy" && p) copy(one(p.text));
       else if (x === "copyall" && p) copy(p.title + "\n" + one(p.text));
-      else if (x === "save" && p) { studio.saved[p.id] = Object.assign({}, p, { updatedAt: Date.now(), note: "" }); delete studio.saved[p.id].picks; persist(true); toast("Saved"); render(); }
+      else if (x === "save" && p) { studio.saved[p.id] = Object.assign({}, p, { updatedAt: Date.now(), note: "" }); persist(true); toast("Saved"); render(); }
       else if (x === "reroll" && p) {
         const sp = rules.species.find((s) => s.id === p.species);
-        const n = P.generate(rules, Object.assign({}, genOpts(), { species: sp ? sp.id : ui.species, gender: p.gender, form: p.form || ui.form, avoid: new Set(hist().concat(results.map((r) => r.key))) }));
+        const n = P.generate(rules, Object.assign({}, genOpts(), { seed: "", species: sp ? sp.id : ui.species, gender: p.gender, form: p.form || ui.form, avoid: new Set(hist().concat(results.map((r) => r.key))) }));
         addHist([n.key]); addRecent([n]);
         results = results.map((r) => (r.id === p.id ? n : r));
         renderGen();
@@ -3488,7 +3768,9 @@ otter | Otter | river otter | feral | hunt</div>
     store.load().then(apply).catch(() => apply(P.emptyStudio()));
     if (store.onChange) store.onChange(apply);
     render();
-    return { refresh: () => store.load().then(apply), show: (t) => { tab = t; render(); } };
+    return { refresh: () => store.load().then(apply), show: (t) => { tab = t; render(); },
+      // Prompt from a deviation / description: fill Quick idea and go.
+      idea: (text) => { ui.idea = String(text || "").slice(0, 300); tab = "gen"; render(); setTimeout(() => { const b = body.querySelector('[data-x="idea"]'); if (b) b.click(); }, 60); } };
   }
 
   root.BDA_STUDIO_UI = { mount };
@@ -3498,6 +3780,32 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "5.2", date: "Dec 2026", title: "A calmer gallery & prompts from pictures", items: [
+      ["fix", "The phone/web gallery no longer jumps around while pictures load: each card keeps its space (with a soft loading shimmer), pictures fade in, and the page stays where you were scrolled."],
+      ["fix", "New saves arriving from your computer are added at the end of a column instead of reshuffling the whole page, and cards are reused instead of reloaded."],
+      ["new", "Three layouts: Masonry ▦, Even grid ▤ and List ☰ — plus an option to hide titles for a clean gallery."],
+      ["new", "♥ Favourites: tap the heart on any picture; filter with “♥ Favourites”."],
+      ["new", "Months view: your Library grouped by when you saved things."],
+      ["new", "✦ Prompt from a picture now also reads the picture's main colors and puts them in the prompt — in the item menu, the Library cards and a new ✦ button in the viewer (P)."],
+      ["new", "Pictures saved from Perchance: “Copy its prompt” and “▶ Make it again”."]
+    ] },
+    { v: "5.1", date: "Dec 2026", title: "The generator learns what you like", items: [
+      ["new", "👍 / 👎 on every prompt: the pose, colors, camera, expression, background… of liked prompts come up more often, disliked ones less. See what it learned in Keys (filter “Only 👍 liked”, sort “Most liked first”) and reset it any time."],
+      ["new", "My sentence template: write your own prompt layout with pieces like {Who}, {color}, {pose}, {camera}, {belly} — use it always, or mix it in with the built-in layouts."],
+      ["new", "✦ Prompt from this: on any saved deviation (Library card or phone page) — turns its title, category and tags into a Quick idea and generates."],
+      ["better", "Saved prompts keep their details, so 👍/👎, “Use these picks” and Variations work on them too."]
+    ] },
+    { v: "5.0", date: "Dec 2026", title: "Keys browser & smarter generation", tag: "big", items: [
+      ["new", "Keys tab: search every key at once, pick any list, sort (A→Z, Z→A, shortest, longest, mine first, ★ first) and filter (mine, built-in, ★, switched off)."],
+      ["new", "Add keys right where you're looking — one per line, duplicates skipped — and edit or delete any entry in place."],
+      ["new", "★ Favourite an entry to make it 3× as likely; ⦸ switch one off so it's never picked (without deleting it)."],
+      ["new", "“Use” on any key puts it straight into Pick details."],
+      ["new", "Banned words: entries containing them are never used (e.g. couch, bed)."],
+      ["new", "Detail level: Short, Normal or Rich prompts (Rich always adds markings, eye color, extra belly touches and little details)."],
+      ["new", "“A different creature each” for batches — no repeats within one batch."],
+      ["new", "Seeds: every prompt shows its seed; the same seed + settings makes the same prompt again. Tap a seed to reuse it."],
+      ["better", "Presets also save detail level, batch spread and seed."]
+    ] },
     { v: "4.9", date: "Dec 2026", title: "Quick idea, complete presets & saving links on your phone", items: [
       ["new", "Quick idea: type what you want (e.g. “purple female tiger with black stripes, lying on her back, low angle”) and it picks the creature, gender, colors, pattern, pose, camera and more, then generates."],
       ["better", "Presets now save everything: creature, Anthro/Feral, gender, belly, how many, every pick, the forced colors / markings / accessory, colors mode, layout, lip lick and closing line — optionally your Rules too."],
@@ -3624,6 +3932,49 @@ otter | Otter | river otter | feral | hunt</div>
     draw();
   }
   root.BDA_CHANGELOG = { LOG, render, latest: LOG[0].v };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+;
+// Better DeviantArt — find an image's main colors and name them with the Prompt Studio palette.
+(function (root) {
+  const NAMED = [
+    ["golden", 218, 165, 32], ["tawny", 205, 133, 63], ["sandy", 236, 190, 130], ["cream", 250, 240, 205], ["snow-white", 248, 248, 250], ["ivory", 255, 255, 235],
+    ["silver-grey", 175, 178, 184], ["smoky grey", 112, 114, 120], ["charcoal", 54, 60, 68], ["jet-black", 18, 18, 20], ["chocolate brown", 92, 52, 30],
+    ["russet red", 128, 42, 30], ["fiery orange", 238, 95, 25], ["copper", 184, 115, 51], ["honey blond", 230, 190, 112], ["lilac", 200, 162, 200],
+    ["lavender", 181, 140, 220], ["deep purple", 80, 32, 120], ["royal blue", 60, 100, 220], ["icy blue", 175, 212, 240], ["teal", 0, 128, 128],
+    ["emerald green", 40, 160, 90], ["mint green", 160, 230, 180], ["neon green", 70, 250, 40], ["crimson", 196, 24, 60], ["rose pink", 240, 105, 170],
+    ["pastel pink", 255, 200, 215], ["peach", 255, 200, 165], ["midnight blue", 25, 28, 80]
+  ];
+  const dist = (a, b) => { const r = (a[0] + b[0]) / 2; const dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2]; return (2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db; };
+  const nameOf = (rgb) => NAMED.reduce((best, n) => { const d = dist(rgb, [n[1], n[2], n[3]]); return d < best[1] ? [n[0], d] : best; }, ["", Infinity])[0];
+
+  async function loadBitmap(url) {
+    try {
+      const r = await fetch(url, { referrerPolicy: "no-referrer" });
+      if (r.ok) return await createImageBitmap(await r.blob());
+    } catch (e) {}
+    return await new Promise((res, rej) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = rej; im.src = url; });
+  }
+
+  // -> up to 3 color names, most important first (background-ish edges count less)
+  async function fromUrl(url) {
+    const bmp = await loadBitmap(url);
+    const W = 48, H = 48;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(bmp, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data; // throws if the image can't be read
+    const counts = new Map();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (d[i + 3] < 128) continue;
+      const edge = x < 5 || y < 5 || x >= W - 5 || y >= H - 5;
+      const n = nameOf([d[i], d[i + 1], d[i + 2]]);
+      counts.set(n, (counts.get(n) || 0) + (edge ? 0.35 : 1));
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x[0]);
+  }
+  root.BDA_COLORS = { fromUrl, nameOf };
 })(typeof globalThis !== "undefined" ? globalThis : this);
 
 </script>
@@ -4088,6 +4439,8 @@ otter | Otter | river otter | feral | hunt</div>
     col: store.get("col", window.innerWidth < 500 ? 150 : 210),
     filter: null,
     media: "",
+    layout: store.get("layout", "masonry"), // masonry · grid · list
+    titles: store.get("titles", true),
     q: "",
     selecting: false,
     selected: new Set(),
@@ -4158,7 +4511,7 @@ otter | Otter | river otter | feral | hunt</div>
   const filtered = () => {
     const mq = IMG.splitMediaQuery(state.q);
     const want = mq.want || state.media;
-    return inCategory().filter((it) => (!want || IMG.kind(it) === want) && TAGS.matches(it, mq.rest));
+    return inCategory().filter((it) => (!want || (want === "fav" ? it.fav : IMG.kind(it) === want)) && TAGS.matches(it, mq.rest));
   };
   function toggleTag(tag) {
     const token = "#" + (tag.includes(" ") ? `"${tag}"` : tag);
@@ -4285,11 +4638,32 @@ otter | Otter | river otter | feral | hunt</div>
     return show.length ? `<div class="tags">${show.map(([t, m]) => `<button class="tag${m ? " mine" : ""}" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : "";
   }
 
+  // Remember each picture's shape so the layout doesn't jump while images load.
+  const ratios = store.get("ratios", {});
+  let ratioSaveT = 0;
+  const ratioOf = (it) => (it.w && it.h ? it.h / it.w : ratios[it.id] || 0);
+  function rememberRatio(id, r) {
+    if (!r || Math.abs((ratios[id] || 0) - r) < 0.01) return;
+    ratios[id] = Math.round(r * 1000) / 1000;
+    clearTimeout(ratioSaveT);
+    ratioSaveT = setTimeout(() => { const keys = Object.keys(ratios); if (keys.length > 6000) keys.slice(0, keys.length - 6000).forEach((k) => delete ratios[k]); store.set("ratios", ratios); }, 800);
+  }
+  // Cards are reused between redraws (no flicker, no reloading pictures).
+  const cardCache = new Map();
   function card(it) {
+    const sig = [it.title, it.artist, it.category, thumbOf(it), (it.tags || []).join(","), (it.daTags || []).slice(0, 3).join(","), it.fav ? 1 : 0, it.media, it.needsInfo ? 1 : 0, view() === "category" ? 1 : 0].join("|");
+    const hit = cardCache.get(it.id);
+    if (hit && hit.sig === sig) { hit.el.classList.toggle("sel", state.selected.has(it.id)); return hit.el; }
+    const el = cardFresh(it);
+    cardCache.set(it.id, { el, sig });
+    return el;
+  }
+  function cardFresh(it) {
     const el = document.createElement("div");
     el.className = "card" + (state.selected.has(it.id) ? " sel" : "");
     el.dataset.id = it.id;
-    el.innerHTML = `<img loading="lazy" alt="" referrerpolicy="no-referrer">
+    el.innerHTML = `<div class="ph"><img loading="lazy" alt="" referrerpolicy="no-referrer" class="ld"></div>
+      <button class="fav${it.fav ? " on" : ""}" aria-label="Favourite">${it.fav ? "♥" : "♡"}</button>
       <div class="chk">${svg("check")}</div>
       <button class="more" aria-label="Options">${svg("more")}</button>
       <div class="info"><div class="t">${esc(it.title || "Untitled")}</div>
@@ -4302,8 +4676,19 @@ otter | Otter | river otter | feral | hunt</div>
       b.textContent = k === "video" ? "▶ VIDEO" + (it.duration ? " " + Math.floor(it.duration / 60) + ":" + String(it.duration % 60).padStart(2, "0") : "") : "GIF";
       el.appendChild(b);
     }
+    const r0 = ratioOf(it);
+    el.querySelector(".ph").style.aspectRatio = r0 ? `1 / ${r0}` : "4 / 5";
+    img.onload = () => {
+      img.classList.remove("ld");
+      if (img.naturalWidth > 2 && !/^data:image\/svg/.test(img.src)) {
+        const r = img.naturalHeight / img.naturalWidth;
+        rememberRatio(it.id, r);
+        if (state.layout === "masonry") el.querySelector(".ph").style.aspectRatio = `1 / ${r}`;
+      }
+    };
     img.src = thumbOf(it);
     img.onerror = () => {
+      img.classList.remove("ld");
       if (!EXT && it.img && img.src !== it.img) img.src = it.img;
       else if (EXT && EXT.fallbackThumb && !img.dataset.fb) {
         img.dataset.fb = "1";
@@ -4335,7 +4720,9 @@ otter | Otter | river otter | feral | hunt</div>
     $("#sort").value = state.sort;
     $("#sort").disabled = view() === "shuffle";
     const grid = $("#grid");
+    const keepY = window.scrollY;
     grid.textContent = "";
+    grid.className = "lay-" + state.layout + (state.titles ? "" : " notitles");
     visible = [];
     const list = filtered();
     if (!all.length) {
@@ -4355,14 +4742,39 @@ otter | Otter | river otter | feral | hunt</div>
         sec.appendChild(h);
       }
       const g = document.createElement("div");
-      g.className = "masonry";
-      for (const it of arr) { g.appendChild(card(it)); visible.push(it); }
+      if (state.layout === "masonry") {
+        // Columns filled shortest-first, in order: new pictures go at the end instead of reshuffling everything.
+        g.className = "mcols";
+        const W = Math.max(200, (grid.clientWidth || window.innerWidth) - 4);
+        const n = Math.max(1, Math.floor((W + 10) / (state.col + 10)));
+        const cols = [], hts = [];
+        for (let i = 0; i < n; i++) { const c = document.createElement("div"); c.className = "mcol"; g.appendChild(c); cols.push(c); hts.push(0); }
+        const colW = (W - (n - 1) * 10) / n;
+        for (const it of arr) {
+          let k = 0; for (let i = 1; i < n; i++) if (hts[i] < hts[k] - 1) k = i;
+          cols[k].appendChild(card(it));
+          hts[k] += colW * (ratioOf(it) || 1.15) + (state.titles ? 58 : 0) + 10;
+          visible.push(it);
+        }
+      } else {
+        g.className = state.layout === "list" ? "rows" : "tiles";
+        for (const it of arr) { g.appendChild(card(it)); visible.push(it); }
+      }
       sec.appendChild(g);
       grid.appendChild(sec);
     };
 
     const v = view();
     if (v === "shuffle") section(null, shuffled(list));
+    else if (v === "month") {
+      const by = new Map();
+      for (const it of list.slice().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))) {
+        const d = new Date(it.savedAt || 0);
+        const k = it.savedAt ? d.toLocaleDateString(undefined, { year: "numeric", month: "long" }) : "Earlier";
+        if (!by.has(k)) by.set(k, []); by.get(k).push(it);
+      }
+      for (const [k, arr] of by) section(k, arr);
+    }
     else if (v === "artist") {
       const by = new Map();
       for (const it of sorted(list)) { const k = it.artist || "Unknown artist"; if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
@@ -4374,6 +4786,7 @@ otter | Otter | river otter | feral | hunt</div>
       for (const it of list) { const k = it.category || ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(it); }
       for (const [c, arr] of groups) if (arr.length) section(c || "Uncategorized", c ? sorted(arr) : (state.sort === "new" ? shuffled(arr) : sorted(arr)));
     }
+    if (keepY) window.scrollTo(0, keepY);
     updateSel();
   }
 
@@ -4393,7 +4806,7 @@ otter | Otter | river otter | feral | hunt</div>
       index: Math.max(0, index),
       prefs: { zoomMode: "fit", autoHideUI: true, backdropClose: false, slideshowSeconds: store.get("slide", 5), accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#00e59b",
         noImageLink: !!EXT && !EXT.imageLink, downloadLabel: EXT ? "Save to device" : "Download" },
-      actions: EXT ? (EXT.saveImage ? { download: (vi) => EXT.saveImage(vi.lib).then((m) => m && toast(m), (e) => toast(e.message || "Couldn't save", true)) } : {}) :
+      actions: EXT ? (EXT.saveImage ? { prompt: window.BDA_STUDIO_UI ? (vi) => promptFrom(vi.lib) : undefined, download: (vi) => EXT.saveImage(vi.lib).then((m) => m && toast(m), (e) => toast(e.message || "Couldn't save", true)) } : {}) :
         { download: (it) => { if (/^data:/.test(it.best || "")) { const a = document.createElement("a"); a.href = it.best; a.download = (it.title || "image") + ".jpg"; a.click(); } else window.open(it.best || it.src, "_blank"); } }
     });
     if (autoplay && list.length > 1) v.togglePlay();
@@ -4439,6 +4852,8 @@ otter | Otter | river otter | feral | hunt</div>
       <div class="row">
         ${IMG.isUpload(it) ? "" : `<a class="pill accent" href="${esc(it.remote ? it.img : it.url)}" target="_blank" rel="noopener" style="text-decoration:none">${it.link ? "Open link" : it.remote ? "Open image link" : "Open on DeviantArt"}</a>`}
         <button class="pill${IMG.isUpload(it) ? " accent" : ""}" data-a="view">View</button>
+        ${window.BDA_STUDIO_UI ? `<button class="pill" data-a="prompt">✦ Prompt from this</button>` : ""}
+        ${/^Prompt:/.test(it.note || "") ? `<button class="pill" data-a="reprompt">Copy its prompt</button><button class="pill" data-a="reperchance">▶ Make it again</button>` : ""}
         ${IMG.isUpload(it) || it.remote || (EXT && !EXT.imageLink) ? "" : `<a class="pill" href="${esc(it.img || it.thumb)}" target="_blank" rel="noopener" style="text-decoration:none">Full image</a>`}
       </div>
       ${ro ? (it.note ? `<div class="lbl">Note</div><div>${esc(it.note)}</div>` : "") + (TAGS.tagsOf(it).length ? `<div class="lbl">Tags</div><div class="row">${TAGS.tagsOf(it).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : "") : `
@@ -4463,6 +4878,9 @@ otter | Otter | river otter | feral | hunt</div>
         const a = e.target.closest("[data-a]");
         if (!a) return;
         if (a.dataset.a === "view") { closeSheet(); openViewer(visible, visible.findIndex((x) => x.id === it.id)); }
+        else if (a.dataset.a === "prompt") { closeSheet(); promptFrom(it); }
+        else if (a.dataset.a === "reprompt") { const t = (it.note || "").replace(/^Prompt:\s*/, ""); copyText(t); }
+        else if (a.dataset.a === "reperchance") { const t = (it.note || "").replace(/^Prompt:\s*/, ""); copyText(t); const r = window.BDA_PROMPTS && EXT && EXT.studio ? BDA_PROMPTS.rulesOf(EXT.studio) : null; window.open(((r && r.perchanceUrl) || "https://perchance.org/urvillain-imagine").split("#")[0] + "#bdaPrompt=" + encodeURIComponent(t), "_blank", "noopener"); }
         else if (a.dataset.a === "saveNote") {
           const note = body.querySelector("textarea").value.trim();
           const tags = TAGS.parse(body.querySelector("[data-tags]").value);
@@ -4517,6 +4935,7 @@ otter | Otter | river otter | feral | hunt</div>
     if (CAN_EDIT) opts.push(["cats", "tag", "Manage categories", ""]);
     opts.push(["size", "size", "Thumbnail size", ["Small", "Medium", "Large"][state.col <= 130 ? 0 : state.col <= 190 ? 1 : 2]]);
     opts.push(["slide", "play", "Slideshow speed", store.get("slide", 5) + " seconds"]);
+    opts.push(["titles", "doc", "Titles under pictures", state.titles ? "Shown — tap to hide for a clean gallery" : "Hidden — tap to show"]);
     if (CAN_EDIT && docUrl) opts.push(["doc", "doc", "Open Google Doc", "Every link, grouped by category"]);
     opts.push(["home", "home", "Bookmark this page", "Open your Library in one tap"]);
     if (window.BDA_CHANGELOG) opts.push(["updates", "doc", "What's new", "Update log · v" + BDA_CHANGELOG.latest]);
@@ -4540,6 +4959,7 @@ otter | Otter | river otter | feral | hunt</div>
           store.set("col", state.col);
           document.documentElement.style.setProperty("--col", state.col + "px");
           menuSheet();
+        } else if (m === "titles") { state.titles = !state.titles; store.set("titles", state.titles); render(); menuSheet();
         } else if (m === "slide") {
           const cur = store.get("slide", 5), opts2 = [3, 5, 8, 12];
           store.set("slide", opts2[(opts2.indexOf(cur) + 1) % opts2.length]);
@@ -4616,6 +5036,20 @@ otter | Otter | river otter | feral | hunt</div>
   }
   $("#addBtn").hidden = !CAN_EDIT;
   $("#addBtn").onclick = () => addChooser();
+  async function copyText(t) { try { await navigator.clipboard.writeText(t); toast("Copied"); } catch (e) { toast("Couldn't copy", true); } }
+  // ✦ Prompt from a saved picture: its title, category and tags, plus the main colors found in the picture itself.
+  async function promptFrom(it) {
+    if (window.BDA_VIEWER && BDA_VIEWER.isOpen()) BDA_VIEWER.close();
+    setStudio(true);
+    let cols = [];
+    toast("Reading the picture's colors…");
+    try {
+      const url = IMG.isUpload(it) && EXT && EXT.loadFull ? await EXT.loadFull(it) : thumbOf(it);
+      if (url && window.BDA_COLORS && !/^data:image\/svg/.test(url)) cols = (await BDA_COLORS.fromUrl(url)).slice(0, 2);
+    } catch (e) {}
+    const idea = [it.title, (it.tags || []).join(" "), (it.daTags || []).slice(0, 12).join(" "), it.category, cols.length ? cols.join(" and ") + " colors" : ""].filter(Boolean).join(", ");
+    setTimeout(() => studioUi && studioUi.idea(idea), 150);
+  }
   function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
   function addChooser() {
     openSheet(`<h3>Add to your Library</h3><div class="menu-list">
@@ -4694,6 +5128,7 @@ otter | Otter | river otter | feral | hunt</div>
       return updateSel();
     }
     if (e.target.closest(".more")) return itemSheet(it);
+    if (e.target.closest(".fav")) { if (!CAN_EDIT) return; const it2 = lib.items[it.id]; it2.fav = !it2.fav; it2.updatedAt = Date.now(); render(); if (EXT) EXT.commit(lib).catch(() => {}); return toast(it2.fav ? "♥ Added to favourites" : "Removed from favourites"); }
     if (it.link || (it.needsInfo && !it.img)) return window.open(it.url, "_blank", "noopener");
     openViewer(visible, visible.findIndex((x) => x.id === it.id));
   });
@@ -4714,6 +5149,11 @@ otter | Otter | river otter | feral | hunt</div>
     render();
   };
   $("#mediaF").onchange = (e) => { state.media = e.target.value; render(); };
+  let rsT = 0, lastW = window.innerWidth;
+  window.addEventListener("resize", () => { clearTimeout(rsT); rsT = setTimeout(() => { if (Math.abs(window.innerWidth - lastW) > 30) { lastW = window.innerWidth; render(); } }, 200); });
+  $("#layoutSeg").onclick = (e) => { const b = e.target.closest("[data-l]"); if (!b) return; state.layout = b.dataset.l; store.set("layout", state.layout); render(); syncLayoutSeg(); };
+  function syncLayoutSeg() { document.querySelectorAll("#layoutSeg [data-l]").forEach((b) => b.classList.toggle("on", b.dataset.l === state.layout)); }
+  syncLayoutSeg();
   // ---------------------------------------------------------------- Prompt Studio
   let studioMounted = false, studioUi = null;
   // Works signed in (synced to your Google account) or not (kept in this browser).
@@ -4797,7 +5237,7 @@ otter | Otter | river otter | feral | hunt</div>
       state.col = Math.round(Math.max(100, Math.min(420, c0 * dist(e.touches) / d0)));
       document.documentElement.style.setProperty("--col", state.col + "px");
     }, { passive: false });
-    $("#grid").addEventListener("touchend", () => { if (d0) { d0 = 0; store.set("col", state.col); } }, { passive: true });
+    $("#grid").addEventListener("touchend", () => { if (d0) { d0 = 0; store.set("col", state.col); render(); } }, { passive: true });
   })();
   // Keyboard (iPad keyboards too): / search · R random · Space slideshow · P prompts · A add · Esc close
   document.addEventListener("keydown", (e) => {
