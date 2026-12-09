@@ -296,7 +296,7 @@ html, body { -webkit-text-size-adjust: 100%; overscroll-behavior-x: none; }
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612090354" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612090400" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -2941,7 +2941,18 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
 (function (root) {
   const DEFAULT_URL = "https://image.pollinations.ai/prompt/{prompt}?width={w}&height={h}&seed={seed}&model={model}&nologo=true&enhance=false&negative_prompt={negative}";
   const RATIOS = [["portrait", "Portrait 2:3", 832, 1216], ["square", "Square", 1024, 1024], ["landscape", "Landscape 3:2", 1216, 832], ["tall", "Tall 9:16", 720, 1280], ["wide", "Wide 16:9", 1280, 720]];
-  const MODELS = [["flux", "Flux (best)"], ["turbo", "Turbo (fast)"]];
+  const MODELS = [["flux", "Flux (best)"], ["turbo", "Turbo (fast)"], ["gptimage", "GPT Image (key needed)"], ["kontext", "Kontext"], ["seedream", "Seedream"]];
+  const HORDE_FALLBACK = ["AlbedoBase XL (SDXL)", "Pony Diffusion XL", "Juggernaut XL", "Dreamshaper", "Deliberate", "Anything Diffusion", "Fustercluck", "Yiffy", "Furry Epoch", "stable_diffusion"];
+  const mem = new Map(); // picture id → blob: URL shown this session
+  // Live model lists, cached for 10 minutes
+  async function cached(k, url, map) {
+    try { const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && Date.now() - c.t < 600000) return c.v; } catch (e) {}
+    const v = map(await (await fetch(url)).json());
+    try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch (e) {}
+    return v;
+  }
+  const hordeModels = () => cached("bda.hordeModels", "https://stablehorde.net/api/v2/status/models?type=image", (a) => a.filter((m) => m.count > 0).sort((x, y) => y.count - x.count).map((m) => ({ name: m.name, workers: m.count, queued: Math.round(m.queued || 0), eta: m.eta || 0 })));
+  const polModels = () => cached("bda.polModels", "https://image.pollinations.ai/models", (a) => (Array.isArray(a) ? a : []).map((m) => (typeof m === "string" ? m : m.name)).filter(Boolean));
   const STYLES = [["", "As written"], ["painterly digital painting, rich brushwork", "Painterly"], ["anime style, clean cel shading", "Anime"], ["3D render, soft studio lighting, subsurface scattering", "3D"], ["detailed pencil sketch, cross-hatching", "Sketch"], ["vivid comic book style, bold ink lines", "Comic"], ["watercolor illustration, soft paper texture", "Watercolor"]];
   const KEY = "bda.imagine";
   const ENGINES = [["pollinations", "Pollinations (Flux) — 1 picture / 45 s free"], ["horde", "AI Horde (Stable Diffusion) — free, community run, mature allowed"], ["perchance", "Perchance — opens your generator"]];
@@ -2953,8 +2964,11 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
   const one = (t) => String(t || "").replace(/\s*\n+\s*/g, " ").trim();
 
   function load() {
-    const d = { prompt: "", negative: "", style: "", ratio: "portrait", model: "flux", n: 2, seed: "", title: "", results: [], kept: {}, engine: "horde", polKey: "", hordeKey: "", hordeModel: "", mature: true };
-    try { return Object.assign(d, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { return d; }
+    const d = { prompt: "", negative: "", style: "", ratio: "portrait", model: "flux", n: 2, seed: "", title: "", results: [], kept: {}, engine: "horde", polKey: "", hordeKey: "", hordeModel: "", mature: true, steps: 25, cfg: 7, sampler: "k_euler_a", hires: false, v: 3 };
+    let o = d;
+    try { o = Object.assign(d, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+    if ((o.v || 0) < 3) { if (o.engine === "pollinations" && !o.polKey) o.engine = "horde"; o.v = 3; } // the free limit made Pollinations useless without a key
+    return o;
   }
   const newSeed = () => Math.floor(Math.random() * 2147483000);
 
@@ -2985,11 +2999,15 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           <div class="bim-ctl">
             <div><label>Image maker</label><select data-im="engine">${ENGINES.map((e) => `<option value="${e[0]}"${st.engine === e[0] ? " selected" : ""}>${e[1]}</option>`).join("")}</select>
               ${st.engine === "pollinations" ? `<input type="text" data-im="polKey" value="${esc(st.polKey)}" placeholder="Optional free key from enter.pollinations.ai (removes the 45 s wait)" style="margin-top:6px">` : ""}
-              ${st.engine === "horde" ? `<div class="bim-hr"><input type="text" data-im="hordeModel" value="${esc(st.hordeModel)}" placeholder="Model (blank = any free worker)" list="bim-hm"><datalist id="bim-hm">${["AlbedoBase XL (SDXL)", "Pony Diffusion XL", "Fustercluck", "Deliberate", "Dreamshaper", "Anything Diffusion", "Yiffy", "Furry Epoch"].map((m) => `<option value="${m}">`).join("")}</datalist><input type="text" data-im="hordeKey" value="${esc(st.hordeKey)}" placeholder="Optional Horde API key (faster queue)"><label class="bim-ck"><input type="checkbox" data-imc="mature"${st.mature ? " checked" : ""}> Allow mature workers</label></div>` : ""}
+              ${st.engine === "horde" ? `<div class="bim-hr"><select data-im="hordeModel" data-mlist="horde"><option value="">Any model (fastest)</option>${st.hordeModel ? `<option selected>${esc(st.hordeModel)}</option>` : ""}</select><input type="text" data-im="hordeKey" value="${esc(st.hordeKey)}" placeholder="Optional Horde API key (faster queue)"><label class="bim-ck"><input type="checkbox" data-imc="mature"${st.mature ? " checked" : ""}> Allow mature workers</label></div>` : ""}
             </div>
             <div><label>Shape</label><div class="bim-seg" data-seg="ratio">${RATIOS.map((r) => `<button data-v="${r[0]}" class="${st.ratio === r[0] ? "on" : ""}" title="${r[1]}"><i class="bim-r" style="aspect-ratio:${r[2]}/${r[3]}"></i>${r[1].split(" ")[0]}</button>`).join("")}</div></div>
             <div><label>Style</label><select data-im="style">${STYLES.map((s) => `<option value="${esc(s[0])}"${st.style === s[0] ? " selected" : ""}>${s[1]}</option>`).join("")}</select></div>
-            <div${st.engine === "pollinations" ? "" : " hidden"}><label>Quality</label><select data-im="model">${MODELS.map((m) => `<option value="${m[0]}"${st.model === m[0] ? " selected" : ""}>${m[1]}</option>`).join("")}</select></div>
+            <div${st.engine === "pollinations" ? "" : " hidden"}><label>Model</label><select data-im="model" data-mlist="pol">${MODELS.map((m) => `<option value="${m[0]}"${st.model === m[0] ? " selected" : ""}>${m[1]}</option>`).join("")}</select></div>
+            ${st.engine === "horde" ? `<div><label>Steps</label><select data-im="steps">${[15, 20, 25, 30, 40].map((n) => `<option${+st.steps === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+            <div><label>Guidance</label><select data-im="cfg">${[4, 5, 6, 7, 8, 10].map((n) => `<option${+st.cfg === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+            <div><label>Sampler</label><select data-im="sampler">${["k_euler_a", "k_dpmpp_2m", "k_dpmpp_sde", "k_euler", "k_dpm_2_a"].map((n) => `<option${st.sampler === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+            <div><label>Size</label><select data-im="hires"><option value=""${st.hires ? "" : " selected"}>Normal (faster)</option><option value="1"${st.hires ? " selected" : ""}>Large (SDXL models)</option></select></div>` : ""}
             <div><label>How many</label><select data-im="n">${[1, 2, 3, 4, 6].map((n) => `<option${+st.n === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
             <div><label>Seed</label><input type="text" inputmode="numeric" data-im="seed" value="${esc(st.seed)}" placeholder="random"></div>
           </div>
@@ -3001,11 +3019,26 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         <div class="bim-grid">${show.length ? show.map(cardHtml).join("") : `<div class="bst-empty">${st.view === "kept" ? "Tap ★ on a picture to keep it here." : "Your pictures appear here."}</div>`}</div>
       </div>`;
       box.querySelectorAll(".bim-card img").forEach(hook);
+      fillModels();
+    }
+    function fillModels() {
+      const hs = box.querySelector('[data-mlist="horde"]');
+      if (hs) hordeModels().catch(() => HORDE_FALLBACK.map((name) => ({ name }))).then((list) => {
+        if (!hs.isConnected) return;
+        hs.innerHTML = `<option value="">Any model (fastest)</option>` + list.map((m) => `<option value="${esc(m.name)}"${st.hordeModel === m.name ? " selected" : ""}>${esc(m.name)}${m.workers ? ` · ${m.workers} worker${m.workers === 1 ? "" : "s"}${m.eta ? ` · ~${m.eta}s` : ""}` : ""}</option>`).join("") +
+          (st.hordeModel && !list.some((m) => m.name === st.hordeModel) ? `<option selected value="${esc(st.hordeModel)}">${esc(st.hordeModel)} (offline now)</option>` : "");
+      });
+      const ps = box.querySelector('[data-mlist="pol"]');
+      if (ps) polModels().then((list) => {
+        if (!ps.isConnected || !list.length) return;
+        const known = new Map(MODELS);
+        ps.innerHTML = list.map((m) => `<option value="${esc(m)}"${st.model === m ? " selected" : ""}>${esc(known.get(m) || m)}</option>`).join("");
+      }).catch(() => {});
     }
     function cardHtml(r) {
       const R = RATIOS.find((x) => x[0] === r.ratio) || RATIOS[0];
-      return `<div class="bim-card" data-rid="${r.id}"><div class="bim-ph${r.src ? "" : r.status === "error" ? " err" : ""}" style="aspect-ratio:${R[2]}/${R[3]}"><img ${r.src ? `src="${esc(r.src)}"` : ""} alt="" referrerpolicy="no-referrer" class="ld"><span class="bim-wait">${r.status === "error" ? `${esc(r.msg || "Didn't work")} — <button data-ix="retry" class="bst-btn sm">Try again</button>` : esc(r.msg || "Waiting…")}</span></div>
-        <div class="bim-acts"><button data-ix="keep" class="${st.kept[r.id] ? "on" : ""}" title="Keep">★</button><button data-ix="lib" title="Save to your Library">＋ Library</button><button data-ix="dl" title="Save to device">⬇</button><button data-ix="again" title="Same prompt, new seed">↻</button><button data-ix="reuse" title="Put this prompt back in the box">✎</button><button data-ix="del" title="Remove">✕</button></div>
+      return `<div class="bim-card" data-rid="${r.id}"><div class="bim-ph${r.src ? "" : r.status === "error" ? " err" : ""}" style="aspect-ratio:${R[2]}/${R[3]}"><img ${mem.get(r.id) || r.src ? `src="${esc(mem.get(r.id) || r.src)}"` : ""} alt="" referrerpolicy="no-referrer" class="ld"><span class="bim-wait">${r.status === "error" ? `${esc(r.msg || "Didn't work")} — <button data-ix="retry" class="bst-btn sm">Try again</button>` : esc(r.msg || "Waiting…")}</span></div>
+        <div class="bim-acts"><button data-ix="keep" class="${st.kept[r.id] ? "on" : ""}" title="Keep">★</button><button data-ix="lib" title="Save to your Library">＋ Library</button><button data-ix="dl" title="Save to device">⬇</button><button data-ix="again" title="Same prompt, new seed">↻</button><button data-ix="reuse" title="Put this prompt back in the box">✎</button><button data-ix="del" title="Remove / cancel">✕</button></div>
         <div class="bim-cap" title="${esc(r.prompt)}">${esc(r.title || r.prompt.slice(0, 80))} · seed ${r.seed}</div></div>`;
     }
     function hook(img) {
@@ -3033,6 +3066,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       const g = box.querySelector(".bim-bar"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     async function blobOf(r) {
+      if (mem.get(r.id)) return (await fetch(mem.get(r.id))).blob();
       const res = await fetch(r.src || r.url, { referrerPolicy: "no-referrer" });
       if (!res.ok) throw new Error("Image not ready yet");
       return res.blob();
@@ -3063,7 +3097,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       if (x === "wipe") { st.results = st.results.filter((q) => st.kept[q.id]); save(); return render(); }
       if (!r) return;
       if (x === "keep") { if (st.kept[r.id]) delete st.kept[r.id]; else st.kept[r.id] = 1; save(); b.classList.toggle("on", !!st.kept[r.id]); return toast(st.kept[r.id] ? "Kept ★" : "Unkept"); }
-      if (x === "del") { st.results = st.results.filter((q) => q !== r); delete st.kept[r.id]; save(); return cardEl.remove(); }
+      if (x === "del") { r.status = "cancelled"; st.results = st.results.filter((q) => q !== r); delete st.kept[r.id]; save(); return cardEl.remove(); }
       if (x === "reuse") { Object.assign(st, { prompt: r.prompt, negative: r.negative || "", style: r.style || "", ratio: r.ratio, model: r.model, title: r.title || "" }); save(); render(); return box.scrollIntoView({ behavior: "smooth" }); }
       if (x === "again") { Object.assign(st, { prompt: r.prompt, negative: r.negative || "", style: r.style || "", ratio: r.ratio, model: r.model, title: r.title || "" }); const n = st.n; st.n = 1; const s = st.seed; st.seed = ""; make(); st.n = n; st.seed = s; save(); return; }
       if (x === "retry") { r.status = "queued"; r.src = ""; r.msg = "Waiting…"; r.hid = ""; save(); paint(r); return run(); }
@@ -3090,7 +3124,9 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       const ph = c.querySelector(".bim-ph"), w = c.querySelector(".bim-wait"), img = c.querySelector("img");
       ph.classList.toggle("err", r.status === "error");
       if (r.status === "error") w.innerHTML = `${esc(r.msg || "Didn't work")} — <button data-ix="retry" class="bst-btn sm">Try again</button>`; else w.textContent = r.msg || "";
-      if (r.src && img.getAttribute("src") !== r.src) { ph.classList.remove("ok"); img.classList.add("ld"); img.src = r.src; }
+      const src = mem.get(r.id) || r.src;
+      if (src && img.getAttribute("src") !== src) { ph.classList.remove("ok"); img.classList.add("ld"); img.src = src; }
+      const cap = c.querySelector(".bim-cap"); if (cap && r.model) cap.textContent = (r.title || r.prompt.slice(0, 60)) + " · " + r.model + " · seed " + r.seed;
     }
     function run() {
       for (const r of st.results) if (!r.engine) { r.engine = "pollinations"; r.src = r.src || r.url; r.status = "done"; } // older pictures
@@ -3111,14 +3147,26 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     }
     async function doPol(r) {
       const key = String(st.polKey || "").trim();
-      while (!key && Date.now() < nextPol) { r.msg = `In line — starts in ${Math.ceil((nextPol - Date.now()) / 1000)} s`; paint(r); await sleep(1000); if (r.status !== "queued") return; }
-      r.status = "working"; r.msg = "Painting…";
-      r.src = r.url + (key ? "&key=" + encodeURIComponent(key) + "&token=" + encodeURIComponent(key) : "") + "&_t=" + (Date.now() % 1e7);
-      nextPol = Date.now() + (key ? 4000 : POLL_GAP);
-      paint(r);
-      // wait until it has loaded (or failed) before starting the next one
-      await new Promise((ok) => { const t0 = Date.now(); const iv = setInterval(() => { const c = box.querySelector(`[data-rid="${r.id}"] .bim-ph`); if (!c || c.classList.contains("ok") || c.classList.contains("err") || r.status === "queued" || Date.now() - t0 > 120000) { clearInterval(iv); ok(); } }, 500); });
-      if (r.status === "working") r.status = "done";
+      const want = (RATIOS.find((x) => x[0] === r.ratio) || RATIOS[0]).slice(2);
+      for (let tries = 0; tries < 6; tries++) {
+        while (!key && Date.now() < nextPol) { r.msg = `In line — starts in ${Math.ceil((nextPol - Date.now()) / 1000)} s`; paint(r); await sleep(1000); if (r.status !== "queued" && r.status !== "working") return; }
+        r.status = "working"; r.msg = tries ? `Free limit hit — try ${tries + 1} of 6…` : "Painting…"; paint(r);
+        const url = r.url + (key ? "&key=" + encodeURIComponent(key) + "&token=" + encodeURIComponent(key) : "") + "&_t=" + (Date.now() % 1e7);
+        nextPol = Date.now() + (key ? 4000 : POLL_GAP);
+        try {
+          const res = await fetch(url, { referrerPolicy: "no-referrer" });
+          if (res.status === 429 || res.status === 402) continue;
+          if (!res.ok) throw new Error("Service error " + res.status);
+          const blob = await res.blob();
+          // The "Free limit reached" card comes back as a normal picture: catch it by its size.
+          let w = 0, h = 0; try { const bm = await createImageBitmap(blob); w = bm.width; h = bm.height; bm.close && bm.close(); } catch (e) {}
+          const limitCard = w && (Math.abs(w / h - want[0] / want[1]) > 0.08 || (w === 768 && h === 768));
+          if (limitCard) continue;
+          mem.set(r.id, URL.createObjectURL(blob)); r.src = url; r.status = "done"; r.msg = ""; r.model = r.model || st.model;
+          return;
+        } catch (e) { r.status = "error"; r.msg = e.message || "Didn't load"; return; }
+      }
+      r.status = "error"; r.msg = "Pollinations keeps saying 'free limit' — switch to AI Horde or add a free key";
     }
     async function doHorde(r) {
       const key = String(st.hordeKey || "").trim() || "0000000000";
@@ -3128,7 +3176,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       try {
         if (!r.hid) {
           const body = { prompt: one(r.style ? r.prompt + ", " + r.style : r.prompt).slice(0, 1500) + (r.negative ? " ### " + one(r.negative).slice(0, 500) : ""),
-            params: { width: w, height: h, steps: 25, cfg_scale: 7, sampler_name: "k_euler_a", n: 1, seed: String(r.seed), karras: true },
+            params: { width: st.hires ? Math.min(1024, Math.round(w * 1.5 / 64) * 64) : w, height: st.hires ? Math.min(1024, Math.round(h * 1.5 / 64) * 64) : h, steps: +st.steps || 25, cfg_scale: +st.cfg || 7, sampler_name: st.sampler || "k_euler_a", n: 1, seed: String(r.seed), karras: true },
             nsfw: !!st.mature, censor_nsfw: !st.mature, r2: true, shared: false, trusted_workers: false, slow_workers: true };
           if (st.hordeModel) body.models = [st.hordeModel];
           const res = await fetch(HORDE + "/generate/async", { method: "POST", headers: hd, body: JSON.stringify(body) });
@@ -3151,6 +3199,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         if (!g || !g.img) throw new Error("No picture came back");
         if (g.censored) throw new Error("The worker blocked this one — try again or turn on mature");
         r.src = g.img; r.status = "done"; r.msg = ""; r.model = g.model;
+        try { const b = await (await fetch(g.img)).blob(); mem.set(r.id, URL.createObjectURL(b)); r.blob = 1; } catch (e) {}
       } catch (e) { r.status = "error"; r.msg = e.message || String(e); r.hid = ""; }
     }
     setTimeout(run, 50);
@@ -4138,6 +4187,12 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "5.6", date: "Dec 2026", title: "Pick your AI model", items: [
+      ["new", "Model picker: AI Horde shows every model online right now with its worker count and wait; Pollinations lists its models too."],
+      ["new", "AI Horde extras: steps, guidance, sampler and a Large size option."],
+      ["fix", "Pollinations' \"Free limit reached\" card is now checked before it's shown and retried; anyone stuck on Pollinations without a key is moved to AI Horde."],
+      ["new", "Captions show which model made each picture; ✕ cancels a picture still waiting."],
+    ]},
     { v: "5.5", date: "Dec 2026", title: "More image makers, no more limit picture", items: [
       ["fix", "Pollinations' \"Free limit reached\" picture is caught and retried; pictures now go one at a time with a countdown, and an optional free key removes the wait."],
       ["new", "AI Horde image maker (free, volunteer-run Stable Diffusion, mature workers allowed, pick any model) — now the default."],
