@@ -234,6 +234,15 @@ html.studio-on #grid, html.studio-on #chips, html.studio-on #tagrow, html.studio
 .ccols .ph { aspect-ratio: auto !important; animation: none; background: #151b1f; }
 .ccols .ph img { position: static; height: auto !important; display: block; opacity: 1 !important; transition: none; }
 
+/* iPad / touch polish */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; } /* stops Safari zooming the page when you tap a box */
+  .card .fav, .card .more { opacity: 1 !important; }
+  button, .seg button { touch-action: manipulation; }
+}
+html, body { -webkit-text-size-adjust: 100%; overscroll-behavior-x: none; }
+#studioView { overflow-x: clip; }
+
 </style>
 </head>
 <body>
@@ -287,7 +296,7 @@ html.studio-on #grid, html.studio-on #chips, html.studio-on #tagrow, html.studio
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612080422" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612090336" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -2926,6 +2935,168 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
 
 ;
+// Better DeviantArt — built-in image maker ("Image" tab in Prompt Studio).
+// Uses a free text-to-image service through a URL template (default: Pollinations), so it works on
+// any browser, including iPad Safari, with no account. The template can be changed under Rules.
+(function (root) {
+  const DEFAULT_URL = "https://image.pollinations.ai/prompt/{prompt}?width={w}&height={h}&seed={seed}&model={model}&nologo=true&enhance=false&negative_prompt={negative}";
+  const RATIOS = [["portrait", "Portrait 2:3", 832, 1216], ["square", "Square", 1024, 1024], ["landscape", "Landscape 3:2", 1216, 832], ["tall", "Tall 9:16", 720, 1280], ["wide", "Wide 16:9", 1280, 720]];
+  const MODELS = [["flux", "Flux (best)"], ["turbo", "Turbo (fast)"]];
+  const STYLES = [["", "As written"], ["painterly digital painting, rich brushwork", "Painterly"], ["anime style, clean cel shading", "Anime"], ["3D render, soft studio lighting, subsurface scattering", "3D"], ["detailed pencil sketch, cross-hatching", "Sketch"], ["vivid comic book style, bold ink lines", "Comic"], ["watercolor illustration, soft paper texture", "Watercolor"]];
+  const KEY = "bda.imagine";
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const one = (t) => String(t || "").replace(/\s*\n+\s*/g, " ").trim();
+
+  function load() {
+    const d = { prompt: "", negative: "", style: "", ratio: "portrait", model: "flux", n: 2, seed: "", title: "", results: [], kept: {} };
+    try { return Object.assign(d, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { return d; }
+  }
+  const newSeed = () => Math.floor(Math.random() * 2147483000);
+
+  function urlFor(tpl, o) {
+    const r = RATIOS.find((x) => x[0] === o.ratio) || RATIOS[0];
+    const full = one(o.style ? o.prompt + ", " + o.style : o.prompt);
+    return (tpl || DEFAULT_URL)
+      .replace("{prompt}", encodeURIComponent(full.slice(0, 1800)))
+      .replace("{w}", r[2]).replace("{h}", r[3]).replace("{seed}", o.seed)
+      .replace("{model}", encodeURIComponent(o.model || "flux"))
+      .replace("{negative}", encodeURIComponent(one(o.negative || "").slice(0, 600)));
+  }
+
+  // mount(container, { toast, getUrl(), saveToLibrary(blob, name) }) → { set({prompt, negative, title}, go) , render() }
+  function create(box, opt) {
+    const toast = opt.toast || (() => {});
+    const st = load();
+    const save = () => { try { st.results = st.results.slice(0, 60); localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+    function render() {
+      const kept = st.results.filter((r) => st.kept[r.id]);
+      const show = st.view === "kept" ? kept : st.results;
+      box.innerHTML = `<div class="bim">
+        <div class="bst-sec bim-form">
+          <div class="bim-top"><h3>🎨 Make images</h3><span class="bst-saved">${st.title ? esc(st.title) : "Paste or write a prompt, or tap 🎨 on any generated prompt"}</span></div>
+          <textarea rows="5" data-im="prompt" placeholder="Describe the picture…">${esc(st.prompt)}</textarea>
+          <details class="bst-d"${st.negative ? " open" : ""}><summary>Negative prompt <span class="bst-saved">(things to avoid)</span></summary><textarea rows="2" data-im="negative" placeholder="e.g. blurry, extra limbs, text, watermark">${esc(st.negative)}</textarea></details>
+          <div class="bim-ctl">
+            <div><label>Shape</label><div class="bim-seg" data-seg="ratio">${RATIOS.map((r) => `<button data-v="${r[0]}" class="${st.ratio === r[0] ? "on" : ""}" title="${r[1]}"><i class="bim-r" style="aspect-ratio:${r[2]}/${r[3]}"></i>${r[1].split(" ")[0]}</button>`).join("")}</div></div>
+            <div><label>Style</label><select data-im="style">${STYLES.map((s) => `<option value="${esc(s[0])}"${st.style === s[0] ? " selected" : ""}>${s[1]}</option>`).join("")}</select></div>
+            <div><label>Quality</label><select data-im="model">${MODELS.map((m) => `<option value="${m[0]}"${st.model === m[0] ? " selected" : ""}>${m[1]}</option>`).join("")}</select></div>
+            <div><label>How many</label><select data-im="n">${[1, 2, 3, 4, 6].map((n) => `<option${+st.n === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+            <div><label>Seed</label><input type="text" inputmode="numeric" data-im="seed" value="${esc(st.seed)}" placeholder="random"></div>
+          </div>
+          <div class="bst-row"><button class="bst-btn a" data-ix="go">✦ Make ${st.n} image${+st.n === 1 ? "" : "s"}</button><button class="bst-btn" data-ix="paste">Paste</button><button class="bst-btn" data-ix="clearp">Clear text</button></div>
+          <p class="bst-saved" style="margin-top:8px">Images are made by a free online service and can take 10–40 seconds. Tap a picture to see it big.</p>
+        </div>
+        <div class="bim-bar"><div class="bim-seg" data-seg="view"><button data-v="all" class="${st.view !== "kept" ? "on" : ""}">Recent ${st.results.length}</button><button data-v="kept" class="${st.view === "kept" ? "on" : ""}">★ Kept ${kept.length}</button></div>
+          ${st.results.length ? `<button class="bst-btn sm" data-ix="wipe">Clear unkept</button>` : ""}</div>
+        <div class="bim-grid">${show.length ? show.map(cardHtml).join("") : `<div class="bst-empty">${st.view === "kept" ? "Tap ★ on a picture to keep it here." : "Your pictures appear here."}</div>`}</div>
+      </div>`;
+      box.querySelectorAll(".bim-card img").forEach(hook);
+    }
+    function cardHtml(r) {
+      const R = RATIOS.find((x) => x[0] === r.ratio) || RATIOS[0];
+      return `<div class="bim-card" data-rid="${r.id}"><div class="bim-ph" style="aspect-ratio:${R[2]}/${R[3]}"><img src="${esc(r.url)}" alt="" referrerpolicy="no-referrer" class="ld"><span class="bim-wait">Painting…</span></div>
+        <div class="bim-acts"><button data-ix="keep" class="${st.kept[r.id] ? "on" : ""}" title="Keep">★</button><button data-ix="lib" title="Save to your Library">＋ Library</button><button data-ix="dl" title="Save to device">⬇</button><button data-ix="again" title="Same prompt, new seed">↻</button><button data-ix="reuse" title="Put this prompt back in the box">✎</button><button data-ix="del" title="Remove">✕</button></div>
+        <div class="bim-cap" title="${esc(r.prompt)}">${esc(r.title || r.prompt.slice(0, 80))} · seed ${r.seed}</div></div>`;
+    }
+    function hook(img) {
+      const ph = img.parentElement;
+      img.onload = () => { img.classList.remove("ld"); ph.classList.add("ok"); };
+      img.onerror = () => { const w = ph.querySelector(".bim-wait"); w.innerHTML = `Didn't load — <button data-ix="retry" class="bst-btn sm">Try again</button>`; ph.classList.add("err"); };
+    }
+    function make() {
+      const p = one(st.prompt);
+      if (!p) return toast("Write or paste a prompt first", true);
+      const base = String(st.seed).trim() ? +st.seed || newSeed() : null;
+      const fresh = [];
+      for (let i = 0; i < +st.n; i++) {
+        const seed = base != null ? base + i : newSeed();
+        fresh.push({ id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), prompt: p, negative: st.negative, style: st.style, ratio: st.ratio, model: st.model, seed, title: st.title, at: Date.now(),
+          url: urlFor(opt.getUrl && opt.getUrl(), { prompt: p, negative: st.negative, style: st.style, ratio: st.ratio, model: st.model, seed }) });
+      }
+      st.results = fresh.concat(st.results); st.view = "all"; save(); render();
+      const g = box.querySelector(".bim-bar"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    async function blobOf(r) {
+      const res = await fetch(r.url, { referrerPolicy: "no-referrer" });
+      if (!res.ok) throw new Error("Image not ready yet");
+      return res.blob();
+    }
+    const fname = (r) => ((r.title || "image").replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-") || "image") + "-" + r.seed + ".jpg";
+
+    box.addEventListener("input", (e) => {
+      const k = e.target.dataset.im; if (!k) return;
+      st[k] = e.target.value; if (k === "n") { const b = box.querySelector('[data-ix="go"]'); if (b) b.textContent = `✦ Make ${st.n} image${+st.n === 1 ? "" : "s"}`; }
+      if (k === "prompt") st.title = st.title && st.prompt ? st.title : "";
+      save();
+    });
+    box.addEventListener("click", async (e) => {
+      const sb = e.target.closest("[data-seg] [data-v]");
+      if (sb) { const k = sb.parentElement.dataset.seg; st[k] = sb.dataset.v; save(); return render(); }
+      const b = e.target.closest("[data-ix]");
+      const cardEl = e.target.closest("[data-rid]");
+      const r = cardEl && st.results.find((x) => x.id === cardEl.dataset.rid);
+      if (!b) { if (r && e.target.tagName === "IMG" && opt.view) opt.view(r); return; }
+      const x = b.dataset.ix;
+      if (x === "go") return make();
+      if (x === "paste") { try { st.prompt = await navigator.clipboard.readText(); st.title = ""; save(); render(); } catch (er) { toast("Long-press the box and tap Paste", true); } return; }
+      if (x === "clearp") { st.prompt = ""; st.title = ""; save(); return render(); }
+      if (x === "wipe") { st.results = st.results.filter((q) => st.kept[q.id]); save(); return render(); }
+      if (!r) return;
+      if (x === "keep") { if (st.kept[r.id]) delete st.kept[r.id]; else st.kept[r.id] = 1; save(); b.classList.toggle("on", !!st.kept[r.id]); return toast(st.kept[r.id] ? "Kept ★" : "Unkept"); }
+      if (x === "del") { st.results = st.results.filter((q) => q !== r); delete st.kept[r.id]; save(); return cardEl.remove(); }
+      if (x === "reuse") { Object.assign(st, { prompt: r.prompt, negative: r.negative || "", style: r.style || "", ratio: r.ratio, model: r.model, title: r.title || "" }); save(); render(); return box.scrollIntoView({ behavior: "smooth" }); }
+      if (x === "again") { Object.assign(st, { prompt: r.prompt, negative: r.negative || "", style: r.style || "", ratio: r.ratio, model: r.model, title: r.title || "" }); const n = st.n; st.n = 1; const s = st.seed; st.seed = ""; make(); st.n = n; st.seed = s; save(); return; }
+      if (x === "retry") { r.url = r.url.replace(/([?&])_r=\d+/, "") + "&_r=" + Date.now() % 1e6; save(); const img = cardEl.querySelector("img"); cardEl.querySelector(".bim-wait").textContent = "Painting…"; cardEl.querySelector(".bim-ph").classList.remove("err"); img.src = r.url; return; }
+      if (x === "dl" || x === "lib") {
+        b.disabled = true;
+        try {
+          const blob = await blobOf(r);
+          if (x === "lib") { if (!opt.saveToLibrary) throw new Error("Library not available here"); await opt.saveToLibrary(blob, fname(r), r); toast("Saved to your Library"); b.textContent = "✓ Saved"; }
+          else {
+            const file = new File([blob], fname(r), { type: blob.type || "image/jpeg" });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (er) {} }
+            else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.target = "_self"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+          }
+        } catch (er) { toast(er.message || "Couldn't get the picture — long-press it to save", true); }
+        b.disabled = false;
+      }
+    });
+
+    return {
+      render,
+      set(o, go) { st.prompt = one(o.prompt || ""); st.negative = o.negative || ""; st.title = o.title || ""; save(); render(); if (go) make(); }
+    };
+  }
+
+  const CSS = `
+  .bim-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .bim-top h3 { margin: 0; }
+  .bim textarea, .bim select, .bim input[type=text] { width: 100%; box-sizing: border-box; font-size: 16px; }
+  .bim-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+  .bim-ctl > div:first-child { grid-column: 1 / -1; }
+  .bim-ctl label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; margin-bottom: 4px; }
+  .bim-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bim-seg button { display: inline-flex; align-items: center; gap: 6px; background: var(--card, #182025); color: inherit; border: 1px solid var(--line, #263038); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .bim-seg button.on { border-color: var(--accent, #19e3a0); color: var(--accent, #19e3a0); }
+  .bim-r { display: inline-block; height: 16px; border: 2px solid currentColor; border-radius: 3px; }
+  .bim-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 10px; flex-wrap: wrap; scroll-margin-top: 70px; }
+  .bim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; align-items: start; }
+  .bim-card { background: var(--card, #182025); border: 1px solid var(--line, #263038); border-radius: 14px; overflow: hidden; }
+  .bim-ph { position: relative; background: linear-gradient(110deg, #151b1f 30%, #1d252a 50%, #151b1f 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+  .bim-ph.ok, .bim-ph.err { animation: none; background: #11161a; }
+  .bim-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .3s; cursor: zoom-in; }
+  .bim-ph img.ld { opacity: 0; }
+  .bim-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; opacity: .75; text-align: center; padding: 10px; }
+  .bim-ph.ok .bim-wait { display: none; }
+  .bim-acts { display: flex; gap: 4px; padding: 8px; flex-wrap: wrap; }
+  .bim-acts button { flex: 1 0 auto; min-width: 40px; min-height: 40px; background: transparent; color: inherit; border: 1px solid var(--line, #263038); border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; }
+  .bim-acts button.on { color: #ffd24a; border-color: #ffd24a; }
+  .bim-cap { padding: 0 10px 10px; font-size: 12px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @keyframes shimmer { to { background-position: -200% 0; } }`;
+  root.BDA_IMAGINE = { create, CSS, DEFAULT_URL, urlFor };
+})(typeof window !== "undefined" ? window : globalThis);
+
+;
 // Better DeviantArt — Prompt Studio screen (used on the extension's Prompt Studio page and on the web/phone page).
 // mount(container, store, { toast }) where store = { load(): Promise<studio>, save(studio): Promise, onChange(cb) }.
 (function (root) {
@@ -3025,6 +3196,19 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     .bst-tabs button { flex: none; padding: 8px 12px; }
   }
   @media (max-width: 560px) { .bst-card .bst-row .bst-btn.sm { flex: 1 1 auto; justify-content: center; } }
+  .bst-left .bst-box > summary { flex-wrap: wrap; }
+  .bst-left .bst-box > summary .bst-saved { flex-basis: 100%; padding-left: 16px; }
+  .bst-left .bst-ctl { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  .bst-btn.a2 { border-color: color-mix(in srgb, var(--bst-a) 55%, var(--line, #263038)); }
+  /* iPad / touch: bigger targets, no nested scroll areas, no zoom-on-focus */
+  @media (pointer: coarse) {
+    .bst-left { position: static !important; max-height: none !important; overflow: visible !important; }
+    .bst-btn.sm { min-height: 40px; padding: 8px 12px; }
+    .bst-tabs button { min-height: 42px; }
+    .bst-key .kb { min-width: 36px; min-height: 36px; }
+    .bst input, .bst select, .bst textarea { font-size: 16px !important; }
+    .bst-card:hover { border-color: var(--line, #263038); }
+  }
   `;
 
   function mount(el, store, opt = {}) {
@@ -3033,7 +3217,11 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     let studio = P.emptyStudio();
     let rules = P.rulesOf(studio);
     let results = [];
+    try { results = JSON.parse(localStorage.getItem("bda.studioResults") || "[]"); } catch (e) {}
+    const keepResults = () => { try { localStorage.setItem("bda.studioResults", JSON.stringify(results.slice(0, 12))); } catch (e) {} };
     let tab = "gen";
+    try { const t0 = localStorage.getItem("bda.studioTab"); if (t0) tab = t0; } catch (e) {}
+    let imgApi = null, imgPending = null;
     const histKey = "bda.promptHistory";
     const hist = () => { try { return JSON.parse(localStorage.getItem(histKey) || "[]"); } catch (e) { return []; } };
     const rcKey = "bda.recentCreatures";
@@ -3052,7 +3240,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     };
 
     el.classList.add("bst");
-    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div>`;
+    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="img">🎨 Image</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div>`;
     const body = el.querySelector("[data-body]");
     el.querySelector(".bst-tabs").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; render(); } };
 
@@ -3073,12 +3261,15 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     }
 
     function render() {
+      keepResults();
       el.querySelectorAll(".bst-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
       const on = el.querySelector(".bst-tabs button.on");
       if (on && on.parentElement.scrollWidth > on.parentElement.clientWidth) on.parentElement.scrollTo({ left: on.offsetLeft - 40, behavior: "smooth" });
       el.querySelector("[data-n]").textContent = Object.keys(studio.saved).length || "";
       const y0 = window.scrollY, t0 = tab;
       requestAnimationFrame(() => { if (tab === t0 && Math.abs(window.scrollY - y0) > 2) window.scrollTo(0, y0); });
+      try { localStorage.setItem("bda.studioTab", tab); } catch (e) {}
+      if (tab === "img") return renderImg();
       if (tab === "gen") renderGen();
       else if (tab === "saved") renderSaved();
       else if (tab === "notes") renderNotes();
@@ -3088,6 +3279,14 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       else renderRules();
     }
 
+    function renderImg() {
+      if (!root.BDA_IMAGINE) { body.innerHTML = `<div class="bst-empty">Image maker not available here.</div>`; return; }
+      if (!document.getElementById("bim-css")) { const st = document.createElement("style"); st.id = "bim-css"; st.textContent = root.BDA_IMAGINE.CSS; document.head.appendChild(st); }
+      const box = document.createElement("div");
+      body.textContent = ""; body.appendChild(box);
+      imgApi = root.BDA_IMAGINE.create(box, { toast, getUrl: () => rules.imageUrl || "", saveToLibrary: opt.saveToLibrary, view: opt.viewImage });
+      if (imgPending) { const q = imgPending; imgPending = null; imgApi.set(q, true); } else imgApi.render();
+    }
     const words = (t) => one(t).split(/\s+/).filter(Boolean).length;
     function promptCard(p, saved, where) {
       const isSaved = !!studio.saved[p.id];
@@ -3102,6 +3301,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           ${p.negative ? `<button class="bst-btn sm" data-x="copyneg">Copy negative</button>` : ""}
           ${p.paths ? `<button class="bst-btn sm${p.rating === 1 ? " a" : ""}" data-x="like" title="More like this: its pose, colors, camera… come up more often">👍</button><button class="bst-btn sm${p.rating === -1 ? " danger" : ""}" data-x="dislike" title="Less like this">👎</button>` : ""}
           <button class="bst-btn sm" data-x="edit" title="Change the wording yourself">✎ Edit</button>
+          <button class="bst-btn sm a2" data-x="imagine" title="Make pictures from this prompt right here">🎨 Image</button>
           <button class="bst-btn sm" data-x="perchance" title="Opens your Perchance generator with this prompt filled in">▶ Perchance</button>
           ${saved ? `<button class="bst-btn sm" data-x="used">${p.used ? "✓ Used" : "Mark used"}</button><button class="bst-btn sm" data-x="vary">Variations</button><button class="bst-btn sm danger" data-x="del">Delete</button>`
             : `<button class="bst-btn sm" data-x="save">${isSaved ? "Saved ✓" : "Save"}</button>${where === "history" ? "" : `<button class="bst-btn sm" data-x="reroll">Re-roll</button>`}<button class="bst-btn sm" data-x="vary">Variations</button>${p.picks ? `<button class="bst-btn sm" data-x="lockpicks" title="Keep this prompt's color, pose, camera… for the next ones">Use these picks</button>` : ""}`}
@@ -3196,6 +3396,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     }
 
     function renderGen() {
+      keepResults();
       const sp = rules.species;
       const rc = recentCreatures().filter((id) => sp.find((x) => x.id === id && x.on !== false)).slice(0, 8);
       body.innerHTML = `<div class="bst-two"><div class="bst-left">
@@ -3550,6 +3751,7 @@ otter | Otter | river otter | feral | hunt</div>
           <div class="bst-ctl"><div><label>Random markings</label><select data-r="markingChance">${[0, 15, 35, 60, 100].map((n) => `<option value="${n}">${n ? n + "% of prompts" : "Never"}</option>`).join("")}</select></div>
           <div><label>Random accessories</label><select data-r="accessoryChance">${[0, 15, 35, 60, 100].map((n) => `<option value="${n}">${n ? n + "% of prompts" : "Never"}</option>`).join("")}</select></div></div></div>
         <div class="bst-sec"><h3>Perchance</h3><p>Your generator. “▶ Perchance” on a prompt opens it with the prompt (and negative prompt) filled in.</p><input type="text" data-r="perchanceUrl" value="${esc(rules.perchanceUrl || "")}" placeholder="https://perchance.org/your-generator"></div>
+        <div class="bst-sec"><h3>🎨 Image maker service</h3><p>The address the Image tab uses. Leave blank for the free default. Placeholders: {prompt} {negative} {w} {h} {seed} {model}.</p><input type="text" data-r="imageUrl" value="${esc(rules.imageUrl || "")}" placeholder="${esc(root.BDA_IMAGINE ? root.BDA_IMAGINE.DEFAULT_URL : "")}"></div>
         <div class="bst-sec"><h3>My sentence template</h3><p>Write your own prompt layout. Pieces: {Who} {color} {markings} {accessory} {They} {situation} {pose} {detail} {camera} {expression} {belly} {build} {eyes} {lighting} {background} {mood} {their} {them}. Empty pieces are tidied away. Use it with Sentence layout → “My template”, or mix it in at random.</p>
           <textarea rows="4" data-r="template" placeholder="{Who}, {color}. {They} {situation}. {pose}, {detail}. Seen from a {camera}. Expression: {expression}. {They} has {belly}. {lighting}, {background}, {mood}.">${esc(rules.template || "")}</textarea>
           <div class="bst-row"><label class="bst-chk2" style="margin:0"><input type="checkbox" data-rc="templateMix"${rules.templateMix ? " checked" : ""}> Mix my template in at random (about 1 in 3 prompts)</label></div></div>
@@ -3716,6 +3918,12 @@ otter | Otter | river otter | feral | hunt</div>
         } else { code.contentEditable = "true"; code.focus(); b.textContent = "✓ Done"; toast("Edit the text, then tap Done"); }
         return;
       }
+      if (x === "imagine" && p) {
+        if (studio.saved[p.id] && !studio.saved[p.id].used) { studio.saved[p.id].used = true; studio.saved[p.id].updatedAt = Date.now(); persist(); }
+        imgPending = { prompt: one(p.text), negative: p.negative || "", title: p.title || "" };
+        tab = "img"; render(); el.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
       if (x === "perchance" && p) {
         const url = (rules.perchanceUrl || "https://perchance.org/urvillain-imagine").split("#")[0];
         const h = "#bdaPrompt=" + encodeURIComponent(one(p.text)) + (p.negative ? "&bdaNeg=" + encodeURIComponent(p.negative) : "") + "&bdaTitle=" + encodeURIComponent(p.title || "");
@@ -3822,6 +4030,7 @@ otter | Otter | river otter | feral | hunt</div>
     render();
     return { refresh: () => store.load().then(apply), show: (t) => { tab = t; render(); },
       // Prompt from a deviation / description: fill Quick idea and go.
+      image: (o) => { imgPending = o; tab = "img"; render(); },
       idea: (text) => { ui.idea = String(text || "").slice(0, 300); tab = "gen"; render(); setTimeout(() => { const b = body.querySelector('[data-x="idea"]'); if (b) b.click(); }, 60); } };
   }
 
@@ -3832,6 +4041,13 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "5.4", date: "Dec 2026", title: "Built-in image maker & iPad polish", items: [
+      ["new", "🎨 Image tab in Prompt Studio: turn any prompt into pictures right here — shapes, styles, quality, count, seed, keep ★, save to device or straight into your Library (\"AI images\")."],
+      ["new", "🎨 Image button on every generated or saved prompt."],
+      ["fix", "Prompt Studio no longer closes or loses your prompts: the open tab, your last generated prompts and your scroll position come back even after Safari reloads the page."],
+      ["fix", "iPad: no more page zoom when tapping text boxes, bigger buttons, no tiny inner scroll areas, controls no longer cramped in landscape."],
+      ["new", "Classic layout (◫) for the original image formatting."],
+    ]},
     { v: "5.3", date: "Dec 2026", title: "UI polish", items: [
       ["fix", "Phone view bar no longer squeezes the layout buttons; it wraps cleanly on small screens."],
       ["fix", "Signed-out page now hides empty filters and toolbars."],
@@ -5251,7 +5467,15 @@ otter | Otter | river otter | feral | hunt</div>
     document.documentElement.classList.toggle("studio-on", on);
     $("#studioBtn").classList.toggle("on", on);
     for (const sel of ["#grid", "#chips", "#tagrow", ".viewbar", "#searchbar"]) { const n = $(sel); if (n) n.classList.toggle("studio-hide", on); }
-    if (on && !studioMounted) { studioMounted = true; studioUi = BDA_STUDIO_UI.mount($("#studioView"), studioStore, { toast }); }
+    if (on && !studioMounted) { studioMounted = true; studioUi = BDA_STUDIO_UI.mount($("#studioView"), studioStore, { toast,
+      saveToLibrary: async (blob, name, r) => {
+        if (!EXT || !CAN_EDIT) throw new Error("Sign in to save to your Library");
+        const out = await IMG.prepare(new File([blob], name, { type: blob.type || "image/jpeg" }));
+        out.name = r.title || out.name;
+        await EXT.upload({ out, category: "AI images", tags: ["ai-generated"] });
+      },
+      viewImage: (r) => window.BDA_VIEWER && BDA_VIEWER.open({ items: [{ kind: "image", src: r.url, title: r.title || "AI image", artist: "seed " + r.seed, url: "" }], index: 0, prefs: { zoomMode: "fit", backdropClose: true, noImageLink: true } })
+    }); }
     store.set("studio", on);
   }
   $("#studioBtn").onclick = () => setStudio($("#studioView").hidden);
@@ -5343,6 +5567,10 @@ otter | Otter | river otter | feral | hunt</div>
   }
   setStudio(store.get("studio", false));
   render();
+  // Come back to the same spot after Safari reloads the tab (iPad does this to save memory)
+  try { const y = +sessionStorage.getItem("bdaw.y") || 0; if (y) setTimeout(() => window.scrollTo(0, y), 400); } catch (e) {}
+  let yT = null;
+  window.addEventListener("scroll", () => { clearTimeout(yT); yT = setTimeout(() => { try { sessionStorage.setItem("bdaw.y", String(Math.round(window.scrollY))); } catch (e) {} }, 300); }, { passive: true });
 })();
 
 </script>
