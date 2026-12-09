@@ -296,7 +296,7 @@ html, body { -webkit-text-size-adjust: 100%; overscroll-behavior-x: none; }
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612090336" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612090354" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -2944,11 +2944,16 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
   const MODELS = [["flux", "Flux (best)"], ["turbo", "Turbo (fast)"]];
   const STYLES = [["", "As written"], ["painterly digital painting, rich brushwork", "Painterly"], ["anime style, clean cel shading", "Anime"], ["3D render, soft studio lighting, subsurface scattering", "3D"], ["detailed pencil sketch, cross-hatching", "Sketch"], ["vivid comic book style, bold ink lines", "Comic"], ["watercolor illustration, soft paper texture", "Watercolor"]];
   const KEY = "bda.imagine";
+  const ENGINES = [["pollinations", "Pollinations (Flux) — 1 picture / 45 s free"], ["horde", "AI Horde (Stable Diffusion) — free, community run, mature allowed"], ["perchance", "Perchance — opens your generator"]];
+  const HORDE = "https://stablehorde.net/api/v2";
+  const HORDE_SIZES = { portrait: [512, 768], square: [640, 640], landscape: [768, 512], tall: [448, 768], wide: [768, 448] };
+  const POLL_GAP = 46000;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const one = (t) => String(t || "").replace(/\s*\n+\s*/g, " ").trim();
 
   function load() {
-    const d = { prompt: "", negative: "", style: "", ratio: "portrait", model: "flux", n: 2, seed: "", title: "", results: [], kept: {} };
+    const d = { prompt: "", negative: "", style: "", ratio: "portrait", model: "flux", n: 2, seed: "", title: "", results: [], kept: {}, engine: "horde", polKey: "", hordeKey: "", hordeModel: "", mature: true };
     try { return Object.assign(d, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { return d; }
   }
   const newSeed = () => Math.floor(Math.random() * 2147483000);
@@ -2978,14 +2983,18 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           <textarea rows="5" data-im="prompt" placeholder="Describe the picture…">${esc(st.prompt)}</textarea>
           <details class="bst-d"${st.negative ? " open" : ""}><summary>Negative prompt <span class="bst-saved">(things to avoid)</span></summary><textarea rows="2" data-im="negative" placeholder="e.g. blurry, extra limbs, text, watermark">${esc(st.negative)}</textarea></details>
           <div class="bim-ctl">
+            <div><label>Image maker</label><select data-im="engine">${ENGINES.map((e) => `<option value="${e[0]}"${st.engine === e[0] ? " selected" : ""}>${e[1]}</option>`).join("")}</select>
+              ${st.engine === "pollinations" ? `<input type="text" data-im="polKey" value="${esc(st.polKey)}" placeholder="Optional free key from enter.pollinations.ai (removes the 45 s wait)" style="margin-top:6px">` : ""}
+              ${st.engine === "horde" ? `<div class="bim-hr"><input type="text" data-im="hordeModel" value="${esc(st.hordeModel)}" placeholder="Model (blank = any free worker)" list="bim-hm"><datalist id="bim-hm">${["AlbedoBase XL (SDXL)", "Pony Diffusion XL", "Fustercluck", "Deliberate", "Dreamshaper", "Anything Diffusion", "Yiffy", "Furry Epoch"].map((m) => `<option value="${m}">`).join("")}</datalist><input type="text" data-im="hordeKey" value="${esc(st.hordeKey)}" placeholder="Optional Horde API key (faster queue)"><label class="bim-ck"><input type="checkbox" data-imc="mature"${st.mature ? " checked" : ""}> Allow mature workers</label></div>` : ""}
+            </div>
             <div><label>Shape</label><div class="bim-seg" data-seg="ratio">${RATIOS.map((r) => `<button data-v="${r[0]}" class="${st.ratio === r[0] ? "on" : ""}" title="${r[1]}"><i class="bim-r" style="aspect-ratio:${r[2]}/${r[3]}"></i>${r[1].split(" ")[0]}</button>`).join("")}</div></div>
             <div><label>Style</label><select data-im="style">${STYLES.map((s) => `<option value="${esc(s[0])}"${st.style === s[0] ? " selected" : ""}>${s[1]}</option>`).join("")}</select></div>
-            <div><label>Quality</label><select data-im="model">${MODELS.map((m) => `<option value="${m[0]}"${st.model === m[0] ? " selected" : ""}>${m[1]}</option>`).join("")}</select></div>
+            <div${st.engine === "pollinations" ? "" : " hidden"}><label>Quality</label><select data-im="model">${MODELS.map((m) => `<option value="${m[0]}"${st.model === m[0] ? " selected" : ""}>${m[1]}</option>`).join("")}</select></div>
             <div><label>How many</label><select data-im="n">${[1, 2, 3, 4, 6].map((n) => `<option${+st.n === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
             <div><label>Seed</label><input type="text" inputmode="numeric" data-im="seed" value="${esc(st.seed)}" placeholder="random"></div>
           </div>
-          <div class="bst-row"><button class="bst-btn a" data-ix="go">✦ Make ${st.n} image${+st.n === 1 ? "" : "s"}</button><button class="bst-btn" data-ix="paste">Paste</button><button class="bst-btn" data-ix="clearp">Clear text</button></div>
-          <p class="bst-saved" style="margin-top:8px">Images are made by a free online service and can take 10–40 seconds. Tap a picture to see it big.</p>
+          <div class="bst-row"><button class="bst-btn a" data-ix="go">${st.engine === "perchance" ? "▶ Open in Perchance" : `✦ Make ${st.n} image${+st.n === 1 ? "" : "s"}`}</button><button class="bst-btn" data-ix="paste">Paste</button><button class="bst-btn" data-ix="clearp">Clear text</button></div>
+          <p class="bst-saved" style="margin-top:8px">${st.engine === "horde" ? "AI Horde is run by volunteers: pictures queue up and usually take 20 s – 3 min. Keep this tab open." : st.engine === "pollinations" ? "Without a key Pollinations allows 1 picture every 45 s, so extra pictures wait their turn automatically." : "Perchance has no outside access, so this opens your generator with the prompt filled in (and copied)."} Tap a picture to see it big.</p>
         </div>
         <div class="bim-bar"><div class="bim-seg" data-seg="view"><button data-v="all" class="${st.view !== "kept" ? "on" : ""}">Recent ${st.results.length}</button><button data-v="kept" class="${st.view === "kept" ? "on" : ""}">★ Kept ${kept.length}</button></div>
           ${st.results.length ? `<button class="bst-btn sm" data-ix="wipe">Clear unkept</button>` : ""}</div>
@@ -2995,35 +3004,45 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     }
     function cardHtml(r) {
       const R = RATIOS.find((x) => x[0] === r.ratio) || RATIOS[0];
-      return `<div class="bim-card" data-rid="${r.id}"><div class="bim-ph" style="aspect-ratio:${R[2]}/${R[3]}"><img src="${esc(r.url)}" alt="" referrerpolicy="no-referrer" class="ld"><span class="bim-wait">Painting…</span></div>
+      return `<div class="bim-card" data-rid="${r.id}"><div class="bim-ph${r.src ? "" : r.status === "error" ? " err" : ""}" style="aspect-ratio:${R[2]}/${R[3]}"><img ${r.src ? `src="${esc(r.src)}"` : ""} alt="" referrerpolicy="no-referrer" class="ld"><span class="bim-wait">${r.status === "error" ? `${esc(r.msg || "Didn't work")} — <button data-ix="retry" class="bst-btn sm">Try again</button>` : esc(r.msg || "Waiting…")}</span></div>
         <div class="bim-acts"><button data-ix="keep" class="${st.kept[r.id] ? "on" : ""}" title="Keep">★</button><button data-ix="lib" title="Save to your Library">＋ Library</button><button data-ix="dl" title="Save to device">⬇</button><button data-ix="again" title="Same prompt, new seed">↻</button><button data-ix="reuse" title="Put this prompt back in the box">✎</button><button data-ix="del" title="Remove">✕</button></div>
         <div class="bim-cap" title="${esc(r.prompt)}">${esc(r.title || r.prompt.slice(0, 80))} · seed ${r.seed}</div></div>`;
     }
     function hook(img) {
       const ph = img.parentElement;
-      img.onload = () => { img.classList.remove("ld"); ph.classList.add("ok"); };
-      img.onerror = () => { const w = ph.querySelector(".bim-wait"); w.innerHTML = `Didn't load — <button data-ix="retry" class="bst-btn sm">Try again</button>`; ph.classList.add("err"); };
+      img.onload = () => {
+        const id = ph.parentElement.dataset.rid, r = st.results.find((x) => x.id === id);
+        // Pollinations' "free limit reached" picture is always 768×768; our sizes never are.
+        if (r && r.engine === "pollinations" && img.naturalWidth === 768 && img.naturalHeight === 768) { r.src = ""; r.status = "queued"; r.msg = "Free limit hit — retrying soon…"; nextPol = Date.now() + POLL_GAP; save(); paint(r); run(); return; }
+        img.classList.remove("ld"); ph.classList.add("ok");
+      };
+      img.onerror = () => { if (!img.getAttribute("src")) return; const r = st.results.find((x) => x.id === ph.parentElement.dataset.rid); if (r) { r.status = "error"; r.msg = "Didn't load"; save(); } const w = ph.querySelector(".bim-wait"); w.innerHTML = `Didn't load — <button data-ix="retry" class="bst-btn sm">Try again</button>`; ph.classList.add("err"); };
     }
     function make() {
       const p = one(st.prompt);
       if (!p) return toast("Write or paste a prompt first", true);
+      if (st.engine === "perchance") return opt.perchance ? opt.perchance(p, st.negative) : toast("Perchance not set up", true);
       const base = String(st.seed).trim() ? +st.seed || newSeed() : null;
       const fresh = [];
       for (let i = 0; i < +st.n; i++) {
         const seed = base != null ? base + i : newSeed();
-        fresh.push({ id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), prompt: p, negative: st.negative, style: st.style, ratio: st.ratio, model: st.model, seed, title: st.title, at: Date.now(),
+        fresh.push({ engine: st.engine, status: "queued", msg: "Waiting…", src: "", id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), prompt: p, negative: st.negative, style: st.style, ratio: st.ratio, model: st.model, seed, title: st.title, at: Date.now(),
           url: urlFor(opt.getUrl && opt.getUrl(), { prompt: p, negative: st.negative, style: st.style, ratio: st.ratio, model: st.model, seed }) });
       }
-      st.results = fresh.concat(st.results); st.view = "all"; save(); render();
+      st.results = fresh.concat(st.results); st.view = "all"; save(); render(); run();
       const g = box.querySelector(".bim-bar"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     async function blobOf(r) {
-      const res = await fetch(r.url, { referrerPolicy: "no-referrer" });
+      const res = await fetch(r.src || r.url, { referrerPolicy: "no-referrer" });
       if (!res.ok) throw new Error("Image not ready yet");
       return res.blob();
     }
     const fname = (r) => ((r.title || "image").replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-") || "image") + "-" + r.seed + ".jpg";
 
+    box.addEventListener("change", (e) => {
+      if (e.target.dataset.imc) { st[e.target.dataset.imc] = e.target.checked; save(); }
+      if (e.target.dataset.im === "engine") render();
+    });
     box.addEventListener("input", (e) => {
       const k = e.target.dataset.im; if (!k) return;
       st[k] = e.target.value; if (k === "n") { const b = box.querySelector('[data-ix="go"]'); if (b) b.textContent = `✦ Make ${st.n} image${+st.n === 1 ? "" : "s"}`; }
@@ -3047,7 +3066,8 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       if (x === "del") { st.results = st.results.filter((q) => q !== r); delete st.kept[r.id]; save(); return cardEl.remove(); }
       if (x === "reuse") { Object.assign(st, { prompt: r.prompt, negative: r.negative || "", style: r.style || "", ratio: r.ratio, model: r.model, title: r.title || "" }); save(); render(); return box.scrollIntoView({ behavior: "smooth" }); }
       if (x === "again") { Object.assign(st, { prompt: r.prompt, negative: r.negative || "", style: r.style || "", ratio: r.ratio, model: r.model, title: r.title || "" }); const n = st.n; st.n = 1; const s = st.seed; st.seed = ""; make(); st.n = n; st.seed = s; save(); return; }
-      if (x === "retry") { r.url = r.url.replace(/([?&])_r=\d+/, "") + "&_r=" + Date.now() % 1e6; save(); const img = cardEl.querySelector("img"); cardEl.querySelector(".bim-wait").textContent = "Painting…"; cardEl.querySelector(".bim-ph").classList.remove("err"); img.src = r.url; return; }
+      if (x === "retry") { r.status = "queued"; r.src = ""; r.msg = "Waiting…"; r.hid = ""; save(); paint(r); return run(); }
+      if (x === "retry_old") { r.url = r.url.replace(/([?&])_r=\d+/, "") + "&_r=" + Date.now() % 1e6; save(); const img = cardEl.querySelector("img"); cardEl.querySelector(".bim-wait").textContent = "Painting…"; cardEl.querySelector(".bim-ph").classList.remove("err"); img.src = r.url; return; }
       if (x === "dl" || x === "lib") {
         b.disabled = true;
         try {
@@ -3063,6 +3083,78 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       }
     });
 
+    // ---- the queue: one picture at a time per service, so free limits are respected
+    let nextPol = 0, running = { pollinations: false, horde: false };
+    function paint(r) {
+      const c = box.querySelector(`[data-rid="${r.id}"]`); if (!c) return;
+      const ph = c.querySelector(".bim-ph"), w = c.querySelector(".bim-wait"), img = c.querySelector("img");
+      ph.classList.toggle("err", r.status === "error");
+      if (r.status === "error") w.innerHTML = `${esc(r.msg || "Didn't work")} — <button data-ix="retry" class="bst-btn sm">Try again</button>`; else w.textContent = r.msg || "";
+      if (r.src && img.getAttribute("src") !== r.src) { ph.classList.remove("ok"); img.classList.add("ld"); img.src = r.src; }
+    }
+    function run() {
+      for (const r of st.results) if (!r.engine) { r.engine = "pollinations"; r.src = r.src || r.url; r.status = "done"; } // older pictures
+      for (const r of st.results) if (r.status === "working" && !running[r.engine]) r.status = "queued"; // after a reload
+      for (const eng of ["pollinations", "horde"]) if (!running[eng] && st.results.some((r) => r.engine === eng && r.status === "queued")) loop(eng);
+
+    }
+    async function loop(eng) {
+      running[eng] = true;
+      try {
+        for (;;) {
+          const r = st.results.slice().reverse().find((q) => q.engine === eng && q.status === "queued");
+          if (!r) break;
+          if (eng === "pollinations") await doPol(r); else await doHorde(r);
+          save(); paint(r);
+        }
+      } finally { running[eng] = false; }
+    }
+    async function doPol(r) {
+      const key = String(st.polKey || "").trim();
+      while (!key && Date.now() < nextPol) { r.msg = `In line — starts in ${Math.ceil((nextPol - Date.now()) / 1000)} s`; paint(r); await sleep(1000); if (r.status !== "queued") return; }
+      r.status = "working"; r.msg = "Painting…";
+      r.src = r.url + (key ? "&key=" + encodeURIComponent(key) + "&token=" + encodeURIComponent(key) : "") + "&_t=" + (Date.now() % 1e7);
+      nextPol = Date.now() + (key ? 4000 : POLL_GAP);
+      paint(r);
+      // wait until it has loaded (or failed) before starting the next one
+      await new Promise((ok) => { const t0 = Date.now(); const iv = setInterval(() => { const c = box.querySelector(`[data-rid="${r.id}"] .bim-ph`); if (!c || c.classList.contains("ok") || c.classList.contains("err") || r.status === "queued" || Date.now() - t0 > 120000) { clearInterval(iv); ok(); } }, 500); });
+      if (r.status === "working") r.status = "done";
+    }
+    async function doHorde(r) {
+      const key = String(st.hordeKey || "").trim() || "0000000000";
+      const hd = { "Content-Type": "application/json", apikey: key, "Client-Agent": "BetterDeviantArt:5.5:github" };
+      const [w, h] = HORDE_SIZES[r.ratio] || HORDE_SIZES.portrait;
+      r.status = "working"; r.msg = "Sending…"; paint(r);
+      try {
+        if (!r.hid) {
+          const body = { prompt: one(r.style ? r.prompt + ", " + r.style : r.prompt).slice(0, 1500) + (r.negative ? " ### " + one(r.negative).slice(0, 500) : ""),
+            params: { width: w, height: h, steps: 25, cfg_scale: 7, sampler_name: "k_euler_a", n: 1, seed: String(r.seed), karras: true },
+            nsfw: !!st.mature, censor_nsfw: !st.mature, r2: true, shared: false, trusted_workers: false, slow_workers: true };
+          if (st.hordeModel) body.models = [st.hordeModel];
+          const res = await fetch(HORDE + "/generate/async", { method: "POST", headers: hd, body: JSON.stringify(body) });
+          const j = await res.json().catch(() => ({}));
+          if (!res.ok || !j.id) throw new Error(j.message || "Horde refused (" + res.status + ")");
+          r.hid = j.id; save();
+        }
+        for (let i = 0; i < 240; i++) {
+          await sleep(i ? 5000 : 2500);
+          if (r.status !== "working") return;
+          const c = await (await fetch(HORDE + "/generate/check/" + r.hid)).json().catch(() => ({}));
+          if (c.faulted) throw new Error("A worker failed");
+          if (c.is_possible === false) throw new Error("No worker can do this model/size right now");
+          if (c.done) break;
+          r.msg = c.processing ? "Painting…" : c.queue_position != null ? `In line: #${c.queue_position} · ~${c.wait_time || "?"} s` : "Waiting for a worker…";
+          paint(r);
+        }
+        const s = await (await fetch(HORDE + "/generate/status/" + r.hid)).json();
+        const g = s.generations && s.generations[0];
+        if (!g || !g.img) throw new Error("No picture came back");
+        if (g.censored) throw new Error("The worker blocked this one — try again or turn on mature");
+        r.src = g.img; r.status = "done"; r.msg = ""; r.model = g.model;
+      } catch (e) { r.status = "error"; r.msg = e.message || String(e); r.hid = ""; }
+    }
+    setTimeout(run, 50);
+
     return {
       render,
       set(o, go) { st.prompt = one(o.prompt || ""); st.negative = o.negative || ""; st.title = o.title || ""; save(); render(); if (go) make(); }
@@ -3073,7 +3165,11 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
   .bim-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .bim-top h3 { margin: 0; }
   .bim textarea, .bim select, .bim input[type=text] { width: 100%; box-sizing: border-box; font-size: 16px; }
   .bim-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
-  .bim-ctl > div:first-child { grid-column: 1 / -1; }
+  .bim-ctl > div:first-child, .bim-ctl > div:nth-child(2) { grid-column: 1 / -1; }
+  .bim-hr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; align-items: center; }
+  .bim-ck { display: flex !important; align-items: center; gap: 6px; text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; opacity: 1 !important; }
+  .bim-ck input { width: auto !important; }
+  @media (max-width: 600px) { .bim-hr { grid-template-columns: 1fr; } }
   .bim-ctl label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; margin-bottom: 4px; }
   .bim-seg { display: flex; flex-wrap: wrap; gap: 6px; }
   .bim-seg button { display: inline-flex; align-items: center; gap: 6px; background: var(--card, #182025); color: inherit; border: 1px solid var(--line, #263038); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; }
@@ -3284,7 +3380,8 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       if (!document.getElementById("bim-css")) { const st = document.createElement("style"); st.id = "bim-css"; st.textContent = root.BDA_IMAGINE.CSS; document.head.appendChild(st); }
       const box = document.createElement("div");
       body.textContent = ""; body.appendChild(box);
-      imgApi = root.BDA_IMAGINE.create(box, { toast, getUrl: () => rules.imageUrl || "", saveToLibrary: opt.saveToLibrary, view: opt.viewImage });
+      imgApi = root.BDA_IMAGINE.create(box, { toast, getUrl: () => rules.imageUrl || "", saveToLibrary: opt.saveToLibrary, view: opt.viewImage,
+        perchance: (text, neg) => { copy(text); window.open((rules.perchanceUrl || "https://perchance.org/urvillain-imagine").split("#")[0] + "#bdaPrompt=" + encodeURIComponent(text) + (neg ? "&bdaNeg=" + encodeURIComponent(neg) : ""), "_blank", "noopener"); } });
       if (imgPending) { const q = imgPending; imgPending = null; imgApi.set(q, true); } else imgApi.render();
     }
     const words = (t) => one(t).split(/\s+/).filter(Boolean).length;
@@ -4041,6 +4138,11 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "5.5", date: "Dec 2026", title: "More image makers, no more limit picture", items: [
+      ["fix", "Pollinations' \"Free limit reached\" picture is caught and retried; pictures now go one at a time with a countdown, and an optional free key removes the wait."],
+      ["new", "AI Horde image maker (free, volunteer-run Stable Diffusion, mature workers allowed, pick any model) — now the default."],
+      ["new", "Perchance option in the Image tab opens your generator with the prompt filled in."],
+    ]},
     { v: "5.4", date: "Dec 2026", title: "Built-in image maker & iPad polish", items: [
       ["new", "🎨 Image tab in Prompt Studio: turn any prompt into pictures right here — shapes, styles, quality, count, seed, keep ★, save to device or straight into your Library (\"AI images\")."],
       ["new", "🎨 Image button on every generated or saved prompt."],
