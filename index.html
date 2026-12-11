@@ -243,6 +243,8 @@ html.studio-on #grid, html.studio-on #chips, html.studio-on #tagrow, html.studio
 html, body { -webkit-text-size-adjust: 100%; overscroll-behavior-x: none; }
 #studioView { overflow-x: clip; }
 
+html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left)); }
+
 </style>
 </head>
 <body>
@@ -296,7 +298,7 @@ html, body { -webkit-text-size-adjust: 100%; overscroll-behavior-x: none; }
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612090400" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612110338" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -1830,6 +1832,7 @@ a pendant on a thin chain`),
     accessoryChance: 0,
     perchanceUrl: "https://perchance.org/urvillain-imagine",
     negative: "text, speech bubble, words, watermark, signature, logo, collar, saddle, harness, clothing, jewelry, accessories, genitalia, extra limbs, extra tails, deformed anatomy, multiple characters, blurry, low quality",
+    prefix: "", altStyles: [], styleMix: 0, anthroChance: 0, maxWords: 0, sdTags: "", sdTagsOn: false,
     closing: { on: true, text: "No text, no dialogue, no speech bubbles, no accessories (no collars, saddles or clothing props), no visible genitalia." },
     extra: "",
     gender: "random",
@@ -2478,7 +2481,7 @@ glowing eyes`);
       const keys = path.split(".");
       let o = r;
       for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]];
-      o[keys[keys.length - 1]] = mine.concat(def.filter((x) => !mine.includes(x) && !gone.includes(x)));
+      o[keys[keys.length - 1]] = mine.filter((x) => !gone.includes(x)).concat(def.filter((x) => !mine.includes(x) && !gone.includes(x)));
     }
     return r;
   }
@@ -2535,6 +2538,8 @@ glowing eyes`);
       const p = pronouns(g);
       const natural = sp.kind === "anthro" ? "anthro" : "feral";
       let form = opts.form === "anthro" || opts.form === "feral" ? opts.form : natural;
+      // "Anthro vs feral" setting: only for creatures that can be both
+      if ((!opts.form || opts.form === "random") && +rules.anthroChance > 0 && (!sp.forms || sp.forms === "both")) form = rnd() * 100 < +rules.anthroChance ? "anthro" : "feral";
       if (sp.forms === "anthro") form = "anthro"; else if (sp.forms === "feral") form = "feral";
       const grp = form === "anthro" ? "anthro" : (sp.feralGroup || (sp.kind === "feral" ? sp.group : "hunt"));
       const roleGrp = sp.roleGroup === "horse" ? "horse" : grp;
@@ -2640,7 +2645,8 @@ glowing eyes`);
       s.push(`${T} ${fill(parts.role, p)}. Expression: ${exprTxt}.`);
       s.push(`${T} has ${belly}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
     }
-    if (!useTpl) s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`);
+    const dropFirst = [];
+    if (!useTpl) { s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`); dropFirst.push(s.length - 1); }
     if (rules.extra && rules.extra.trim()) s.push(rules.extra.trim());
     if (rules.closing && rules.closing.on && rules.closing.text && !opts.noClosing) {
       // With an accessory, the "no accessories" part of the closing line is dropped.
@@ -2648,7 +2654,26 @@ glowing eyes`);
     }
     let negative = rules.negative || "";
     if (parts.accessory) negative = negative.split(/\s*,\s*/).filter((w) => !/^(collar|saddle|harness|clothing|jewelry|accessories)$/i.test(w)).join(", ");
-    const text = (rules.style.trim() + " " + s.join(" ")).replace(/\s*\n+\s*/g, " ");
+    let style = rules.style.trim();
+    const alts = (rules.altStyles || []).filter((x) => x && x.trim());
+    if (alts.length && rnd() * 100 < (+rules.styleMix || 0)) style = alts[Math.floor(rnd() * alts.length)].trim();
+    let body = s.filter(Boolean);
+    const wc = (a) => (style + " " + a.join(" ")).split(/\s+/).length;
+    if (+rules.maxWords > 30) {
+      // Shorten without losing the important parts: drop lighting/background first, then cut long
+      // clauses after commas in the descriptive sentences. The species line, belly and closing stay.
+      for (const i of dropFirst) if (wc(body) > +rules.maxWords) body[i] = "";
+      body = body.filter(Boolean);
+      for (let pass = 0; pass < 6 && wc(body) > +rules.maxWords; pass++) {
+        let li = -1, len = 0;
+        body.forEach((x, i) => { if (i > 0 && i < body.length - 1 && !/belly/i.test(x) && x.split(",").length > 1 && x.length > len) { li = i; len = x.length; } });
+        if (li < 0) break;
+        const parts2 = body[li].replace(/\.$/, "").split(",");
+        parts2.pop(); body[li] = parts2.join(",") + ".";
+      }
+    }
+    const pre = (rules.prefix || "").trim(), tags = rules.sdTagsOn && (rules.sdTags || "").trim();
+    const text = ((pre ? pre + " " : "") + style + " " + body.join(" ") + (tags ? " " + tags : "")).replace(/\s*\n+\s*/g, " ").replace(/\s{2,}/g, " ");
     return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: titleFor(sp, g, form), species: sp.id, form, negative, picks: parts, paths, seed: opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : seed, gender: g, text, key, createdAt: Date.now() };
   }
 
@@ -2683,8 +2708,10 @@ glowing eyes`);
       const pk = !x ? y : !y ? x : (+y.updatedAt || 0) > (+x.updatedAt || 0) ? y : x;
       if (pk && !pk.gone) out.presets[id] = pk; else if (pk) out.presets[id] = pk;
     }
-    const nr = b.rulesAt > a.rulesAt ? b : a;
-    out.rules = nr.rules; out.rulesAt = nr.rulesAt;
+    // Rules are merged entry by entry (not "newest device wins"), so keys added on one device are never
+    // wiped by another device that changed something else. Deleting a key records it in rules.removed.
+    const nr = b.rulesAt > a.rulesAt ? b : a, or = nr === a ? b : a;
+    out.rules = mergeRules(nr.rules || {}, or.rules || {}); out.rulesAt = Math.max(+a.rulesAt || 0, +b.rulesAt || 0);
     out.notes = (+b.notes.at || 0) > (+a.notes.at || 0) ? b.notes : a.notes;
     for (const src of [a.deleted, b.deleted]) for (const id in src) out.deleted[id] = Math.max(out.deleted[id] || 0, +src[id] || 0);
     const ids = new Set(Object.keys(a.saved).concat(Object.keys(b.saved)));
@@ -2697,6 +2724,56 @@ glowing eyes`);
     }
     const cutoff = Date.now() - 120 * 864e5;
     for (const id in out.deleted) if (out.deleted[id] < cutoff) delete out.deleted[id];
+    return out;
+  }
+  const isStrArr = (v) => Array.isArray(v) && v.every((x) => typeof x === "string");
+  function mergeRules(N, O) {
+    const out = clone(N);
+    const rmN = (N.removed && typeof N.removed === "object") ? N.removed : {};
+    const rmO = (O.removed && typeof O.removed === "object") ? O.removed : {};
+    const gone = (path, x) => (rmN[path] || []).includes(x);
+    // plain lists anywhere in the rules
+    (function walk(o, n, pre, dst) {
+      for (const k in o) {
+        if (k === "removed" || k === "learn" || k === "species") continue;
+        const path = pre ? pre + "." + k : k;
+        if (isStrArr(o[k])) {
+          const cur = isStrArr(n && n[k]) ? n[k] : null;
+          if (!cur) { dst[k] = o[k].filter((x) => !gone(path, x)); continue; }
+          dst[k] = cur.concat(o[k].filter((x) => !cur.includes(x) && !gone(path, x)));
+        } else if (o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) {
+          if (!dst[k] || typeof dst[k] !== "object" || Array.isArray(dst[k])) dst[k] = {};
+          walk(o[k], n && n[k], path, dst[k]);
+        } else if (!(k in dst)) dst[k] = o[k];
+      }
+    })(O, N, "", out);
+    // species: by id, newest settings win, color/pattern lists are joined
+    if (Array.isArray(O.species) || Array.isArray(N.species)) {
+      const list = (Array.isArray(N.species) ? N.species : []).map((x) => Object.assign({}, x));
+      for (const o of Array.isArray(O.species) ? O.species : []) {
+        if (!o || !o.id) continue;
+        const n = list.find((x) => x.id === o.id);
+        if (!n) { list.push(Object.assign({}, o)); continue; }
+        for (const k in o) if (!(k in n)) n[k] = o[k];
+        for (const f of ["colors", "patterns"]) if (isStrArr(o[f]) && isStrArr(n[f])) n[f] = n[f].concat(o[f].filter((x) => !n[f].includes(x) && !gone(f + "." + o.id, x)));
+      }
+      out.species = list;
+    }
+    // what you deleted: kept unless the newer side has the entry again
+    const rm = Object.assign({}, rmN);
+    for (const path in rmO) {
+      const have = path.split(".").reduce((o, k) => (o ? o[k] : undefined), out);
+      const sp = /^(colors|patterns)\.(.+)$/.exec(path);
+      const live = sp ? ((out.species || []).find((x) => x.id === sp[2]) || {})[sp[1]] : have;
+      const add = rmO[path].filter((x) => !(rm[path] || []).includes(x) && !(Array.isArray(live) && live.includes(x)));
+      if (add.length) rm[path] = (rm[path] || []).concat(add);
+    }
+    if (Object.keys(rm).length) out.removed = rm;
+    // 👍/👎 learning: join both
+    if (O.learn || N.learn) {
+      out.learn = {};
+      for (const src of [O.learn || {}, N.learn || {}]) for (const p in src) out.learn[p] = Object.assign(out.learn[p] || {}, src[p]);
+    }
     return out;
   }
   function fingerprint(s) {
@@ -2833,6 +2910,8 @@ glowing eyes`);
 
   function exportKeys(rules) {
     let out = "# Better DeviantArt — Prompt Studio keys\n# Paste this into Prompt Studio → Add keys to load it again.\n";
+    const mine = rules.species.filter((sp) => !DEFAULT_RULES.species.some((d) => d.id === sp.id));
+    if (mine.length) out += "\n[species]\n" + mine.map((sp) => [sp.id, sp.title, sp.noun || sp.title, sp.kind === "anthro" ? "anthro" : "feral", sp.feralGroup || "hunt", sp.bigcat ? "bigcat" : ""].join(" | ").replace(/ \| $/, "")).join("\n") + "\n";
     for (const k of keyList(rules)) {
       const v = spField(rules, k) || getP(rules, k);
       if (v && v.length) out += `\n[${k}]\n` + v.join("\n") + "\n";
@@ -2931,7 +3010,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     return out;
   }
 
-  root.BDA_PROMPTS = { seeded, newSeed, parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, fingerprint, clone };
+  root.BDA_PROMPTS = { seeded, newSeed, parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, mergeRules, fingerprint, clone };
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
 
 ;
@@ -3324,7 +3403,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
   .bst-kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line, #263038); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: var(--muted, #8d9aa3); }
   .bst-idea { background: linear-gradient(135deg, color-mix(in srgb, var(--bst-a) 12%, var(--panel, #12181c)), var(--panel, #12181c)); border: 1px solid color-mix(in srgb, var(--bst-a) 35%, var(--line, #263038)); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
   .bst-code[contenteditable="true"] { outline: 2px solid var(--bst-a); background: color-mix(in srgb, var(--bst-a) 6%, var(--bg, #0b0f12)); }
-  @media (min-width: 1100px) {
+  @media (min-width: 1300px) {
     .bst-two { display: grid; grid-template-columns: minmax(380px, 440px) 1fr; gap: 16px; align-items: start; }
     .bst-left { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow: auto; padding-right: 4px; }
     .bst-right .bst-list { margin-top: 0; }
@@ -3341,6 +3420,14 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     .bst-tabs button { flex: none; padding: 8px 12px; }
   }
   @media (max-width: 560px) { .bst-card .bst-row .bst-btn.sm { flex: 1 1 auto; justify-content: center; } }
+  .bst-qafab { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 30; background: var(--bst-a); color: #07110d; border: 0; border-radius: 999px; padding: 12px 18px; font: inherit; font-weight: 750; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.45); cursor: pointer; }
+  .bst-qa { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0,0,0,.55); display: flex; align-items: flex-start; justify-content: center; padding: max(40px, env(safe-area-inset-top)) 14px 14px; }
+  .bst-qa-in { width: min(560px, 100%); background: var(--panel, #12181c); border: 1px solid var(--line, #263038); border-radius: 16px; padding: 14px; display: grid; gap: 10px; color: var(--text, #e8eef1); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .bst-qa-h { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
+  .bst-qa input, .bst-qa select, .bst-qa textarea { width: 100%; box-sizing: border-box; font-size: 16px; }
+  .bst-qa-rec { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bst-bk { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line, #263038); border-radius: 10px; font-size: 13px; flex-wrap: wrap; }
+  .bst-bk small { color: var(--muted, #8d9aa3); }
   .bst-left .bst-box > summary { flex-wrap: wrap; }
   .bst-left .bst-box > summary .bst-saved { flex-basis: 100%; padding-left: 16px; }
   .bst-left .bst-ctl { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
@@ -3385,7 +3472,56 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     };
 
     el.classList.add("bst");
-    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="img">🎨 Image</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div>`;
+    // ---- Quick-add: put new keys into any list from anywhere in the Studio
+    function quickAdd(path0, text0) {
+      const old = document.querySelector(".bst-qa"); if (old) old.remove();
+      const keys = P.keyList(rules);
+      let recentQ = []; try { recentQ = JSON.parse(localStorage.getItem("bda.qaRecent") || "[]").filter((k) => keys.includes(k)); } catch (e) {}
+      const path = path0 || recentQ[0] || "poses.anthro";
+      const groups = {};
+      for (const k of keys) { const g = keyLabel(k).split(" · ")[0].split(" — ")[0]; (groups[/^colors\./.test(k) ? "Creature colors" : /^patterns\./.test(k) ? "Creature patterns" : "Word lists"] = groups[/^colors\./.test(k) ? "Creature colors" : /^patterns\./.test(k) ? "Creature patterns" : "Word lists"] || []).push(k); }
+      const ov = document.createElement("div");
+      ov.className = "bst-qa bst";
+      ov.innerHTML = `<div class="bst-qa-in" role="dialog" aria-label="Quick-add keys"><div class="bst-qa-h"><b>＋ Quick-add keys</b><button class="bst-btn sm" data-q="x" aria-label="Close">✕</button></div>
+        <input type="search" data-q="find" placeholder="Find a list… (pose, lion colors, background)">
+        <select data-q="path" size="1">${Object.entries(groups).map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}"${k === path ? " selected" : ""}>${esc(keyLabel(k))}</option>`).join("")}</optgroup>`).join("")}</select>
+        ${recentQ.length ? `<div class="bst-qa-rec">${recentQ.slice(0, 6).map((k) => `<button class="bst-chip${k === path ? " on" : ""}" data-q="rec" data-k="${k}">${esc(keyLabel(k))}</button>`).join("")}</div>` : ""}
+        <textarea rows="5" data-q="text" placeholder="One entry per line">${esc(text0 || "")}</textarea>
+        <div class="bst-saved" data-q="info"></div>
+        <div class="bst-row"><button class="bst-btn a" data-q="add">Add</button><button class="bst-btn" data-q="addmore">Add &amp; keep open</button></div></div>`;
+      document.body.appendChild(ov);
+      const sel = ov.querySelector('[data-q="path"]'), ta = ov.querySelector('[data-q="text"]'), info = ov.querySelector('[data-q="info"]');
+      const showInfo = () => { const n = (listGet(sel.value) || []).length; info.textContent = `${keyLabel(sel.value)} has ${n} entr${n === 1 ? "y" : "ies"}.`; };
+      showInfo(); setTimeout(() => ta.focus(), 50);
+      sel.onchange = showInfo;
+      ov.querySelector('[data-q="find"]').oninput = (e) => {
+        const q = e.target.value.toLowerCase().trim(); if (!q) return;
+        const hit = keys.find((k) => keyLabel(k).toLowerCase().includes(q) || k.includes(q));
+        if (hit) { sel.value = hit; showInfo(); }
+      };
+      const close = () => ov.remove();
+      const add = (keep) => {
+        const lines = ta.value.split("\n").map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => x.length > 1);
+        if (!lines.length) return toast("Type at least one entry", true);
+        const cur = listGet(sel.value) || [];
+        const fresh = lines.filter((x, i) => !cur.some((c) => c.toLowerCase() === x.toLowerCase()) && lines.indexOf(x) === i);
+        if (!fresh.length) return toast("Already in that list", true);
+        saveList(sel.value, cur.concat(fresh));
+        try { localStorage.setItem("bda.qaRecent", JSON.stringify([sel.value].concat(recentQ.filter((k) => k !== sel.value)).slice(0, 8))); } catch (e) {}
+        toast(`Added ${fresh.length} to ${keyLabel(sel.value)}`);
+        if (keep) { ta.value = ""; showInfo(); ta.focus(); } else close();
+        if (tab === "browse" || tab === "keys") render();
+      };
+      ov.addEventListener("click", (e) => {
+        if (e.target === ov) return close();
+        const b = e.target.closest("[data-q]"); if (!b) return;
+        const q = b.dataset.q;
+        if (q === "x") close(); else if (q === "add") add(false); else if (q === "addmore") add(true);
+        else if (q === "rec") { sel.value = b.dataset.k; ov.querySelectorAll(".bst-qa-rec .bst-chip").forEach((c) => c.classList.toggle("on", c === b)); showInfo(); }
+      });
+      ov.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) add(false); });
+    }
+    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="img">🎨 Image</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div><button class="bst-qafab" data-x="quickadd" title="Quick-add keys to any list (K)">＋ Key</button>`;
     const body = el.querySelector("[data-body]");
     el.querySelector(".bst-tabs").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; render(); } };
 
@@ -3616,7 +3752,9 @@ otter | Otter | river otter | feral | hunt</div>
           <div data-aiout></div>
         </div>
         <div class="bst-sec"><h3>Back up or share your keys</h3><p>Every list in the same format, so you can paste it back later or on another device.</p>
-          <div class="bst-row"><button class="bst-btn" data-x="export">Copy all my keys</button><span class="bst-saved">${keys.length} keys · ${keys.reduce((a, k) => { const m2 = /^(colors|patterns)\.(.+)$/.exec(k); const v = m2 ? (rules.species.find((x) => x.id === m2[2]) || {})[m2[1]] : k.split(".").reduce((o, x) => (o ? o[x] : undefined), rules); return a + ((v && v.length) || 0); }, 0)} entries</span></div></div>`;
+          <div class="bst-row"><button class="bst-btn" data-x="export">Copy all my keys</button><button class="bst-btn" data-x="exportfile">Save as file</button><span class="bst-saved">${keys.length} keys · ${keys.reduce((a, k) => { const m2 = /^(colors|patterns)\.(.+)$/.exec(k); const v = m2 ? (rules.species.find((x) => x.id === m2[2]) || {})[m2[1]] : k.split(".").reduce((o, x) => (o ? o[x] : undefined), rules); return a + ((v && v.length) || 0); }, 0)} entries</span></div></div>
+        <div class="bst-sec"><h3>Automatic backups</h3><p>Taken on this device before every change or sync. Restore puts back everything in that backup <b>and keeps</b> anything you added since.</p>
+          <div class="bst-list">${backups().map((b, i) => `<div class="bst-bk"><span><b>${new Date(b.t).toLocaleString()}</b> · ${b.n} entries${b.sp ? ` · ${b.sp} creature${b.sp === 1 ? "" : "s"}` : ""} <small>(${esc(b.why)})</small></span><button class="bst-btn sm" data-x="bkrestore" data-i="${i}">Restore</button></div>`).join("") || `<div class="bst-empty">No backups yet — one is made automatically the next time your keys change.</div>`}</div></div>`;
       body.querySelectorAll("[data-ai]").forEach((n) => { n.value = String(ui[n.dataset.ai]); n.onchange = () => { ui[n.dataset.ai] = n.dataset.ai === "aiN" ? +n.value : n.value; }; });
       const ta = body.querySelector("[data-bulk]");
       ta.oninput = () => { pendingBulk = null; body.querySelector("[data-bulkrep]").textContent = ""; };
@@ -3666,6 +3804,20 @@ otter | Otter | river otter | feral | hunt</div>
       if (a === "colors" || a === "patterns") return LABELS[a] + " · " + ((rules.species.find((x) => x.id === b) || {}).title || b);
       return (LABELS[a] || a) + (b ? " · " + (GRP[b] || b) : "");
     }
+    // Automatic key backups on this device (last 20), so nothing you add can be lost for good.
+    const BK = "bda.keyBackups";
+    const backups = () => { try { return JSON.parse(localStorage.getItem(BK) || "[]"); } catch (e) { return []; } };
+    const countMine = (r) => { let n = 0; (function w(o) { for (const k in o || {}) { if (k === "learn" || k === "removed") continue; const v = o[k]; if (Array.isArray(v)) n += v.filter((x) => typeof x === "string").length, v.forEach((x) => x && typeof x === "object" && w(x)); else if (v && typeof v === "object") w(v); } })(r); return n; };
+    function backupKeys(why, r) {
+      r = r || studio.rules || {};
+      const j = JSON.stringify(r);
+      if (j.length < 5) return;
+      const list = backups();
+      if (list[0] && list[0].j === j) return;
+      list.unshift({ t: Date.now(), why, n: countMine(r), sp: (r.species || []).filter((x) => x.custom || x.title).length, j });
+      while (list.length > 20 || JSON.stringify(list).length > 3e6) list.pop();
+      try { localStorage.setItem(BK, JSON.stringify(list)); } catch (e) {}
+    }
     function listGet(path) {
       const m = /^(colors|patterns)\.(.+)$/.exec(path);
       if (m) return ((rules.species.find((x) => x.id === m[2]) || {})[m[1]] || []).slice();
@@ -3677,10 +3829,14 @@ otter | Otter | river otter | feral | hunt</div>
       return path.split(".").reduce((o, k) => (o ? o[k] : undefined), P.DEFAULT_RULES) || [];
     }
     function saveList(path, val) {
-      const def = listDefault(path);
+      // Remember everything deleted (built-in or yours) so syncing never brings it back,
+      // and forget a deletion when you add that entry again.
+      const prev = listGet(path) || [];
       const rm = Object.assign({}, (studio.rules && studio.rules.removed) || {});
-      const gone = def.filter((x) => !val.includes(x));
-      if (gone.length) rm[path] = gone; else delete rm[path];
+      const was = (rm[path] || []).filter((x) => !val.includes(x));
+      const gone = was.concat(prev.filter((x) => !val.includes(x) && !was.includes(x)));
+      if (gone.length) rm[path] = gone.slice(-500); else delete rm[path];
+      backupKeys("before change");
       studio.rules = Object.assign({}, studio.rules || {}, { removed: rm });
       const m = /^(colors|patterns)\.(.+)$/.exec(path);
       if (!m) return setRule(path, val);
@@ -3903,6 +4059,17 @@ otter | Otter | river otter | feral | hunt</div>
           <div class="bst-row"><label class="bst-chk2" style="margin:0"><input type="checkbox" data-rc="templateMix"${rules.templateMix ? " checked" : ""}> Mix my template in at random (about 1 in 3 prompts)</label></div></div>
         <div class="bst-sec"><h3>Negative prompt</h3><p>Shown under each prompt with its own copy button — paste it into Perchance's negative prompt box.</p><textarea rows="3" data-r="negative">${esc(rules.negative || "")}</textarea></div>
         <div class="bst-sec"><h3>Belly sizes</h3>${Object.keys(rules.belly.sizes).map((k) => `<label style="margin-top:6px">${k}</label><input type="text" data-r="belly.sizes.${k}" value="${esc(rules.belly.sizes[k])}">`).join("")}</div>
+        <div class="bst-sec"><h3>Generation settings</h3>
+          <div class="bst-ctl">
+            <div><label>Anthro vs feral (when Mixed)</label><select data-r="anthroChance">${[[0, "Each creature's natural form"], [25, "25% anthro"], [50, "50 / 50"], [75, "75% anthro"], [100, "Always anthro"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>
+            <div><label>Shorten prompts</label><select data-r="maxWords">${[[0, "No"], [150, "A little"], [120, "Some"], [90, "A lot"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>
+            <div><label>Use an extra style</label><select data-r="styleMix">${[[0, "Never"], [25, "25% of the time"], [50, "Half the time"], [100, "Always"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>
+          </div>
+          <label style="margin-top:10px">Extra art styles <span class="bst-saved">(one per line — mixed in by the setting above)</span></label><textarea rows="3" data-rl="altStyles" placeholder="Painterly digital art with soft rim lighting and rich colors.">${esc((rules.altStyles || []).join("\n"))}</textarea>
+          <label style="margin-top:10px">Start every prompt with</label><input type="text" data-r="prefix" value="${esc(rules.prefix || "")}" placeholder="e.g. Masterpiece, high detail.">
+          <label style="margin-top:10px">Image-model tags <span class="bst-saved">(added at the end — handy for AI Horde / Stable Diffusion)</span></label><input type="text" data-r="sdTags" value="${esc(rules.sdTags || "")}" placeholder="score_9, score_8_up, furry, detailed fur, best quality">
+          <div class="bst-row"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:inherit"><input type="checkbox" data-rc="sdTagsOn"${rules.sdTagsOn ? " checked" : ""}> Add the image-model tags</label></div>
+        </div>
         <div class="bst-sec"><h3>Always add</h3><p>Your own extra line, added to every prompt (e.g. “Thick outlines.”).</p><textarea rows="2" data-r="extra">${esc(rules.extra || "")}</textarea>
           <label style="margin-top:10px">Closing rules line</label><textarea rows="2" data-r="closing.text">${esc(rules.closing.text)}</textarea>
           <div class="bst-row"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:inherit"><input type="checkbox" data-rc="closing.on"${rules.closing.on ? " checked" : ""}> Add the closing rules line</label></div></div>
@@ -3910,17 +4077,20 @@ otter | Otter | river otter | feral | hunt</div>
       body.querySelectorAll("[data-r]").forEach((n) => {
         const v = getPath(rules, n.dataset.r);
         if (n.tagName === "SELECT") n.value = String(v);
-        n.onchange = () => setRule(n.dataset.r, /chance$|Chance$/.test(n.dataset.r) ? +n.value : n.value);
+        n.onchange = () => setRule(n.dataset.r, /chance$|Chance$|^maxWords$|^styleMix$/.test(n.dataset.r) ? +n.value : n.value);
       });
+      body.querySelectorAll("[data-rl]").forEach((n) => { n.onchange = () => setRule(n.dataset.rl, n.value.split("\n").map((x) => x.trim()).filter(Boolean)); });
       body.querySelectorAll("[data-rc]").forEach((n) => { n.onchange = () => setRule(n.dataset.rc, n.checked); });
       body.querySelectorAll("[data-list]").forEach((n) => { n.onchange = () => {
         const path = n.dataset.list;
         const val = n.value.split("\n").map((x) => x.trim()).filter(Boolean);
         // Remember built-in entries you deleted, so updates don't bring them back.
-        const def = getPath(P.DEFAULT_RULES, path) || [];
-        const gone = def.filter((x) => !val.includes(x));
+        const prev = getPath(rules, path) || [];
         const rm = Object.assign({}, (studio.rules && studio.rules.removed) || {});
-        if (gone.length) rm[path] = gone; else delete rm[path];
+        const was = (rm[path] || []).filter((x) => !val.includes(x));
+        const gone = was.concat(prev.filter((x) => !val.includes(x) && !was.includes(x)));
+        if (gone.length) rm[path] = gone.slice(-500); else delete rm[path];
+        backupKeys("before change");
         studio.rules = Object.assign({}, studio.rules || {}, { removed: rm });
         setRule(path, val);
       }; });
@@ -3965,6 +4135,7 @@ otter | Otter | river otter | feral | hunt</div>
       const t = e.target;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if ((e.key === "g" || e.key === "G") && tab === "gen") { e.preventDefault(); doGenerate(); }
+      else if ((e.key === "k" || e.key === "K") && el.offsetParent !== null) { e.preventDefault(); quickAdd(); }
       else if ((e.key === "c" || e.key === "C") && tab === "gen" && results[0]) { e.preventDefault(); copy(one(results[0].text)); }
     });
     el.addEventListener("click", (e) => {
@@ -3987,6 +4158,23 @@ otter | Otter | river otter | feral | hunt</div>
         }
         return;
       }
+      if (x === "bkrestore") {
+        const bk = backups()[+b.dataset.i]; if (!bk) return;
+        if (!confirm("Restore the keys from " + new Date(bk.t).toLocaleString() + "? Anything added since stays.")) return;
+        backupKeys("before restore");
+        const old = JSON.parse(bk.j);
+        const cur = P.clone(studio.rules || {});
+        // un-delete what the backup has, then join
+        if (cur.removed) for (const k in cur.removed) { const have = k.split(".").reduce((o, q) => (o ? o[q] : undefined), old) || []; cur.removed[k] = cur.removed[k].filter((v) => !have.includes(v)); }
+        studio.rules = P.mergeRules(cur, old); studio.rulesAt = Date.now(); rules = P.rulesOf(studio); persist(true); render();
+        return toast("Keys restored");
+      }
+      if (x === "exportfile") {
+        const t = P.exportKeys(rules);
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/plain" })); a.download = "my-prompt-keys.txt"; a.target = "_self"; document.body.appendChild(a); a.click(); a.remove();
+        return toast("Saved my-prompt-keys.txt");
+      }
+      if (x === "quickadd") { const sl = String(window.getSelection ? window.getSelection() : "").trim(); return quickAdd(b.dataset.k || "", sl && sl.length < 300 ? sl : ""); }
       if (x === "aicopy") return copy(aiText());
       if (x === "aiview") { const o = body.querySelector("[data-aiout]"); o.innerHTML = `<div class="bst-code" style="margin-top:10px;max-height:320px;overflow:auto">${esc(aiText())}</div>`; return; }
       if (x === "export") return copy(P.exportKeys(rules));
@@ -4159,6 +4347,8 @@ otter | Otter | river otter | feral | hunt</div>
       const j = JSON.stringify(s || {});
       if (j === lastJson) return; // our own save echoing back: nothing changed
       lastJson = j;
+      const before = studio.rules;
+      if (before && JSON.stringify(before) !== JSON.stringify((s && s.rules) || {})) backupKeys("before sync", before);
       studio = P.norm(s);
       rules = P.rulesOf(studio);
       // don't redraw while typing
@@ -4187,6 +4377,14 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "5.7", date: "Dec 2026", title: "Keys never get lost, quick-add & generation settings", items: [
+      ["fix", "Your added keys and creatures are no longer wiped when another device (or an older copy) saves: keys from every device are now joined together instead of the newest save replacing everything. Deleting a key is remembered so it stays deleted."],
+      ["new", "Automatic key backups on each device (last 20) with one-tap Restore under Add keys; also Save as file."],
+      ["new", "＋ Key button (or K) everywhere in Prompt Studio: quick-add entries to any list, with search and your recent lists. Select text in a prompt first to pre-fill it."],
+      ["new", "Generation settings: anthro vs feral mix, shorten prompts, extra art styles mixed in, start-of-prompt text and image-model tags (for AI Horde)."],
+      ["new", "Backups/exports now include your own creatures."],
+      ["fix", "iPad Air layout: Generate uses the full width in landscape, nothing cramped or cut off."],
+    ]},
     { v: "5.6", date: "Dec 2026", title: "Pick your AI model", items: [
       ["new", "Model picker: AI Horde shows every model online right now with its worker count and wait; Pollinations lists its models too."],
       ["new", "AI Horde extras: steps, guidance, sampler and a Large size option."],
