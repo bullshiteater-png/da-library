@@ -298,7 +298,7 @@ html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612110338" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612122259" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -1673,12 +1673,12 @@ is teasing the viewer, confident and self-satisfied`),
       horse: L(`has swallowed {their} Master whole, and the pose feels heavy and grounded
 has just swallowed {their} Master, weighed down and settling under the new weight
 is heavy and grounded after swallowing {their} Master, the weight pulling {them} low`),
-      hunt: L(`is showing off after a successful hunt
-is proudly showing off the results of the hunt
-is lounging after a big catch, clearly proud of it`),
-      raptor: L(`is showing off after a successful hunt
-is strutting after a successful hunt, proud and full
-is resting after the hunt and showing it off`)
+      hunt: L(`is showing off after swallowing {their} prey
+is proudly showing off the prey bulging in {their} belly
+is lounging after swallowing a big meal whole, clearly proud of it`),
+      raptor: L(`is showing off after swallowing {their} prey
+is strutting after swallowing {their} prey, proud and full
+is resting after swallowing {their} prey and showing it off`)
     },
     poses: {
       anthro: L(`leaning back against a wall, one hand resting on top of the belly and the other on the hip
@@ -1832,6 +1832,29 @@ a pendant on a thin chain`),
     accessoryChance: 0,
     perchanceUrl: "https://perchance.org/urvillain-imagine",
     negative: "text, speech bubble, words, watermark, signature, logo, collar, saddle, harness, clothing, jewelry, accessories, genitalia, extra limbs, extra tails, deformed anatomy, multiple characters, blurry, low quality",
+    // Prompt types ("modes") — every list here can be added to like any other key.
+    modes: {
+      beforePanel: L(`stalking toward {their} unaware prey, eyes locked on, ready to pounce
+licking {their} lips as {they} loom over {their} prey
+crouched low and grinning, just about to pounce
+opening {their} jaws wide over {their} prey with a hungry grin
+sizing up {their} prey with a smug, hungry look`),
+      portraitPoses: L(`standing confidently, looking straight at the viewer
+sitting tall with {their} tail curled neatly around {their} feet
+leaning against a wall, arms crossed, smirking
+mid-stride, glancing back over {their} shoulder
+lounging on {their} side, head propped up on one paw
+stretching lazily with a big yawn`),
+      cozyScenes: L(`curled up asleep by a crackling fireplace
+lounging in a patch of warm sunlight on a wooden floor
+relaxing in a hot spring with steam rising around {them}
+napping on a pile of soft cushions after a big meal
+lying in tall summer grass, watching the clouds`),
+      sheetExtras: L(`a small color palette swatch row beside the figure
+a close-up of the head and eyes in the corner
+a detail close-up of the markings and the paw pads
+a small silhouette showing the character's size next to a human`)
+    },
     prefix: "", altStyles: [], styleMix: 0, anthroChance: 0, maxWords: 0, sdTags: "", sdTagsOn: false,
     closing: { on: true, text: "No text, no dialogue, no speech bubbles, no accessories (no collars, saddles or clothing props), no visible genitalia." },
     extra: "",
@@ -1885,10 +1908,10 @@ is basking in it, smug and unbothered`);
     add(R.roles.horse, `is weighed down after swallowing {their} Master, every movement slow and heavy
 is grounded and heavy, {their} Master swallowed and settled inside
 has gulped down {their} Master and can barely carry the weight`);
-    add(R.roles.hunt, `is resting after a big hunt, showing off how much {they} caught
-is flaunting the results of a long hunt
-is strutting after the hunt, clearly proud of the full belly`);
-    add(R.roles.raptor, `is flaunting the catch after a successful pack hunt
+    add(R.roles.hunt, `is resting after swallowing {their} prey, showing off how much {they} gulped down
+is flaunting the prey {they} just swallowed
+is strutting after swallowing {their} prey, clearly proud of the full belly`);
+    add(R.roles.raptor, `is flaunting the prey {they} swallowed whole
 is lazily guarding the spot after a big meal`);
 
     add(R.poses.anthro, `perched on a kitchen counter, swinging one foot, a hand on the belly
@@ -2098,14 +2121,14 @@ is sluggish and grounded after taking {their} Master inside
 has just finished swallowing {their} Master and is still catching {their} breath
 is heavy-footed and slow, {their} Master packed inside
 can barely shift {their} weight after swallowing {their} Master`);
-    add(R.roles.hunt, `is showing off a very successful hunt
-is basking in the afterglow of a big catch
+    add(R.roles.hunt, `is showing off {their} freshly swallowed prey
+is basking in the afterglow of swallowing {their} prey whole
 is lazily displaying the reward of a long chase
-is proudly full after the hunt, unwilling to move
-is smugly digesting after a great hunt`);
+is proudly full after swallowing {their} prey, unwilling to move
+is smugly digesting the prey {they} swallowed`);
     add(R.roles.raptor, `is showing off after ambushing {their} prey
 is basking proudly after a successful chase
-is lounging after the hunt, clearly the apex predator`);
+is lounging after swallowing {their} prey, clearly the apex predator`);
     add(R.poses.anthro, `lying on {their} back on a bed, one knee raised, hands folded on the belly
 sitting sideways on a windowsill, one leg dangling, belly resting on the thigh
 leaning on a railing with elbows back, belly pushed out
@@ -2136,7 +2159,7 @@ nosing at the side of the round belly
 lying flat out with head on the ground, completely spent`);
     add(R.poses.hunt, `lying on {their} side in a sunbeam, belly swollen toward the viewer
 sitting like a sphinx, the belly bulging out beneath
-standing over the spot of the catch, belly hanging low
+standing over the spot where {they} swallowed {their} prey, belly hanging low
 rolling onto {their} side with one hind leg lifted
 lying in a riverbank's shallows, belly half in the water
 draped across a fallen log, front paws dangling
@@ -2425,9 +2448,13 @@ glowing eyes`);
   function pronouns(g) {
     return g === "Female" ? { they: "she", them: "her", their: "her", themself: "herself" } : { they: "he", them: "him", their: "his", themself: "himself" };
   }
-  const fill = (s, p) => String(s || "").replace(/\{(they|them|their|themself)\}/g, (m, k) => p[k]);
+  const PREY_WORDS = [[/\bshowing off a very successful hunt\b/gi, "showing off {their} freshly swallowed prey"], [/\bthe results of the hunt\b/gi, "the prey bulging inside {them}"],
+    [/\bafter (a|the|their) (very )?(successful )?(hunt|kill)\b/gi, "after swallowing {their} prey"], [/\bafter (a|the) ([a-z]+ )?(hunt|kill|catch)\b/gi, "after swallowing {their} prey"], [/\bthe results of (a|the) ([a-z]+ )?hunt\b/gi, "the prey {they} swallowed"], [/\b(a|the) (successful )?(hunt|kill)\b/gi, "{their} swallowed prey"]];
+  const preyWords = (t) => PREY_WORDS.reduce((a, [re, to]) => a.replace(re, to), String(t || ""));
+  const fill = (s, p) => preyWords(s).replace(/\{(they|them|their|themself)\}/g, (m, k) => p[k]);
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
+  const MODES = [["vore", "Vore idea"], ["sheet", "Character sheet"], ["expressions", "Expression sheet"], ["portrait", "Portrait"], ["beforeafter", "Before & after"], ["sizechart", "Size chart"], ["cozy", "Cozy scene"]];
   function titleFor(sp, g, form) {
     const natural = sp.kind === "anthro" ? "anthro" : "feral";
     if (form && form !== natural) {
@@ -2514,6 +2541,9 @@ glowing eyes`);
   }
 
   function generate(rules, opts = {}, rnd0) {
+    // A saved character fixes the creature, gender, form and looks
+    const C = opts.char;
+    if (C) opts = Object.assign({}, opts, { species: C.species || opts.species, gender: C.gender ? (/^f/i.test(C.gender) ? "Female" : "Male") : opts.gender, form: C.form || opts.form });
     const seed = opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : newSeed();
     const rnd = rnd0 || seeded(seed + "|" + (opts.seedSalt || ""));
     const paths = {};
@@ -2585,6 +2615,14 @@ glowing eyes`);
       if (opts.forceColor && opts.forceColor.trim()) parts.color = opts.forceColor.trim().replace(/[.\s]+$/, "");
       if (opts.forceMarkings && opts.forceMarkings.trim()) parts.markings = opts.forceMarkings.trim().replace(/[.\s]+$/, "");
       if (opts.forceAccessory && opts.forceAccessory.trim()) parts.accessory = opts.forceAccessory.trim().replace(/[.\s]+$/, "");
+      if (C) {
+        const t = (x) => String(x || "").trim().replace(/[.\s]+$/, "");
+        if (t(C.color)) parts.color = t(C.color) + (t(C.eyes) ? ", " + t(C.eyes) : "");
+        else if (t(C.eyes) && parts.color) parts.color = parts.color.replace(/,[^,]*eyes$/, "") + ", " + t(C.eyes);
+        if (t(C.markings)) parts.markings = t(C.markings);
+        if (t(C.accessory)) parts.accessory = t(C.accessory);
+        if (t(C.build)) parts.build = t(C.build);
+      }
       if (opts.layout != null && opts.layout !== "" && opts.layout !== "random") parts.form = +opts.layout;
       if (opts.lick === "off") parts.lick = "";
       else if (opts.lick === "on" && sp.bigcat && !parts.lick) parts.lick = pick(rules.lipLick.text, rnd);
@@ -2611,7 +2649,38 @@ glowing eyes`);
     const belly = `${size}, ${parts.shape} and ${parts.detail}${parts.motion ? ", " + parts.motion : ""}`;
     // Your own sentence template (Rules → Template), used for layout "custom" or mixed in at random.
     const useTpl = rules.template && rules.template.trim() && (opts.layout === "custom" || (opts.layout === "random" || opts.layout == null || opts.layout === "" ? rules.templateMix && rnd() < 0.34 : false));
-    if (useTpl) {
+    const mode = MODES.some((m) => m[0] === opts.mode) ? opts.mode : "vore";
+    const ch = opts.char || null;
+    const named = ch && ch.name ? `${who} named ${ch.name}` : who;
+    const looks = () => { const a = []; if (parts.color) a.push(cap(parts.color) + "."); if (parts.markings) a.push(`Markings: ${parts.markings}.`); if (parts.accessory) a.push(`${T} wears ${parts.accessory}.`); if (ch && ch.desc) a.push(ch.desc.trim().replace(/([^.])$/, "$1.")); return a; };
+    const pickN = (list, n) => { const a = (list || []).slice(), out = []; while (a.length && out.length < n) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); return out; };
+    if (mode === "sheet") {
+      s.push(`Character reference sheet of ${named.replace(/^A /, "a ")}, with ${art(parts.build)}.`, ...looks());
+      s.push(`Full-body turnaround: front view, side view and back view standing side by side in a relaxed neutral pose, consistent design in every view.`);
+      const ex = pickN(getP(rules, "modes.sheetExtras"), 2).map((x) => fill(x, p));
+      if (ex.length) s.push(`Also on the sheet: ${ex.join(", and ")}.`);
+      if (opts.sheetBelly !== false) s.push(`One extra view shows ${p.them} with ${size}, ${parts.shape} and ${parts.detail}.`);
+      s.push(`Plain white background, even flat lighting, clean presentation.`);
+    } else if (mode === "expressions") {
+      const ex = pickN(rules.expressions[form === "anthro" ? "anthro" : (sp.feralGroup || "hunt")] || rules.expressions.anthro, 6).map((x) => fill(x, p).replace(/[.]$/, ""));
+      s.push(`Expression sheet of ${named.replace(/^A /, "a ")}: a neat grid of six head-and-shoulders portraits of the same character, each with a different expression — ${ex.join("; ")}.`, ...looks());
+      s.push(`Consistent design in every portrait, plain light background, even lighting.`);
+    } else if (mode === "portrait") {
+      s.push(`${named}, with ${art(parts.build)}.`, ...looks());
+      s.push(`${cap(fill(pick(getP(rules, "modes.portraitPoses"), rnd) || "standing confidently, looking at the viewer", p))}. Camera: ${cam}. Expression: ${exprTxt}.`);
+    } else if (mode === "beforeafter") {
+      s.push(`Two-panel comic of ${named.replace(/^A /, "a ")}, with ${art(parts.build)}.`, ...looks());
+      const prey = sp.id === "horse" || sp.roleGroup === "horse" ? `${p.their} Master` : `${p.their} prey`;
+      s.push(`Left panel, before: ${p.they} is ${fill(pick(getP(rules, "modes.beforePanel"), rnd) || "stalking toward {their} prey", p).replace(/\{their\} prey|their prey/g, prey)}.`);
+      s.push(`Right panel, after: the same character after swallowing ${prey}, ${size}, ${parts.shape} and ${parts.detail}${parts.motion ? ", " + parts.motion : ""}. ${cap(fill(parts.pose, p))}. Expression: ${exprTxt}.`);
+      s.push(`Matching camera angle and background in both panels.`);
+    } else if (mode === "sizechart") {
+      s.push(`Size comparison chart of ${named.replace(/^A /, "a ")}, with ${art(parts.build)}, standing next to an average human silhouette for scale.`, ...looks());
+      s.push(`Side view, full body, a simple height scale behind them, plain light background.${opts.sheetBelly !== false ? ` ${cap(p.they)} has ${size}, ${parts.shape}.` : ""}`);
+    } else if (mode === "cozy") {
+      s.push(`${named}, with ${art(parts.build)}.`, ...looks());
+      s.push(`${T} is ${fill(pick(getP(rules, "modes.cozyScenes"), rnd) || "napping by the fire", p)}, with ${size} that rises and falls slowly. Camera: ${cam}. Expression: ${exprTxt}.`);
+    } else if (useTpl) {
       const tok = { who, Who: who, color: parts.color, markings: parts.markings, accessory: parts.accessory, situation: fill(parts.role, p), pose: fill(parts.pose, p),
         detail: parts.extraDetail ? fill(parts.extraDetail, p) : "", camera: cam, expression: exprTxt, belly, build: parts.build, lighting: parts.light, background: parts.bg,
         mood: parts.mood, they: p.they, They: cap(p.they), their: p.their, Their: cap(p.their), them: p.them, eyes: parts.eyes };
@@ -2646,7 +2715,7 @@ glowing eyes`);
       s.push(`${T} has ${belly}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
     }
     const dropFirst = [];
-    if (!useTpl) { s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`); dropFirst.push(s.length - 1); }
+    if (!useTpl && !["sheet", "expressions", "sizechart"].includes(mode)) { s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`); dropFirst.push(s.length - 1); }
     if (rules.extra && rules.extra.trim()) s.push(rules.extra.trim());
     if (rules.closing && rules.closing.on && rules.closing.text && !opts.noClosing) {
       // With an accessory, the "no accessories" part of the closing line is dropped.
@@ -2674,7 +2743,7 @@ glowing eyes`);
     }
     const pre = (rules.prefix || "").trim(), tags = rules.sdTagsOn && (rules.sdTags || "").trim();
     const text = ((pre ? pre + " " : "") + style + " " + body.join(" ") + (tags ? " " + tags : "")).replace(/\s*\n+\s*/g, " ").replace(/\s{2,}/g, " ");
-    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: titleFor(sp, g, form), species: sp.id, form, negative, picks: parts, paths, seed: opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : seed, gender: g, text, key, createdAt: Date.now() };
+    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: (ch && ch.name ? ch.name + " · " : "") + titleFor(sp, g, form) + (mode !== "vore" ? " · " + MODES.find((m) => m[0] === mode)[1] : ""), mode, charId: ch ? ch.id : undefined, species: sp.id, form, negative, picks: parts, paths, seed: opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : seed, gender: g, text, key, createdAt: Date.now() };
   }
 
   function generateMany(rules, opts, n, history) {
@@ -2695,10 +2764,10 @@ glowing eyes`);
   }
 
   // ---------------------------------------------------------------- the synced "studio" document
-  const emptyStudio = () => ({ rules: {}, rulesAt: 0, notes: { text: "", at: 0 }, saved: {}, deleted: {}, presets: {} });
+  const emptyStudio = () => ({ rules: {}, rulesAt: 0, notes: { text: "", at: 0 }, saved: {}, deleted: {}, presets: {}, chars: {} });
   function norm(s) {
     s = s && typeof s === "object" ? s : {};
-    return { rules: s.rules || {}, rulesAt: +s.rulesAt || 0, notes: s.notes && typeof s.notes === "object" ? s.notes : { text: "", at: 0 }, saved: s.saved || {}, deleted: s.deleted || {}, presets: s.presets && typeof s.presets === "object" ? s.presets : {} };
+    return { rules: s.rules || {}, rulesAt: +s.rulesAt || 0, notes: s.notes && typeof s.notes === "object" ? s.notes : { text: "", at: 0 }, saved: s.saved || {}, deleted: s.deleted || {}, presets: s.presets && typeof s.presets === "object" ? s.presets : {}, chars: s.chars && typeof s.chars === "object" ? s.chars : {} };
   }
   function merge(a, b) {
     a = norm(a); b = norm(b);
@@ -2714,6 +2783,12 @@ glowing eyes`);
     out.rules = mergeRules(nr.rules || {}, or.rules || {}); out.rulesAt = Math.max(+a.rulesAt || 0, +b.rulesAt || 0);
     out.notes = (+b.notes.at || 0) > (+a.notes.at || 0) ? b.notes : a.notes;
     for (const src of [a.deleted, b.deleted]) for (const id in src) out.deleted[id] = Math.max(out.deleted[id] || 0, +src[id] || 0);
+    for (const id of new Set(Object.keys(a.chars).concat(Object.keys(b.chars)))) {
+      const x = a.chars[id], y = b.chars[id];
+      const c = !x ? y : !y ? x : (+y.updatedAt || 0) > (+x.updatedAt || 0) ? y : x;
+      if (!c || (out.deleted[id] && out.deleted[id] >= (+c.updatedAt || 0))) continue;
+      out.chars[id] = c;
+    }
     const ids = new Set(Object.keys(a.saved).concat(Object.keys(b.saved)));
     for (const id of ids) {
       const x = a.saved[id], y = b.saved[id];
@@ -2778,7 +2853,7 @@ glowing eyes`);
   }
   function fingerprint(s) {
     s = norm(s);
-    const str = s.rulesAt + "|" + (s.notes.at || 0) + "|" + Object.keys(s.saved).sort().map((k) => k + ":" + (s.saved[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.deleted).sort().join(",") + "|" + Object.keys(s.presets).sort().map((k) => k + ":" + (s.presets[k].updatedAt || 0)).join(",");
+    const str = s.rulesAt + "|" + (s.notes.at || 0) + "|" + Object.keys(s.saved).sort().map((k) => k + ":" + (s.saved[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.deleted).sort().join(",") + "|" + Object.keys(s.presets).sort().map((k) => k + ":" + (s.presets[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.chars).sort().map((k) => k + ":" + (s.chars[k].updatedAt || 0)).join(",");
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
     return (h >>> 0).toString(36);
@@ -2792,13 +2867,13 @@ glowing eyes`);
     const keys = [];
     for (const g of GROUPED) for (const grp of GROUPS) keys.push(g + "." + grp);
     keys.push("markings", "accessories", "cameras", "lighting", "atmosphere", "lipLick.text", "belly.shape", "belly.detail", "belly.motion");
-    keys.push("palette", "eyes");
+    keys.push("palette", "eyes", "modes.beforePanel", "modes.portraitPoses", "modes.cozyScenes", "modes.sheetExtras");
     for (const sp of rules.species) keys.push("colors." + sp.id);
     for (const sp of rules.species) keys.push("patterns." + sp.id);
     return keys;
   }
   const KEY_HELP = {
-    roles: "the situation; continues a sentence starting with She/He (e.g. \"is showing off after a successful hunt\")",
+    roles: "the situation; continues a sentence starting with She/He (e.g. \"is showing off after swallowing her prey\")",
     poses: "a full pose phrase (e.g. \"lying on {their} side, the belly resting heavily on the ground\")",
     expressions: "a facial expression (e.g. \"smug half-lidded grin\")",
     backgrounds: "a minimal/simple background (e.g. \"plain gradient background\")",
@@ -2816,9 +2891,13 @@ glowing eyes`);
     colors: "a coat/fur/scale description; start with M: or F: for males or females only",
     patterns: "a pattern/marking layout this creature can have, without colors (e.g. \"bold stripes\", \"dapples\")",
     palette: "a color name used for custom colors (e.g. \"lavender\", \"jet-black\")",
-    eyes: "an eye color (e.g. \"icy blue eyes\")"
+    eyes: "an eye color (e.g. \"icy blue eyes\")",
+    "modes.beforePanel": "Before & after comics: what the character does BEFORE (e.g. \"stalking toward {their} unaware prey\")",
+    "modes.portraitPoses": "Portrait pose (no belly) (e.g. \"sitting tall, looking at the viewer\")",
+    "modes.cozyScenes": "Cozy / slice-of-life scene (e.g. \"napping by the fireplace\")",
+    "modes.sheetExtras": "An extra element on a character sheet (e.g. \"a close-up of the eyes\")"
   };
-  const GROUP_HELP = { anthro: "anthros (teasing / controlling)", horse: "horses (have swallowed their Master; heavy, grounded)", hunt: "big cats, wolves, bears and other ferals (showing off after a hunt)", raptor: "raptors, dinosaurs, dragons and crocodiles" };
+  const GROUP_HELP = { anthro: "anthros (teasing / controlling)", horse: "horses (have swallowed their Master; heavy, grounded)", hunt: "big cats, wolves, bears and other ferals (showing off after swallowing their prey)", raptor: "raptors, dinosaurs, dragons and crocodiles" };
   const spField = (rules, k) => { const m = /^(colors|patterns)\.(.+)$/.exec(k); return m ? (rules.species.find((x) => x.id === m[2]) || {})[m[1]] : null; };
   const getP = (o, path) => path.split(".").reduce((a, k) => (a ? a[k] : undefined), o);
 
@@ -2945,7 +3024,7 @@ second new entry
 
 CONTENT RULES (follow them):
 - Each prompt shows one character in one pose. Clean digital illustration style, minimal or simple background.
-- Anthros are usually in teasing or controlling poses. Horses have swallowed their Master; their poses feel heavy and grounded. Other ferals are showing off after a hunt.
+- Anthros are usually in teasing or controlling poses. Horses have swallowed their Master; their poses feel heavy and grounded. Other ferals are showing off after swallowing their prey.
 - The belly is softly or heavily rounded, irregularly bloated, with uneven contours and soft lumps that suggest someone is inside.
 - Poses are suggestive but natural. Faces are expressive (smug, teasing, flushed, satisfied). Camera angles are dynamic.
 - Never include dialogue, speech bubbles, text, accessories (collars, saddles, clothes, props) or visible genitalia.
@@ -3010,7 +3089,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     return out;
   }
 
-  root.BDA_PROMPTS = { seeded, newSeed, parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, mergeRules, fingerprint, clone };
+  root.BDA_PROMPTS = { seeded, newSeed, parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, mergeRules, MODES, fingerprint, clone };
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
 
 ;
@@ -3426,6 +3505,15 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
   .bst-qa-h { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
   .bst-qa input, .bst-qa select, .bst-qa textarea { width: 100%; box-sizing: border-box; font-size: 16px; }
   .bst-qa-rec { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bst-modes { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 8px; margin-bottom: 4px; }
+  .bst-modes button { flex: none; background: var(--card, #182025); color: var(--text, #e8eef1); border: 1px solid var(--line, #263038); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .bst-modes button.on { background: var(--bst-a); color: #07110d; border-color: var(--bst-a); font-weight: 700; }
+  .bst-charon { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: color-mix(in srgb, var(--bst-a) 10%, var(--panel, #12181c)); border: 1px solid color-mix(in srgb, var(--bst-a) 40%, var(--line, #263038)); border-radius: 12px; padding: 8px 10px; margin: 6px 0 10px; }
+  .bst-charon .bst-btn { margin-left: auto; }
+  .bst-chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; margin-top: 10px; align-items: start; }
+  .bst-cmodes { margin-top: 8px; }
+  .bst-cgrid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .bst-cgrid input, .bst-cgrid textarea, .bst-cgrid select { width: 100%; box-sizing: border-box; }
   .bst-bk { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line, #263038); border-radius: 10px; font-size: 13px; flex-wrap: wrap; }
   .bst-bk small { color: var(--muted, #8d9aa3); }
   .bst-left .bst-box > summary { flex-wrap: wrap; }
@@ -3466,7 +3554,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     const ui = { species: "random", gender: "random", belly: "", count: 3, form: "random", q: "", favOnly: false, focus: "", aiN: 25,
       lock: {}, layout: "random", lick: "auto", closing: true, forceColor: "", forceMarkings: "", forceAccessory: "", detail: "normal", spread: false, seed: "", coll: "", unusedOnly: false, picksOpen: false };
     try { Object.assign(ui, JSON.parse(localStorage.getItem("bda.studioUi") || "{}")); } catch (e) {}
-    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, closing: ui.closing, picksOpen: ui.picksOpen, detail: ui.detail, spread: ui.spread, seed: ui.seed, colorMode: ui.colorMode, forceColor: ui.forceColor, forceMarkings: ui.forceMarkings, forceAccessory: ui.forceAccessory })); } catch (e) {}
+    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, closing: ui.closing, picksOpen: ui.picksOpen, detail: ui.detail, spread: ui.spread, seed: ui.seed, colorMode: ui.colorMode, forceColor: ui.forceColor, forceMarkings: ui.forceMarkings, forceAccessory: ui.forceAccessory, mode: ui.mode, charId: ui.charId, sheetBelly: ui.sheetBelly })); } catch (e) {}
       // share with the Perchance helper
       try { if (root.chrome && chrome.storage && chrome.storage.local) chrome.storage.local.set({ studioUi: genOpts() }); } catch (e) {}
     };
@@ -3521,7 +3609,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       });
       ov.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) add(false); });
     }
-    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="img">🎨 Image</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div><button class="bst-qafab" data-x="quickadd" title="Quick-add keys to any list (K)">＋ Key</button>`;
+    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="img">🎨 Image</button><button data-t="chars">👤 Characters</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div><button class="bst-qafab" data-x="quickadd" title="Quick-add keys to any list (K)">＋ Key</button>`;
     const body = el.querySelector("[data-body]");
     el.querySelector(".bst-tabs").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; render(); } };
 
@@ -3551,6 +3639,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       requestAnimationFrame(() => { if (tab === t0 && Math.abs(window.scrollY - y0) > 2) window.scrollTo(0, y0); });
       try { localStorage.setItem("bda.studioTab", tab); } catch (e) {}
       if (tab === "img") return renderImg();
+      if (tab === "chars") return renderChars();
       if (tab === "gen") renderGen();
       else if (tab === "saved") renderSaved();
       else if (tab === "notes") renderNotes();
@@ -3560,6 +3649,45 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       else renderRules();
     }
 
+    let charEdit = "";
+    const findSp = (id) => rules.species.find((x) => x.id === id);
+    function charLine(c) { const s0 = findSp(c.species); return [c.gender, c.form && c.form !== "random" ? c.form : "", s0 ? s0.title : c.species || "any creature"].filter(Boolean).join(" "); }
+    function renderChars() {
+      const list = Object.values(studio.chars || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const q = (ui.cq || "").toLowerCase();
+      const shown = list.filter((c) => !q || JSON.stringify(c).toLowerCase().includes(q));
+      if (charEdit) {
+        const c = charEdit === "new" ? { species: "", gender: "", form: "" } : studio.chars[charEdit] || {};
+        const F = (k, label, ph, ta) => `<div${ta ? ' style="grid-column:1/-1"' : ""}><label>${label}</label>${ta ? `<textarea rows="2" data-cf="${k}" placeholder="${esc(ph)}">${esc(c[k] || "")}</textarea>` : `<input type="text" data-cf="${k}" value="${esc(c[k] || "")}" placeholder="${esc(ph)}">`}</div>`;
+        body.innerHTML = `<div class="bst-sec" data-cform><h3>${charEdit === "new" ? "New character" : "Edit " + esc(c.name || "character")}</h3>
+          <div class="bst-ctl bst-cgrid">
+            ${F("name", "Name", "e.g. Ember")}
+            <div><label>Creature</label><select data-cf="species"><option value="">Any (random)</option>${rules.species.map((s0) => `<option value="${esc(s0.id)}"${c.species === s0.id ? " selected" : ""}>${esc(s0.title)}</option>`).join("")}</select></div>
+            <div><label>Gender</label><select data-cf="gender">${[["", "Random"], ["Male", "Male"], ["Female", "Female"]].map(([v, t]) => `<option value="${v}"${(c.gender || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+            <div><label>Anthro?</label><select data-cf="form">${[["", "Natural form"], ["anthro", "Anthro"], ["feral", "Feral"]].map(([v, t]) => `<option value="${v}"${(c.form || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+            ${F("color", "Colors / coat", "e.g. crimson fur with a cream muzzle", true)}
+            ${F("eyes", "Eyes", "e.g. gold eyes")}
+            ${F("build", "Body build", "e.g. tall, curvy build")}
+            ${F("markings", "Markings", "e.g. a white star on the forehead")}
+            ${F("accessory", "Accessory", "e.g. a red bandana (blank = none)")}
+            ${F("desc", "Extra description (goes into every prompt)", "e.g. a scar over the left eye, fluffy tail tip", true)}
+            ${F("notes", "Private notes (not in prompts)", "backstory, ideas, links…", true)}
+          </div>
+          <div class="bst-row"><button class="bst-btn a" data-x="csave">Save character</button><button class="bst-btn" data-x="ccancel">Cancel</button></div></div>`;
+        return;
+      }
+      body.innerHTML = `<div class="bst-sec"><div class="bst-row" style="justify-content:space-between"><h3 style="margin:0">👤 Characters <span class="bst-saved">${list.length}</span></h3><button class="bst-btn a" data-x="cnew">＋ New character</button></div>
+        <p>Save a creature's look once, then make any kind of prompt about them. Tip: tap <b>👤 Save character</b> on any generated prompt.</p>
+        ${list.length > 4 ? `<input type="search" data-cq value="${esc(ui.cq || "")}" placeholder="Search characters…">` : ""}</div>
+        <div class="bst-chars">${shown.map((c) => `<div class="bst-card bst-char" data-cid="${esc(c.id)}">
+          <h4>${esc(c.name || "Unnamed")} <small>${esc(charLine(c))}</small></h4>
+          <div class="bst-meta">${[c.color, c.eyes, c.build, c.markings && "Markings: " + c.markings, c.accessory && "Wears " + c.accessory, c.desc].filter(Boolean).map(esc).join(" · ") || "Random looks"}</div>
+          ${c.notes ? `<div class="bst-neg">${esc(c.notes)}</div>` : ""}
+          <div class="bst-row bst-cmodes">${P.MODES.map(([v, t]) => `<button class="bst-btn sm${v === "vore" ? " a" : ""}" data-x="cgen" data-cid="${esc(c.id)}" data-mode="${v}">${t}</button>`).join("")}</div>
+          <div class="bst-row"><button class="bst-btn sm" data-x="cuse" data-cid="${esc(c.id)}">Use in Generate</button><button class="bst-btn sm" data-x="cedit" data-cid="${esc(c.id)}">✎ Edit</button><button class="bst-btn sm" data-x="cdup" data-cid="${esc(c.id)}">Duplicate</button><button class="bst-btn sm danger" data-x="cdel" data-cid="${esc(c.id)}">Delete</button></div>
+        </div>`).join("") || `<div class="bst-empty">${list.length ? "No characters match." : "No characters yet."}</div>`}</div>`;
+      const cq = body.querySelector("[data-cq]"); if (cq) cq.oninput = () => { ui.cq = cq.value; const pos = cq.selectionStart; renderChars(); const n = body.querySelector("[data-cq]"); n.focus(); n.setSelectionRange(pos, pos); };
+    }
     function renderImg() {
       if (!root.BDA_IMAGINE) { body.innerHTML = `<div class="bst-empty">Image maker not available here.</div>`; return; }
       if (!document.getElementById("bim-css")) { const st = document.createElement("style"); st.id = "bim-css"; st.textContent = root.BDA_IMAGINE.CSS; document.head.appendChild(st); }
@@ -3583,6 +3711,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           ${p.negative ? `<button class="bst-btn sm" data-x="copyneg">Copy negative</button>` : ""}
           ${p.paths ? `<button class="bst-btn sm${p.rating === 1 ? " a" : ""}" data-x="like" title="More like this: its pose, colors, camera… come up more often">👍</button><button class="bst-btn sm${p.rating === -1 ? " danger" : ""}" data-x="dislike" title="Less like this">👎</button>` : ""}
           <button class="bst-btn sm" data-x="edit" title="Change the wording yourself">✎ Edit</button>
+          ${p.picks ? `<button class="bst-btn sm" data-x="savechar" title="Keep this creature's look as a character you can reuse">👤 Save character</button>` : ""}
           <button class="bst-btn sm a2" data-x="imagine" title="Make pictures from this prompt right here">🎨 Image</button>
           <button class="bst-btn sm" data-x="perchance" title="Opens your Perchance generator with this prompt filled in">▶ Perchance</button>
           ${saved ? `<button class="bst-btn sm" data-x="used">${p.used ? "✓ Used" : "Mark used"}</button><button class="bst-btn sm" data-x="vary">Variations</button><button class="bst-btn sm danger" data-x="del">Delete</button>`
@@ -3670,11 +3799,12 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     }
     function presetSnapshot() {
       return JSON.parse(JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick,
-        closing: ui.closing, colorMode: ui.colorMode || "", detail: ui.detail || "normal", spread: !!ui.spread, seed: ui.seed || "", forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "", picksOpen: !!ui.picksOpen }));
+        closing: ui.closing, colorMode: ui.colorMode || "", detail: ui.detail || "normal", spread: !!ui.spread, seed: ui.seed || "", forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "", picksOpen: !!ui.picksOpen, mode: ui.mode || "vore", charId: ui.charId || "", sheetBelly: ui.sheetBelly !== false }));
     }
     function genOpts() {
       return { species: ui.species, gender: ui.gender, belly: ui.belly, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, noClosing: ui.closing === false,
-        colorMode: ui.colorMode || "", detail: ui.detail || "normal", spread: !!ui.spread, seed: (ui.seed || "").trim(), forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "" };
+        colorMode: ui.colorMode || "", detail: ui.detail || "normal", spread: !!ui.spread, seed: (ui.seed || "").trim(), forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "",
+        mode: ui.mode || "vore", sheetBelly: ui.sheetBelly !== false, char: ui.charId && studio.chars && studio.chars[ui.charId] ? studio.chars[ui.charId] : null };
     }
 
     function renderGen() {
@@ -3684,7 +3814,10 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       body.innerHTML = `<div class="bst-two"><div class="bst-left">
         <div class="bst-idea"><label>Quick idea ✎</label><div class="bst-row" style="margin-top:4px;flex-wrap:nowrap"><input type="text" data-idea value="${esc(ui.idea || "")}" placeholder="e.g. purple female tiger with black stripes, lying on her back, low angle" style="margin:0"><button class="bst-btn a sm" data-x="idea" style="flex:none">Go</button></div>
           <div class="bst-saved" style="margin-top:4px">Type what you want — it picks the creature, gender, colors, pattern, pose, camera… and fills the rest at random.</div></div>
-        <div class="bst-ctl">
+        <div class="bst-modes" data-seg="mode">${P.MODES.map(([v, t]) => `<button data-v="${v}" class="${(ui.mode || "vore") === v ? "on" : ""}">${t}</button>`).join("")}</div>
+        ${["sheet", "sizechart"].includes(ui.mode) ? `<label class="bst-chk2" style="margin:6px 0 2px"><input type="checkbox" data-sheetbelly${ui.sheetBelly !== false ? " checked" : ""}> Include a full-belly view</label>` : ""}
+        ${ui.charId && studio.chars[ui.charId] ? `<div class="bst-charon">👤 <b>${esc(studio.chars[ui.charId].name || "Character")}</b> <span class="bst-saved">${esc(charLine(studio.chars[ui.charId]))}</span><button class="bst-btn sm" data-x="charoff">✕ Stop using</button></div>` : `<div class="bst-row" style="margin:6px 0"><select data-usechar style="flex:1"><option value="">👤 Use a saved character…</option>${Object.values(studio.chars || {}).sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((c) => `<option value="${esc(c.id)}">${esc(c.name || "Unnamed")} — ${esc(charLine(c))}</option>`).join("")}</select></div>`}
+        <div class="bst-ctl"${ui.charId && studio.chars[ui.charId] ? ' hidden' : ""}>
           <div><label>Creature</label><select data-k="species"><option value="random">Random (any turned on)</option>
             <optgroup label="Usually anthro">${sp.filter((s) => s.kind === "anthro").map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${esc(s.title)}</option>`).join("")}</optgroup>
             <optgroup label="Usually feral">${sp.filter((s) => s.kind !== "anthro").map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${esc(s.title)}</option>`).join("")}</optgroup></select></div>
@@ -3703,6 +3836,9 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         <div class="bst-row"><button class="bst-btn a" data-x="gen">✦ Generate <span class="bst-kbd" style="color:inherit;border-color:rgba(0,0,0,.25)">G</span></button>${results.length ? `<button class="bst-btn" data-x="copybatch" title="Every prompt, with a blank line between them">Copy all</button><button class="bst-btn" data-x="saveall">Save all</button><button class="bst-btn" data-x="clear">Clear</button>` : ""}<span class="bst-saved">${hist().length ? `Never repeats a recent combination (${hist().length} remembered)` : ""}</span></div>
         </div><div class="bst-right"><div class="bst-list">${results.length ? results.map((p) => promptCard(p, false)).join("") : `<div class="bst-empty">Pick options (or leave them on Random) and tap <b>Generate</b>.<br>Change the wording, species, poses and more under <b>Rules</b>.</div>`}</div></div></div>`;
       body.querySelectorAll("[data-k]").forEach((s) => { s.value = String(ui[s.dataset.k]); s.onchange = () => { ui[s.dataset.k] = s.dataset.k === "count" ? +s.value : s.value; saveUi(); }; });
+      body.querySelector('[data-seg="mode"]').onclick = (e) => { const b2 = e.target.closest("[data-v]"); if (!b2) return; ui.mode = b2.dataset.v; saveUi(); renderGen(); };
+      const sbx = body.querySelector("[data-sheetbelly]"); if (sbx) sbx.onchange = () => { ui.sheetBelly = sbx.checked; saveUi(); };
+      const uc = body.querySelector("[data-usechar]"); if (uc) uc.onchange = () => { if (uc.value) { ui.charId = uc.value; saveUi(); renderGen(); } };
       body.querySelector('[data-seg="detail"]').onclick = (e) => { const b2 = e.target.closest("[data-v]"); if (!b2) return; ui.detail = b2.dataset.v; saveUi(); renderGen(); };
       body.querySelector("[data-spread]").onchange = (e) => { ui.spread = e.target.checked; saveUi(); };
       body.querySelector('[data-seg="form"]').onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; ui.form = b.dataset.v; saveUi(); renderGen(); };
@@ -4174,6 +4310,36 @@ otter | Otter | river otter | feral | hunt</div>
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/plain" })); a.download = "my-prompt-keys.txt"; a.target = "_self"; document.body.appendChild(a); a.click(); a.remove();
         return toast("Saved my-prompt-keys.txt");
       }
+      if (x === "charoff") { ui.charId = ""; saveUi(); return renderGen(); }
+      if (x === "savechar" && p) {
+        const name = prompt("Name this character", "") ; if (name == null) return;
+        const id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const pk = p.picks || {};
+        const color = String(pk.color || "").replace(/,\s*[^,]*\beyes$/, "");
+        studio.chars = Object.assign({}, studio.chars, { [id]: { id, name: name.trim().slice(0, 40) || (findSp(p.species) || {}).title || "Character", species: p.species, gender: p.gender, form: p.form,
+          color, eyes: pk.eyes || ((/,\s*([^,]*\beyes)$/.exec(pk.color || "") || [])[1] || ""), markings: pk.markings || "", accessory: pk.accessory || "", build: pk.build || "", desc: "", notes: "", createdAt: Date.now(), updatedAt: Date.now() } });
+        persist(true); toast("Character saved — find it under 👤 Characters"); return;
+      }
+      if (x === "cuse" || x === "cgen") {
+        const c = studio.chars[b.dataset.cid]; if (!c) return;
+        ui.charId = c.id; if (b.dataset.mode) ui.mode = b.dataset.mode; saveUi(); tab = "gen"; render();
+        if (x === "cgen") doGenerate();
+        return;
+      }
+      if (x === "cnew") { charEdit = "new"; return renderChars(); }
+      if (x === "cedit") { charEdit = b.dataset.cid; return renderChars(); }
+      if (x === "ccancel") { charEdit = ""; return renderChars(); }
+      if (x === "csave") {
+        const f = body.querySelector("[data-cform]"); const v = {};
+        f.querySelectorAll("[data-cf]").forEach((n) => { v[n.dataset.cf] = n.value.trim(); });
+        if (!v.name) return toast("Give the character a name", true);
+        const id = charEdit && charEdit !== "new" ? charEdit : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const old = studio.chars[id] || { createdAt: Date.now() };
+        studio.chars = Object.assign({}, studio.chars, { [id]: Object.assign({}, old, v, { id, updatedAt: Date.now() }) });
+        persist(true); charEdit = ""; toast("Saved"); return renderChars();
+      }
+      if (x === "cdup") { const c = studio.chars[b.dataset.cid]; if (!c) return; const id = "c" + Date.now().toString(36); studio.chars = Object.assign({}, studio.chars, { [id]: Object.assign({}, c, { id, name: c.name + " (copy)", updatedAt: Date.now(), createdAt: Date.now() }) }); persist(true); return renderChars(); }
+      if (x === "cdel") { const c = studio.chars[b.dataset.cid]; if (!c || !confirm(`Delete ${c.name}?`)) return; const n = Object.assign({}, studio.chars); delete n[c.id]; studio.chars = n; studio.deleted[c.id] = Date.now(); if (ui.charId === c.id) ui.charId = ""; persist(true); return renderChars(); }
       if (x === "quickadd") { const sl = String(window.getSelection ? window.getSelection() : "").trim(); return quickAdd(b.dataset.k || "", sl && sl.length < 300 ? sl : ""); }
       if (x === "aicopy") return copy(aiText());
       if (x === "aiview") { const o = body.querySelector("[data-aiout]"); o.innerHTML = `<div class="bst-code" style="margin-top:10px;max-height:320px;overflow:auto">${esc(aiText())}</div>`; return; }
@@ -4377,6 +4543,13 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "5.8", date: "Dec 2026", title: "Prompt types & characters", items: [
+      ["new", "Prompt types at the top of Generate: Vore idea (the original), Character sheet, Expression sheet, Portrait, Before & after, Size chart and Cozy scene."],
+      ["new", "👤 Characters tab: save a creature's name, species, gender, form, colors, eyes, build, markings, accessory, extra description and private notes — then make any prompt type about them in one tap. Synced like everything else."],
+      ["new", "👤 Save character on every generated prompt keeps that creature's look."],
+      ["new", "New key lists for the prompt types (before-panel actions, portrait poses, cozy scenes, sheet extras) — add to them with ＋ Key."],
+      ["fix", "Ferals now show off \"after swallowing their prey\" instead of after a hunt or kill — also fixes older wording you saved."],
+    ]},
     { v: "5.7", date: "Dec 2026", title: "Keys never get lost, quick-add & generation settings", items: [
       ["fix", "Your added keys and creatures are no longer wiped when another device (or an older copy) saves: keys from every device are now joined together instead of the newest save replacing everything. Deleting a key is remembered so it stays deleted."],
       ["new", "Automatic key backups on each device (last 20) with one-tap Restore under Add keys; also Save as file."],
