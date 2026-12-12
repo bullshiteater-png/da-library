@@ -298,7 +298,7 @@ html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612122259" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612122337" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -2455,6 +2455,14 @@ glowing eyes`);
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
   const MODES = [["vore", "Vore idea"], ["sheet", "Character sheet"], ["expressions", "Expression sheet"], ["portrait", "Portrait"], ["beforeafter", "Before & after"], ["sizechart", "Size chart"], ["cozy", "Cozy scene"]];
+  // Clean up seams between pieces: stray spaces before punctuation, doubled commas/periods, doubled words, lowercase sentence starts.
+  function tidy(t) {
+    return String(t)
+      .replace(/\s+([,.;:!?])/g, "$1").replace(/([,;])\1+/g, "$1").replace(/,\s*\./g, ".").replace(/\.{2,}/g, ".").replace(/\.\s*,/g, ".")
+      .replace(/\b(\w+)\s+\1\b/gi, (m, w) => (/^(very|so|really|bye|ha)$/i.test(w) ? m : w))
+      .replace(/([.!?]\s+)([a-z])/g, (m, a, c) => a + c.toUpperCase())
+      .replace(/\s{2,}/g, " ").trim();
+  }
   function titleFor(sp, g, form) {
     const natural = sp.kind === "anthro" ? "anthro" : "feral";
     if (form && form !== natural) {
@@ -2524,7 +2532,7 @@ glowing eyes`);
   // Picking from a list respects your ★ favourites (3× as likely), ⦸ switched-off entries and banned words.
   // 👍/👎 learning: liked entries come up more, disliked ones less.
   function learnWeight(score) { score = +score || 0; return score > 0 ? 1 + Math.min(score, 8) * 0.5 : score < 0 ? Math.pow(0.55, Math.min(-score, 6)) : 1; }
-  function makePk(rules, rnd, paths) {
+  function makePk(rules, rnd, paths, usedParts) {
     const fav = rules.boost || {}, off = rules.disabled || {}, learn = rules.learn || {};
     const banned = (rules.banned || []).map((w) => String(w).toLowerCase().trim()).filter(Boolean);
     return (path, list, key) => {
@@ -2532,8 +2540,10 @@ glowing eyes`);
       list = (list || []).filter((x) => !(off[path] || []).includes(x) && !banned.some((w) => x.toLowerCase().includes(w)));
       if (!list.length) return "";
       const f = fav[path] || [], L2 = learn[path] || {};
-      if (!f.length && !Object.keys(L2).length) return list[Math.floor(rnd() * list.length)];
-      const wts = list.map((x) => (f.includes(x) ? 3 : 1) * learnWeight(L2[x]));
+      // Variety: pieces used in this batch or your last prompts come up much less often (never blocked).
+      const seen = usedParts && list.length > 2 ? usedParts : null;
+      if (!f.length && !Object.keys(L2).length && !(seen && list.some((x) => seen.has(x)))) return list[Math.floor(rnd() * list.length)];
+      const wts = list.map((x) => (f.includes(x) ? 3 : 1) * learnWeight(L2[x]) * (seen && seen.has(x) ? 0.08 : 1));
       let r = rnd() * wts.reduce((a, b) => a + b, 0);
       for (let i = 0; i < list.length; i++) if ((r -= wts[i]) < 0) return list[i];
       return list[list.length - 1];
@@ -2547,7 +2557,7 @@ glowing eyes`);
     const seed = opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : newSeed();
     const rnd = rnd0 || seeded(seed + "|" + (opts.seedSalt || ""));
     const paths = {};
-    const pk0 = makePk(rules, rnd, paths);
+    const pk0 = makePk(rules, rnd, paths, opts.usedParts);
     let curKey = "";
     const pk = (path, list) => pk0(path, list, curKey);
     const on = rules.species.filter((s) => s.on !== false && (!opts.form || opts.form === "random" || !s.forms || s.forms === "both" || s.forms === opts.form));
@@ -2742,16 +2752,20 @@ glowing eyes`);
       }
     }
     const pre = (rules.prefix || "").trim(), tags = rules.sdTagsOn && (rules.sdTags || "").trim();
-    const text = ((pre ? pre + " " : "") + style + " " + body.join(" ") + (tags ? " " + tags : "")).replace(/\s*\n+\s*/g, " ").replace(/\s{2,}/g, " ");
+    const text = tidy(((pre ? pre + " " : "") + style + " " + body.join(" ") + (tags ? " " + tags : "")).replace(/\s*\n+\s*/g, " "));
     return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: (ch && ch.name ? ch.name + " · " : "") + titleFor(sp, g, form) + (mode !== "vore" ? " · " + MODES.find((m) => m[0] === mode)[1] : ""), mode, charId: ch ? ch.id : undefined, species: sp.id, form, negative, picks: parts, paths, seed: opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : seed, gender: g, text, key, createdAt: Date.now() };
   }
 
   function generateMany(rules, opts, n, history) {
     const avoid = new Set(history || []);
     const out = [];
+    // Remember the pieces of recent prompts so a batch doesn't keep reusing the same pose, camera, background…
+    const usedParts = new Set();
+    const VARY = ["pose", "camera", "expr", "role", "bg", "light", "extraDetail", "shape", "detail", "motion", "mood", "build"];
+    for (const q of (opts.recentPicks || []).slice(0, 12)) for (const k of VARY) if (q && q[k]) usedParts.add(q[k]);
     const used = new Set();
     for (let i = 0; i < n; i++) {
-      const o = Object.assign({}, opts, { avoid, seedSalt: opts.seed ? String(i) : "" });
+      const o = Object.assign({}, opts, { mode: opts.mode === "mix" ? MODES[(i + Math.floor(Math.random() * MODES.length)) % MODES.length][0] : opts.mode, avoid, seedSalt: opts.seed ? String(i) : "", usedParts: opts.seed ? null : usedParts });
       // Spread: a different creature for every prompt in the batch.
       if (opts.spread && (!opts.species || opts.species === "random")) {
         const pool = rules.species.filter((s) => s.on !== false && !used.has(s.id) && (!opts.form || opts.form === "random" || !s.forms || s.forms === "both" || s.forms === opts.form));
@@ -2759,6 +2773,7 @@ glowing eyes`);
       }
       const r = generate(rules, o);
       avoid.add(r.key); used.add(r.species); out.push(r);
+      for (const k of VARY) if (r.picks && r.picks[k]) usedParts.add(r.picks[k]);
     }
     return out;
   }
@@ -3093,313 +3108,6 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
 
 ;
-// Better DeviantArt — built-in image maker ("Image" tab in Prompt Studio).
-// Uses a free text-to-image service through a URL template (default: Pollinations), so it works on
-// any browser, including iPad Safari, with no account. The template can be changed under Rules.
-(function (root) {
-  const DEFAULT_URL = "https://image.pollinations.ai/prompt/{prompt}?width={w}&height={h}&seed={seed}&model={model}&nologo=true&enhance=false&negative_prompt={negative}";
-  const RATIOS = [["portrait", "Portrait 2:3", 832, 1216], ["square", "Square", 1024, 1024], ["landscape", "Landscape 3:2", 1216, 832], ["tall", "Tall 9:16", 720, 1280], ["wide", "Wide 16:9", 1280, 720]];
-  const MODELS = [["flux", "Flux (best)"], ["turbo", "Turbo (fast)"], ["gptimage", "GPT Image (key needed)"], ["kontext", "Kontext"], ["seedream", "Seedream"]];
-  const HORDE_FALLBACK = ["AlbedoBase XL (SDXL)", "Pony Diffusion XL", "Juggernaut XL", "Dreamshaper", "Deliberate", "Anything Diffusion", "Fustercluck", "Yiffy", "Furry Epoch", "stable_diffusion"];
-  const mem = new Map(); // picture id → blob: URL shown this session
-  // Live model lists, cached for 10 minutes
-  async function cached(k, url, map) {
-    try { const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && Date.now() - c.t < 600000) return c.v; } catch (e) {}
-    const v = map(await (await fetch(url)).json());
-    try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), v })); } catch (e) {}
-    return v;
-  }
-  const hordeModels = () => cached("bda.hordeModels", "https://stablehorde.net/api/v2/status/models?type=image", (a) => a.filter((m) => m.count > 0).sort((x, y) => y.count - x.count).map((m) => ({ name: m.name, workers: m.count, queued: Math.round(m.queued || 0), eta: m.eta || 0 })));
-  const polModels = () => cached("bda.polModels", "https://image.pollinations.ai/models", (a) => (Array.isArray(a) ? a : []).map((m) => (typeof m === "string" ? m : m.name)).filter(Boolean));
-  const STYLES = [["", "As written"], ["painterly digital painting, rich brushwork", "Painterly"], ["anime style, clean cel shading", "Anime"], ["3D render, soft studio lighting, subsurface scattering", "3D"], ["detailed pencil sketch, cross-hatching", "Sketch"], ["vivid comic book style, bold ink lines", "Comic"], ["watercolor illustration, soft paper texture", "Watercolor"]];
-  const KEY = "bda.imagine";
-  const ENGINES = [["pollinations", "Pollinations (Flux) — 1 picture / 45 s free"], ["horde", "AI Horde (Stable Diffusion) — free, community run, mature allowed"], ["perchance", "Perchance — opens your generator"]];
-  const HORDE = "https://stablehorde.net/api/v2";
-  const HORDE_SIZES = { portrait: [512, 768], square: [640, 640], landscape: [768, 512], tall: [448, 768], wide: [768, 448] };
-  const POLL_GAP = 46000;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const one = (t) => String(t || "").replace(/\s*\n+\s*/g, " ").trim();
-
-  function load() {
-    const d = { prompt: "", negative: "", style: "", ratio: "portrait", model: "flux", n: 2, seed: "", title: "", results: [], kept: {}, engine: "horde", polKey: "", hordeKey: "", hordeModel: "", mature: true, steps: 25, cfg: 7, sampler: "k_euler_a", hires: false, v: 3 };
-    let o = d;
-    try { o = Object.assign(d, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
-    if ((o.v || 0) < 3) { if (o.engine === "pollinations" && !o.polKey) o.engine = "horde"; o.v = 3; } // the free limit made Pollinations useless without a key
-    return o;
-  }
-  const newSeed = () => Math.floor(Math.random() * 2147483000);
-
-  function urlFor(tpl, o) {
-    const r = RATIOS.find((x) => x[0] === o.ratio) || RATIOS[0];
-    const full = one(o.style ? o.prompt + ", " + o.style : o.prompt);
-    return (tpl || DEFAULT_URL)
-      .replace("{prompt}", encodeURIComponent(full.slice(0, 1800)))
-      .replace("{w}", r[2]).replace("{h}", r[3]).replace("{seed}", o.seed)
-      .replace("{model}", encodeURIComponent(o.model || "flux"))
-      .replace("{negative}", encodeURIComponent(one(o.negative || "").slice(0, 600)));
-  }
-
-  // mount(container, { toast, getUrl(), saveToLibrary(blob, name) }) → { set({prompt, negative, title}, go) , render() }
-  function create(box, opt) {
-    const toast = opt.toast || (() => {});
-    const st = load();
-    const save = () => { try { st.results = st.results.slice(0, 60); localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-
-    function render() {
-      const kept = st.results.filter((r) => st.kept[r.id]);
-      const show = st.view === "kept" ? kept : st.results;
-      box.innerHTML = `<div class="bim">
-        <div class="bst-sec bim-form">
-          <div class="bim-top"><h3>🎨 Make images</h3><span class="bst-saved">${st.title ? esc(st.title) : "Paste or write a prompt, or tap 🎨 on any generated prompt"}</span></div>
-          <textarea rows="5" data-im="prompt" placeholder="Describe the picture…">${esc(st.prompt)}</textarea>
-          <details class="bst-d"${st.negative ? " open" : ""}><summary>Negative prompt <span class="bst-saved">(things to avoid)</span></summary><textarea rows="2" data-im="negative" placeholder="e.g. blurry, extra limbs, text, watermark">${esc(st.negative)}</textarea></details>
-          <div class="bim-ctl">
-            <div><label>Image maker</label><select data-im="engine">${ENGINES.map((e) => `<option value="${e[0]}"${st.engine === e[0] ? " selected" : ""}>${e[1]}</option>`).join("")}</select>
-              ${st.engine === "pollinations" ? `<input type="text" data-im="polKey" value="${esc(st.polKey)}" placeholder="Optional free key from enter.pollinations.ai (removes the 45 s wait)" style="margin-top:6px">` : ""}
-              ${st.engine === "horde" ? `<div class="bim-hr"><select data-im="hordeModel" data-mlist="horde"><option value="">Any model (fastest)</option>${st.hordeModel ? `<option selected>${esc(st.hordeModel)}</option>` : ""}</select><input type="text" data-im="hordeKey" value="${esc(st.hordeKey)}" placeholder="Optional Horde API key (faster queue)"><label class="bim-ck"><input type="checkbox" data-imc="mature"${st.mature ? " checked" : ""}> Allow mature workers</label></div>` : ""}
-            </div>
-            <div><label>Shape</label><div class="bim-seg" data-seg="ratio">${RATIOS.map((r) => `<button data-v="${r[0]}" class="${st.ratio === r[0] ? "on" : ""}" title="${r[1]}"><i class="bim-r" style="aspect-ratio:${r[2]}/${r[3]}"></i>${r[1].split(" ")[0]}</button>`).join("")}</div></div>
-            <div><label>Style</label><select data-im="style">${STYLES.map((s) => `<option value="${esc(s[0])}"${st.style === s[0] ? " selected" : ""}>${s[1]}</option>`).join("")}</select></div>
-            <div${st.engine === "pollinations" ? "" : " hidden"}><label>Model</label><select data-im="model" data-mlist="pol">${MODELS.map((m) => `<option value="${m[0]}"${st.model === m[0] ? " selected" : ""}>${m[1]}</option>`).join("")}</select></div>
-            ${st.engine === "horde" ? `<div><label>Steps</label><select data-im="steps">${[15, 20, 25, 30, 40].map((n) => `<option${+st.steps === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-            <div><label>Guidance</label><select data-im="cfg">${[4, 5, 6, 7, 8, 10].map((n) => `<option${+st.cfg === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-            <div><label>Sampler</label><select data-im="sampler">${["k_euler_a", "k_dpmpp_2m", "k_dpmpp_sde", "k_euler", "k_dpm_2_a"].map((n) => `<option${st.sampler === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-            <div><label>Size</label><select data-im="hires"><option value=""${st.hires ? "" : " selected"}>Normal (faster)</option><option value="1"${st.hires ? " selected" : ""}>Large (SDXL models)</option></select></div>` : ""}
-            <div><label>How many</label><select data-im="n">${[1, 2, 3, 4, 6].map((n) => `<option${+st.n === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
-            <div><label>Seed</label><input type="text" inputmode="numeric" data-im="seed" value="${esc(st.seed)}" placeholder="random"></div>
-          </div>
-          <div class="bst-row"><button class="bst-btn a" data-ix="go">${st.engine === "perchance" ? "▶ Open in Perchance" : `✦ Make ${st.n} image${+st.n === 1 ? "" : "s"}`}</button><button class="bst-btn" data-ix="paste">Paste</button><button class="bst-btn" data-ix="clearp">Clear text</button></div>
-          <p class="bst-saved" style="margin-top:8px">${st.engine === "horde" ? "AI Horde is run by volunteers: pictures queue up and usually take 20 s – 3 min. Keep this tab open." : st.engine === "pollinations" ? "Without a key Pollinations allows 1 picture every 45 s, so extra pictures wait their turn automatically." : "Perchance has no outside access, so this opens your generator with the prompt filled in (and copied)."} Tap a picture to see it big.</p>
-        </div>
-        <div class="bim-bar"><div class="bim-seg" data-seg="view"><button data-v="all" class="${st.view !== "kept" ? "on" : ""}">Recent ${st.results.length}</button><button data-v="kept" class="${st.view === "kept" ? "on" : ""}">★ Kept ${kept.length}</button></div>
-          ${st.results.length ? `<button class="bst-btn sm" data-ix="wipe">Clear unkept</button>` : ""}</div>
-        <div class="bim-grid">${show.length ? show.map(cardHtml).join("") : `<div class="bst-empty">${st.view === "kept" ? "Tap ★ on a picture to keep it here." : "Your pictures appear here."}</div>`}</div>
-      </div>`;
-      box.querySelectorAll(".bim-card img").forEach(hook);
-      fillModels();
-    }
-    function fillModels() {
-      const hs = box.querySelector('[data-mlist="horde"]');
-      if (hs) hordeModels().catch(() => HORDE_FALLBACK.map((name) => ({ name }))).then((list) => {
-        if (!hs.isConnected) return;
-        hs.innerHTML = `<option value="">Any model (fastest)</option>` + list.map((m) => `<option value="${esc(m.name)}"${st.hordeModel === m.name ? " selected" : ""}>${esc(m.name)}${m.workers ? ` · ${m.workers} worker${m.workers === 1 ? "" : "s"}${m.eta ? ` · ~${m.eta}s` : ""}` : ""}</option>`).join("") +
-          (st.hordeModel && !list.some((m) => m.name === st.hordeModel) ? `<option selected value="${esc(st.hordeModel)}">${esc(st.hordeModel)} (offline now)</option>` : "");
-      });
-      const ps = box.querySelector('[data-mlist="pol"]');
-      if (ps) polModels().then((list) => {
-        if (!ps.isConnected || !list.length) return;
-        const known = new Map(MODELS);
-        ps.innerHTML = list.map((m) => `<option value="${esc(m)}"${st.model === m ? " selected" : ""}>${esc(known.get(m) || m)}</option>`).join("");
-      }).catch(() => {});
-    }
-    function cardHtml(r) {
-      const R = RATIOS.find((x) => x[0] === r.ratio) || RATIOS[0];
-      return `<div class="bim-card" data-rid="${r.id}"><div class="bim-ph${r.src ? "" : r.status === "error" ? " err" : ""}" style="aspect-ratio:${R[2]}/${R[3]}"><img ${mem.get(r.id) || r.src ? `src="${esc(mem.get(r.id) || r.src)}"` : ""} alt="" referrerpolicy="no-referrer" class="ld"><span class="bim-wait">${r.status === "error" ? `${esc(r.msg || "Didn't work")} — <button data-ix="retry" class="bst-btn sm">Try again</button>` : esc(r.msg || "Waiting…")}</span></div>
-        <div class="bim-acts"><button data-ix="keep" class="${st.kept[r.id] ? "on" : ""}" title="Keep">★</button><button data-ix="lib" title="Save to your Library">＋ Library</button><button data-ix="dl" title="Save to device">⬇</button><button data-ix="again" title="Same prompt, new seed">↻</button><button data-ix="reuse" title="Put this prompt back in the box">✎</button><button data-ix="del" title="Remove / cancel">✕</button></div>
-        <div class="bim-cap" title="${esc(r.prompt)}">${esc(r.title || r.prompt.slice(0, 80))} · seed ${r.seed}</div></div>`;
-    }
-    function hook(img) {
-      const ph = img.parentElement;
-      img.onload = () => {
-        const id = ph.parentElement.dataset.rid, r = st.results.find((x) => x.id === id);
-        // Pollinations' "free limit reached" picture is always 768×768; our sizes never are.
-        if (r && r.engine === "pollinations" && img.naturalWidth === 768 && img.naturalHeight === 768) { r.src = ""; r.status = "queued"; r.msg = "Free limit hit — retrying soon…"; nextPol = Date.now() + POLL_GAP; save(); paint(r); run(); return; }
-        img.classList.remove("ld"); ph.classList.add("ok");
-      };
-      img.onerror = () => { if (!img.getAttribute("src")) return; const r = st.results.find((x) => x.id === ph.parentElement.dataset.rid); if (r) { r.status = "error"; r.msg = "Didn't load"; save(); } const w = ph.querySelector(".bim-wait"); w.innerHTML = `Didn't load — <button data-ix="retry" class="bst-btn sm">Try again</button>`; ph.classList.add("err"); };
-    }
-    function make() {
-      const p = one(st.prompt);
-      if (!p) return toast("Write or paste a prompt first", true);
-      if (st.engine === "perchance") return opt.perchance ? opt.perchance(p, st.negative) : toast("Perchance not set up", true);
-      const base = String(st.seed).trim() ? +st.seed || newSeed() : null;
-      const fresh = [];
-      for (let i = 0; i < +st.n; i++) {
-        const seed = base != null ? base + i : newSeed();
-        fresh.push({ engine: st.engine, status: "queued", msg: "Waiting…", src: "", id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), prompt: p, negative: st.negative, style: st.style, ratio: st.ratio, model: st.model, seed, title: st.title, at: Date.now(),
-          url: urlFor(opt.getUrl && opt.getUrl(), { prompt: p, negative: st.negative, style: st.style, ratio: st.ratio, model: st.model, seed }) });
-      }
-      st.results = fresh.concat(st.results); st.view = "all"; save(); render(); run();
-      const g = box.querySelector(".bim-bar"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-    async function blobOf(r) {
-      if (mem.get(r.id)) return (await fetch(mem.get(r.id))).blob();
-      const res = await fetch(r.src || r.url, { referrerPolicy: "no-referrer" });
-      if (!res.ok) throw new Error("Image not ready yet");
-      return res.blob();
-    }
-    const fname = (r) => ((r.title || "image").replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-") || "image") + "-" + r.seed + ".jpg";
-
-    box.addEventListener("change", (e) => {
-      if (e.target.dataset.imc) { st[e.target.dataset.imc] = e.target.checked; save(); }
-      if (e.target.dataset.im === "engine") render();
-    });
-    box.addEventListener("input", (e) => {
-      const k = e.target.dataset.im; if (!k) return;
-      st[k] = e.target.value; if (k === "n") { const b = box.querySelector('[data-ix="go"]'); if (b) b.textContent = `✦ Make ${st.n} image${+st.n === 1 ? "" : "s"}`; }
-      if (k === "prompt") st.title = st.title && st.prompt ? st.title : "";
-      save();
-    });
-    box.addEventListener("click", async (e) => {
-      const sb = e.target.closest("[data-seg] [data-v]");
-      if (sb) { const k = sb.parentElement.dataset.seg; st[k] = sb.dataset.v; save(); return render(); }
-      const b = e.target.closest("[data-ix]");
-      const cardEl = e.target.closest("[data-rid]");
-      const r = cardEl && st.results.find((x) => x.id === cardEl.dataset.rid);
-      if (!b) { if (r && e.target.tagName === "IMG" && opt.view) opt.view(r); return; }
-      const x = b.dataset.ix;
-      if (x === "go") return make();
-      if (x === "paste") { try { st.prompt = await navigator.clipboard.readText(); st.title = ""; save(); render(); } catch (er) { toast("Long-press the box and tap Paste", true); } return; }
-      if (x === "clearp") { st.prompt = ""; st.title = ""; save(); return render(); }
-      if (x === "wipe") { st.results = st.results.filter((q) => st.kept[q.id]); save(); return render(); }
-      if (!r) return;
-      if (x === "keep") { if (st.kept[r.id]) delete st.kept[r.id]; else st.kept[r.id] = 1; save(); b.classList.toggle("on", !!st.kept[r.id]); return toast(st.kept[r.id] ? "Kept ★" : "Unkept"); }
-      if (x === "del") { r.status = "cancelled"; st.results = st.results.filter((q) => q !== r); delete st.kept[r.id]; save(); return cardEl.remove(); }
-      if (x === "reuse") { Object.assign(st, { prompt: r.prompt, negative: r.negative || "", style: r.style || "", ratio: r.ratio, model: r.model, title: r.title || "" }); save(); render(); return box.scrollIntoView({ behavior: "smooth" }); }
-      if (x === "again") { Object.assign(st, { prompt: r.prompt, negative: r.negative || "", style: r.style || "", ratio: r.ratio, model: r.model, title: r.title || "" }); const n = st.n; st.n = 1; const s = st.seed; st.seed = ""; make(); st.n = n; st.seed = s; save(); return; }
-      if (x === "retry") { r.status = "queued"; r.src = ""; r.msg = "Waiting…"; r.hid = ""; save(); paint(r); return run(); }
-      if (x === "retry_old") { r.url = r.url.replace(/([?&])_r=\d+/, "") + "&_r=" + Date.now() % 1e6; save(); const img = cardEl.querySelector("img"); cardEl.querySelector(".bim-wait").textContent = "Painting…"; cardEl.querySelector(".bim-ph").classList.remove("err"); img.src = r.url; return; }
-      if (x === "dl" || x === "lib") {
-        b.disabled = true;
-        try {
-          const blob = await blobOf(r);
-          if (x === "lib") { if (!opt.saveToLibrary) throw new Error("Library not available here"); await opt.saveToLibrary(blob, fname(r), r); toast("Saved to your Library"); b.textContent = "✓ Saved"; }
-          else {
-            const file = new File([blob], fname(r), { type: blob.type || "image/jpeg" });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (er) {} }
-            else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.target = "_self"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-          }
-        } catch (er) { toast(er.message || "Couldn't get the picture — long-press it to save", true); }
-        b.disabled = false;
-      }
-    });
-
-    // ---- the queue: one picture at a time per service, so free limits are respected
-    let nextPol = 0, running = { pollinations: false, horde: false };
-    function paint(r) {
-      const c = box.querySelector(`[data-rid="${r.id}"]`); if (!c) return;
-      const ph = c.querySelector(".bim-ph"), w = c.querySelector(".bim-wait"), img = c.querySelector("img");
-      ph.classList.toggle("err", r.status === "error");
-      if (r.status === "error") w.innerHTML = `${esc(r.msg || "Didn't work")} — <button data-ix="retry" class="bst-btn sm">Try again</button>`; else w.textContent = r.msg || "";
-      const src = mem.get(r.id) || r.src;
-      if (src && img.getAttribute("src") !== src) { ph.classList.remove("ok"); img.classList.add("ld"); img.src = src; }
-      const cap = c.querySelector(".bim-cap"); if (cap && r.model) cap.textContent = (r.title || r.prompt.slice(0, 60)) + " · " + r.model + " · seed " + r.seed;
-    }
-    function run() {
-      for (const r of st.results) if (!r.engine) { r.engine = "pollinations"; r.src = r.src || r.url; r.status = "done"; } // older pictures
-      for (const r of st.results) if (r.status === "working" && !running[r.engine]) r.status = "queued"; // after a reload
-      for (const eng of ["pollinations", "horde"]) if (!running[eng] && st.results.some((r) => r.engine === eng && r.status === "queued")) loop(eng);
-
-    }
-    async function loop(eng) {
-      running[eng] = true;
-      try {
-        for (;;) {
-          const r = st.results.slice().reverse().find((q) => q.engine === eng && q.status === "queued");
-          if (!r) break;
-          if (eng === "pollinations") await doPol(r); else await doHorde(r);
-          save(); paint(r);
-        }
-      } finally { running[eng] = false; }
-    }
-    async function doPol(r) {
-      const key = String(st.polKey || "").trim();
-      const want = (RATIOS.find((x) => x[0] === r.ratio) || RATIOS[0]).slice(2);
-      for (let tries = 0; tries < 6; tries++) {
-        while (!key && Date.now() < nextPol) { r.msg = `In line — starts in ${Math.ceil((nextPol - Date.now()) / 1000)} s`; paint(r); await sleep(1000); if (r.status !== "queued" && r.status !== "working") return; }
-        r.status = "working"; r.msg = tries ? `Free limit hit — try ${tries + 1} of 6…` : "Painting…"; paint(r);
-        const url = r.url + (key ? "&key=" + encodeURIComponent(key) + "&token=" + encodeURIComponent(key) : "") + "&_t=" + (Date.now() % 1e7);
-        nextPol = Date.now() + (key ? 4000 : POLL_GAP);
-        try {
-          const res = await fetch(url, { referrerPolicy: "no-referrer" });
-          if (res.status === 429 || res.status === 402) continue;
-          if (!res.ok) throw new Error("Service error " + res.status);
-          const blob = await res.blob();
-          // The "Free limit reached" card comes back as a normal picture: catch it by its size.
-          let w = 0, h = 0; try { const bm = await createImageBitmap(blob); w = bm.width; h = bm.height; bm.close && bm.close(); } catch (e) {}
-          const limitCard = w && (Math.abs(w / h - want[0] / want[1]) > 0.08 || (w === 768 && h === 768));
-          if (limitCard) continue;
-          mem.set(r.id, URL.createObjectURL(blob)); r.src = url; r.status = "done"; r.msg = ""; r.model = r.model || st.model;
-          return;
-        } catch (e) { r.status = "error"; r.msg = e.message || "Didn't load"; return; }
-      }
-      r.status = "error"; r.msg = "Pollinations keeps saying 'free limit' — switch to AI Horde or add a free key";
-    }
-    async function doHorde(r) {
-      const key = String(st.hordeKey || "").trim() || "0000000000";
-      const hd = { "Content-Type": "application/json", apikey: key, "Client-Agent": "BetterDeviantArt:5.5:github" };
-      const [w, h] = HORDE_SIZES[r.ratio] || HORDE_SIZES.portrait;
-      r.status = "working"; r.msg = "Sending…"; paint(r);
-      try {
-        if (!r.hid) {
-          const body = { prompt: one(r.style ? r.prompt + ", " + r.style : r.prompt).slice(0, 1500) + (r.negative ? " ### " + one(r.negative).slice(0, 500) : ""),
-            params: { width: st.hires ? Math.min(1024, Math.round(w * 1.5 / 64) * 64) : w, height: st.hires ? Math.min(1024, Math.round(h * 1.5 / 64) * 64) : h, steps: +st.steps || 25, cfg_scale: +st.cfg || 7, sampler_name: st.sampler || "k_euler_a", n: 1, seed: String(r.seed), karras: true },
-            nsfw: !!st.mature, censor_nsfw: !st.mature, r2: true, shared: false, trusted_workers: false, slow_workers: true };
-          if (st.hordeModel) body.models = [st.hordeModel];
-          const res = await fetch(HORDE + "/generate/async", { method: "POST", headers: hd, body: JSON.stringify(body) });
-          const j = await res.json().catch(() => ({}));
-          if (!res.ok || !j.id) throw new Error(j.message || "Horde refused (" + res.status + ")");
-          r.hid = j.id; save();
-        }
-        for (let i = 0; i < 240; i++) {
-          await sleep(i ? 5000 : 2500);
-          if (r.status !== "working") return;
-          const c = await (await fetch(HORDE + "/generate/check/" + r.hid)).json().catch(() => ({}));
-          if (c.faulted) throw new Error("A worker failed");
-          if (c.is_possible === false) throw new Error("No worker can do this model/size right now");
-          if (c.done) break;
-          r.msg = c.processing ? "Painting…" : c.queue_position != null ? `In line: #${c.queue_position} · ~${c.wait_time || "?"} s` : "Waiting for a worker…";
-          paint(r);
-        }
-        const s = await (await fetch(HORDE + "/generate/status/" + r.hid)).json();
-        const g = s.generations && s.generations[0];
-        if (!g || !g.img) throw new Error("No picture came back");
-        if (g.censored) throw new Error("The worker blocked this one — try again or turn on mature");
-        r.src = g.img; r.status = "done"; r.msg = ""; r.model = g.model;
-        try { const b = await (await fetch(g.img)).blob(); mem.set(r.id, URL.createObjectURL(b)); r.blob = 1; } catch (e) {}
-      } catch (e) { r.status = "error"; r.msg = e.message || String(e); r.hid = ""; }
-    }
-    setTimeout(run, 50);
-
-    return {
-      render,
-      set(o, go) { st.prompt = one(o.prompt || ""); st.negative = o.negative || ""; st.title = o.title || ""; save(); render(); if (go) make(); }
-    };
-  }
-
-  const CSS = `
-  .bim-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .bim-top h3 { margin: 0; }
-  .bim textarea, .bim select, .bim input[type=text] { width: 100%; box-sizing: border-box; font-size: 16px; }
-  .bim-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
-  .bim-ctl > div:first-child, .bim-ctl > div:nth-child(2) { grid-column: 1 / -1; }
-  .bim-hr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; align-items: center; }
-  .bim-ck { display: flex !important; align-items: center; gap: 6px; text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; opacity: 1 !important; }
-  .bim-ck input { width: auto !important; }
-  @media (max-width: 600px) { .bim-hr { grid-template-columns: 1fr; } }
-  .bim-ctl label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; margin-bottom: 4px; }
-  .bim-seg { display: flex; flex-wrap: wrap; gap: 6px; }
-  .bim-seg button { display: inline-flex; align-items: center; gap: 6px; background: var(--card, #182025); color: inherit; border: 1px solid var(--line, #263038); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; }
-  .bim-seg button.on { border-color: var(--accent, #19e3a0); color: var(--accent, #19e3a0); }
-  .bim-r { display: inline-block; height: 16px; border: 2px solid currentColor; border-radius: 3px; }
-  .bim-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 10px; flex-wrap: wrap; scroll-margin-top: 70px; }
-  .bim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; align-items: start; }
-  .bim-card { background: var(--card, #182025); border: 1px solid var(--line, #263038); border-radius: 14px; overflow: hidden; }
-  .bim-ph { position: relative; background: linear-gradient(110deg, #151b1f 30%, #1d252a 50%, #151b1f 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
-  .bim-ph.ok, .bim-ph.err { animation: none; background: #11161a; }
-  .bim-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .3s; cursor: zoom-in; }
-  .bim-ph img.ld { opacity: 0; }
-  .bim-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; opacity: .75; text-align: center; padding: 10px; }
-  .bim-ph.ok .bim-wait { display: none; }
-  .bim-acts { display: flex; gap: 4px; padding: 8px; flex-wrap: wrap; }
-  .bim-acts button { flex: 1 0 auto; min-width: 40px; min-height: 40px; background: transparent; color: inherit; border: 1px solid var(--line, #263038); border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; }
-  .bim-acts button.on { color: #ffd24a; border-color: #ffd24a; }
-  .bim-cap { padding: 0 10px 10px; font-size: 12px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @keyframes shimmer { to { background-position: -200% 0; } }`;
-  root.BDA_IMAGINE = { create, CSS, DEFAULT_URL, urlFor };
-})(typeof window !== "undefined" ? window : globalThis);
-
-;
 // Better DeviantArt — Prompt Studio screen (used on the extension's Prompt Studio page and on the web/phone page).
 // mount(container, store, { toast }) where store = { load(): Promise<studio>, save(studio): Promise, onChange(cb) }.
 (function (root) {
@@ -3541,7 +3249,6 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     const keepResults = () => { try { localStorage.setItem("bda.studioResults", JSON.stringify(results.slice(0, 12))); } catch (e) {} };
     let tab = "gen";
     try { const t0 = localStorage.getItem("bda.studioTab"); if (t0) tab = t0; } catch (e) {}
-    let imgApi = null, imgPending = null;
     const histKey = "bda.promptHistory";
     const hist = () => { try { return JSON.parse(localStorage.getItem(histKey) || "[]"); } catch (e) { return []; } };
     const rcKey = "bda.recentCreatures";
@@ -3609,7 +3316,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       });
       ov.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) add(false); });
     }
-    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="img">🎨 Image</button><button data-t="chars">👤 Characters</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div><button class="bst-qafab" data-x="quickadd" title="Quick-add keys to any list (K)">＋ Key</button>`;
+    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="chars">👤 Characters</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div><button class="bst-qafab" data-x="quickadd" title="Quick-add keys to any list (K)">＋ Key</button>`;
     const body = el.querySelector("[data-body]");
     el.querySelector(".bst-tabs").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; render(); } };
 
@@ -3638,7 +3345,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       const y0 = window.scrollY, t0 = tab;
       requestAnimationFrame(() => { if (tab === t0 && Math.abs(window.scrollY - y0) > 2) window.scrollTo(0, y0); });
       try { localStorage.setItem("bda.studioTab", tab); } catch (e) {}
-      if (tab === "img") return renderImg();
+      if (tab === "img") tab = "gen";
       if (tab === "chars") return renderChars();
       if (tab === "gen") renderGen();
       else if (tab === "saved") renderSaved();
@@ -3688,15 +3395,6 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         </div>`).join("") || `<div class="bst-empty">${list.length ? "No characters match." : "No characters yet."}</div>`}</div>`;
       const cq = body.querySelector("[data-cq]"); if (cq) cq.oninput = () => { ui.cq = cq.value; const pos = cq.selectionStart; renderChars(); const n = body.querySelector("[data-cq]"); n.focus(); n.setSelectionRange(pos, pos); };
     }
-    function renderImg() {
-      if (!root.BDA_IMAGINE) { body.innerHTML = `<div class="bst-empty">Image maker not available here.</div>`; return; }
-      if (!document.getElementById("bim-css")) { const st = document.createElement("style"); st.id = "bim-css"; st.textContent = root.BDA_IMAGINE.CSS; document.head.appendChild(st); }
-      const box = document.createElement("div");
-      body.textContent = ""; body.appendChild(box);
-      imgApi = root.BDA_IMAGINE.create(box, { toast, getUrl: () => rules.imageUrl || "", saveToLibrary: opt.saveToLibrary, view: opt.viewImage,
-        perchance: (text, neg) => { copy(text); window.open((rules.perchanceUrl || "https://perchance.org/urvillain-imagine").split("#")[0] + "#bdaPrompt=" + encodeURIComponent(text) + (neg ? "&bdaNeg=" + encodeURIComponent(neg) : ""), "_blank", "noopener"); } });
-      if (imgPending) { const q = imgPending; imgPending = null; imgApi.set(q, true); } else imgApi.render();
-    }
     const words = (t) => one(t).split(/\s+/).filter(Boolean).length;
     function promptCard(p, saved, where) {
       const isSaved = !!studio.saved[p.id];
@@ -3712,8 +3410,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           ${p.paths ? `<button class="bst-btn sm${p.rating === 1 ? " a" : ""}" data-x="like" title="More like this: its pose, colors, camera… come up more often">👍</button><button class="bst-btn sm${p.rating === -1 ? " danger" : ""}" data-x="dislike" title="Less like this">👎</button>` : ""}
           <button class="bst-btn sm" data-x="edit" title="Change the wording yourself">✎ Edit</button>
           ${p.picks ? `<button class="bst-btn sm" data-x="savechar" title="Keep this creature's look as a character you can reuse">👤 Save character</button>` : ""}
-          <button class="bst-btn sm a2" data-x="imagine" title="Make pictures from this prompt right here">🎨 Image</button>
-          <button class="bst-btn sm" data-x="perchance" title="Opens your Perchance generator with this prompt filled in">▶ Perchance</button>
+          <button class="bst-btn sm a2" data-x="perchance" title="Opens your Perchance generator with this prompt filled in">▶ Perchance</button>
           ${saved ? `<button class="bst-btn sm" data-x="used">${p.used ? "✓ Used" : "Mark used"}</button><button class="bst-btn sm" data-x="vary">Variations</button><button class="bst-btn sm danger" data-x="del">Delete</button>`
             : `<button class="bst-btn sm" data-x="save">${isSaved ? "Saved ✓" : "Save"}</button>${where === "history" ? "" : `<button class="bst-btn sm" data-x="reroll">Re-roll</button>`}<button class="bst-btn sm" data-x="vary">Variations</button>${p.picks ? `<button class="bst-btn sm" data-x="lockpicks" title="Keep this prompt's color, pose, camera… for the next ones">Use these picks</button>` : ""}`}
         </div>
@@ -3814,7 +3511,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       body.innerHTML = `<div class="bst-two"><div class="bst-left">
         <div class="bst-idea"><label>Quick idea ✎</label><div class="bst-row" style="margin-top:4px;flex-wrap:nowrap"><input type="text" data-idea value="${esc(ui.idea || "")}" placeholder="e.g. purple female tiger with black stripes, lying on her back, low angle" style="margin:0"><button class="bst-btn a sm" data-x="idea" style="flex:none">Go</button></div>
           <div class="bst-saved" style="margin-top:4px">Type what you want — it picks the creature, gender, colors, pattern, pose, camera… and fills the rest at random.</div></div>
-        <div class="bst-modes" data-seg="mode">${P.MODES.map(([v, t]) => `<button data-v="${v}" class="${(ui.mode || "vore") === v ? "on" : ""}">${t}</button>`).join("")}</div>
+        <div class="bst-modes" data-seg="mode">${P.MODES.concat([["mix", "🎲 Mix"]]).map(([v, t]) => `<button data-v="${v}" class="${(ui.mode || "vore") === v ? "on" : ""}">${t}</button>`).join("")}</div>
         ${["sheet", "sizechart"].includes(ui.mode) ? `<label class="bst-chk2" style="margin:6px 0 2px"><input type="checkbox" data-sheetbelly${ui.sheetBelly !== false ? " checked" : ""}> Include a full-belly view</label>` : ""}
         ${ui.charId && studio.chars[ui.charId] ? `<div class="bst-charon">👤 <b>${esc(studio.chars[ui.charId].name || "Character")}</b> <span class="bst-saved">${esc(charLine(studio.chars[ui.charId]))}</span><button class="bst-btn sm" data-x="charoff">✕ Stop using</button></div>` : `<div class="bst-row" style="margin:6px 0"><select data-usechar style="flex:1"><option value="">👤 Use a saved character…</option>${Object.values(studio.chars || {}).sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((c) => `<option value="${esc(c.id)}">${esc(c.name || "Unnamed")} — ${esc(charLine(c))}</option>`).join("")}</select></div>`}
         <div class="bst-ctl"${ui.charId && studio.chars[ui.charId] ? ' hidden' : ""}>
@@ -4189,7 +3886,6 @@ otter | Otter | river otter | feral | hunt</div>
           <div class="bst-ctl"><div><label>Random markings</label><select data-r="markingChance">${[0, 15, 35, 60, 100].map((n) => `<option value="${n}">${n ? n + "% of prompts" : "Never"}</option>`).join("")}</select></div>
           <div><label>Random accessories</label><select data-r="accessoryChance">${[0, 15, 35, 60, 100].map((n) => `<option value="${n}">${n ? n + "% of prompts" : "Never"}</option>`).join("")}</select></div></div></div>
         <div class="bst-sec"><h3>Perchance</h3><p>Your generator. “▶ Perchance” on a prompt opens it with the prompt (and negative prompt) filled in.</p><input type="text" data-r="perchanceUrl" value="${esc(rules.perchanceUrl || "")}" placeholder="https://perchance.org/your-generator"></div>
-        <div class="bst-sec"><h3>🎨 Image maker service</h3><p>The address the Image tab uses. Leave blank for the free default. Placeholders: {prompt} {negative} {w} {h} {seed} {model}.</p><input type="text" data-r="imageUrl" value="${esc(rules.imageUrl || "")}" placeholder="${esc(root.BDA_IMAGINE ? root.BDA_IMAGINE.DEFAULT_URL : "")}"></div>
         <div class="bst-sec"><h3>My sentence template</h3><p>Write your own prompt layout. Pieces: {Who} {color} {markings} {accessory} {They} {situation} {pose} {detail} {camera} {expression} {belly} {build} {eyes} {lighting} {background} {mood} {their} {them}. Empty pieces are tidied away. Use it with Sentence layout → “My template”, or mix it in at random.</p>
           <textarea rows="4" data-r="template" placeholder="{Who}, {color}. {They} {situation}. {pose}, {detail}. Seen from a {camera}. Expression: {expression}. {They} has {belly}. {lighting}, {background}, {mood}.">${esc(rules.template || "")}</textarea>
           <div class="bst-row"><label class="bst-chk2" style="margin:0"><input type="checkbox" data-rc="templateMix"${rules.templateMix ? " checked" : ""}> Mix my template in at random (about 1 in 3 prompts)</label></div></div>
@@ -4258,7 +3954,7 @@ otter | Otter | river otter | feral | hunt</div>
     function findPrompt(id) { return results.find((p) => p.id === id) || studio.saved[id] || recent().find((p) => p.id === id); }
     function doGenerate() {
       try {
-        const fresh = P.generateMany(rules, genOpts(), ui.count, hist());
+        const fresh = P.generateMany(rules, Object.assign(genOpts(), { recentPicks: recent().slice(0, 12).map((q) => q && q.picks).filter(Boolean) }), ui.count, hist());
         results = fresh.concat(ui.count === 1 ? results.slice(0, 4) : []);
         addHist(fresh.map((r) => r.key)); addRecent(fresh);
         for (const r of fresh.slice(0, 1)) useCreature(r.species);
@@ -4418,12 +4114,6 @@ otter | Otter | river otter | feral | hunt</div>
         } else { code.contentEditable = "true"; code.focus(); b.textContent = "✓ Done"; toast("Edit the text, then tap Done"); }
         return;
       }
-      if (x === "imagine" && p) {
-        if (studio.saved[p.id] && !studio.saved[p.id].used) { studio.saved[p.id].used = true; studio.saved[p.id].updatedAt = Date.now(); persist(); }
-        imgPending = { prompt: one(p.text), negative: p.negative || "", title: p.title || "" };
-        tab = "img"; render(); el.scrollIntoView({ behavior: "smooth", block: "start" });
-        return;
-      }
       if (x === "perchance" && p) {
         const url = (rules.perchanceUrl || "https://perchance.org/urvillain-imagine").split("#")[0];
         const h = "#bdaPrompt=" + encodeURIComponent(one(p.text)) + (p.negative ? "&bdaNeg=" + encodeURIComponent(p.negative) : "") + "&bdaTitle=" + encodeURIComponent(p.title || "");
@@ -4532,7 +4222,6 @@ otter | Otter | river otter | feral | hunt</div>
     render();
     return { refresh: () => store.load().then(apply), show: (t) => { tab = t; render(); },
       // Prompt from a deviation / description: fill Quick idea and go.
-      image: (o) => { imgPending = o; tab = "img"; render(); },
       idea: (text) => { ui.idea = String(text || "").slice(0, 300); tab = "gen"; render(); setTimeout(() => { const b = body.querySelector('[data-x="idea"]'); if (b) b.click(); }, 60); } };
   }
 
@@ -4543,6 +4232,12 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "5.9", date: "Dec 2026", title: "Leaner Studio, better variety", items: [
+      ["better", "The Image tab is gone — ▶ Perchance on every prompt is the way to make pictures."],
+      ["new", "Better variety: a batch no longer reuses the same pose, camera, background, expression or situation, and your last prompts' pieces come up less often too."],
+      ["new", "🎲 Mix prompt type: every prompt in a batch is a different type (vore idea, sheet, portrait…)."],
+      ["fix", "Cleaner wording: no stray spaces before commas, doubled punctuation or doubled words, and sentences always start with a capital."],
+    ]},
     { v: "5.8", date: "Dec 2026", title: "Prompt types & characters", items: [
       ["new", "Prompt types at the top of Generate: Vore idea (the original), Character sheet, Expression sheet, Portrait, Before & after, Size chart and Cozy scene."],
       ["new", "👤 Characters tab: save a creature's name, species, gender, form, colors, eyes, build, markings, accessory, extra description and private notes — then make any prompt type about them in one tap. Synced like everything else."],
@@ -5995,15 +5690,7 @@ otter | Otter | river otter | feral | hunt</div>
     document.documentElement.classList.toggle("studio-on", on);
     $("#studioBtn").classList.toggle("on", on);
     for (const sel of ["#grid", "#chips", "#tagrow", ".viewbar", "#searchbar"]) { const n = $(sel); if (n) n.classList.toggle("studio-hide", on); }
-    if (on && !studioMounted) { studioMounted = true; studioUi = BDA_STUDIO_UI.mount($("#studioView"), studioStore, { toast,
-      saveToLibrary: async (blob, name, r) => {
-        if (!EXT || !CAN_EDIT) throw new Error("Sign in to save to your Library");
-        const out = await IMG.prepare(new File([blob], name, { type: blob.type || "image/jpeg" }));
-        out.name = r.title || out.name;
-        await EXT.upload({ out, category: "AI images", tags: ["ai-generated"] });
-      },
-      viewImage: (r) => window.BDA_VIEWER && BDA_VIEWER.open({ items: [{ kind: "image", src: r.url, title: r.title || "AI image", artist: "seed " + r.seed, url: "" }], index: 0, prefs: { zoomMode: "fit", backdropClose: true, noImageLink: true } })
-    }); }
+    if (on && !studioMounted) { studioMounted = true; studioUi = BDA_STUDIO_UI.mount($("#studioView"), studioStore, { toast }); }
     store.set("studio", on);
   }
   $("#studioBtn").onclick = () => setStudio($("#studioView").hidden);
