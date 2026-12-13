@@ -298,7 +298,7 @@ html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612122337" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612130016" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -1850,6 +1850,25 @@ lounging in a patch of warm sunlight on a wooden floor
 relaxing in a hot spring with steam rising around {them}
 napping on a pile of soft cushions after a big meal
 lying in tall summer grass, watching the clouds`),
+      sheetViews: L(`a three-quarter view from the front
+a three-quarter view from behind
+a side profile view
+a back view
+a slightly turned view, looking over {their} shoulder`),
+      sheetPoses: L(`a confident pose with {their} chest puffed out, showing off {their} personality
+a playful pose, mid-stretch with a cheeky grin
+a smug pose, lounging with half-lidded eyes
+a dynamic pose, mid-stride and glancing back
+a relaxed sitting pose, tail curled around {them}
+a teasing pose, leaning forward toward the viewer`),
+      sheetHeads: L(`a headshot close-up with a smug grin
+a headshot close-up with a sleepy, content look
+a headshot close-up showing off {their} eyes and markings
+a small headshot with a playful, teasing expression`),
+      sheetBgs: L(`plain white background
+soft light-grey background
+clean pastel background with faint grid lines
+simple off-white paper texture`),
       sheetExtras: L(`a small color palette swatch row beside the figure
 a close-up of the head and eyes in the corner
 a detail close-up of the markings and the paw pads
@@ -2665,12 +2684,16 @@ glowing eyes`);
     const looks = () => { const a = []; if (parts.color) a.push(cap(parts.color) + "."); if (parts.markings) a.push(`Markings: ${parts.markings}.`); if (parts.accessory) a.push(`${T} wears ${parts.accessory}.`); if (ch && ch.desc) a.push(ch.desc.trim().replace(/([^.])$/, "$1.")); return a; };
     const pickN = (list, n) => { const a = (list || []).slice(), out = []; while (a.length && out.length < n) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); return out; };
     if (mode === "sheet") {
+      // Main full-body view + a slightly different view + a character pose, often with a headshot — a little different every time.
+      const g2 = (k, d) => fill(pick(getP(rules, "modes." + k), rnd) || d, p);
       s.push(`Character reference sheet of ${named.replace(/^A /, "a ")}, with ${art(parts.build)}.`, ...looks());
-      s.push(`Full-body turnaround: front view, side view and back view standing side by side in a relaxed neutral pose, consistent design in every view.`);
-      const ex = pickN(getP(rules, "modes.sheetExtras"), 2).map((x) => fill(x, p));
-      if (ex.length) s.push(`Also on the sheet: ${ex.join(", and ")}.`);
-      if (opts.sheetBelly !== false) s.push(`One extra view shows ${p.them} with ${size}, ${parts.shape} and ${parts.detail}.`);
-      s.push(`Plain white background, even flat lighting, clean presentation.`);
+      const parts2 = [`a full-body view facing forward`, g2("sheetViews", "a three-quarter view"), g2("sheetPoses", "a confident character pose")];
+      if (rnd() < 0.7) parts2.push(g2("sheetHeads", "a headshot close-up"));
+      const order = rnd() < 0.5 ? "Laid out left to right" : "Arranged across the sheet";
+      s.push(`${order}: ${parts2.slice(0, -1).join("; ")}; and ${parts2[parts2.length - 1]}. Consistent design in every view.`);
+      if (rnd() < 0.45) { const ex = pickN(getP(rules, "modes.sheetExtras"), 1).map((x) => fill(x, p)); if (ex.length) s.push(`Also on the sheet: ${ex[0]}.`); }
+      if (opts.sheetBelly !== false) s.push(`${cap(rnd() < 0.5 ? "the character pose" : "one view")} shows ${p.them} with ${size}, ${parts.shape} and ${parts.detail}.`);
+      s.push(`${cap(g2("sheetBgs", "plain white background"))}, even flat lighting, clean presentation.`);
     } else if (mode === "expressions") {
       const ex = pickN(rules.expressions[form === "anthro" ? "anthro" : (sp.feralGroup || "hunt")] || rules.expressions.anthro, 6).map((x) => fill(x, p).replace(/[.]$/, ""));
       s.push(`Expression sheet of ${named.replace(/^A /, "a ")}: a neat grid of six head-and-shoulders portraits of the same character, each with a different expression — ${ex.join("; ")}.`, ...looks());
@@ -2882,7 +2905,7 @@ glowing eyes`);
     const keys = [];
     for (const g of GROUPED) for (const grp of GROUPS) keys.push(g + "." + grp);
     keys.push("markings", "accessories", "cameras", "lighting", "atmosphere", "lipLick.text", "belly.shape", "belly.detail", "belly.motion");
-    keys.push("palette", "eyes", "modes.beforePanel", "modes.portraitPoses", "modes.cozyScenes", "modes.sheetExtras");
+    keys.push("palette", "eyes", "modes.beforePanel", "modes.portraitPoses", "modes.cozyScenes", "modes.sheetViews", "modes.sheetPoses", "modes.sheetHeads", "modes.sheetBgs", "modes.sheetExtras");
     for (const sp of rules.species) keys.push("colors." + sp.id);
     for (const sp of rules.species) keys.push("patterns." + sp.id);
     return keys;
@@ -2910,6 +2933,10 @@ glowing eyes`);
     "modes.beforePanel": "Before & after comics: what the character does BEFORE (e.g. \"stalking toward {their} unaware prey\")",
     "modes.portraitPoses": "Portrait pose (no belly) (e.g. \"sitting tall, looking at the viewer\")",
     "modes.cozyScenes": "Cozy / slice-of-life scene (e.g. \"napping by the fireplace\")",
+    "modes.sheetViews": "Character sheet: the second, slightly different view (e.g. \"a three-quarter view from behind\")",
+    "modes.sheetPoses": "Character sheet: the character pose (e.g. \"a smug pose, lounging\")",
+    "modes.sheetHeads": "Character sheet: the headshot (e.g. \"a headshot close-up with a smug grin\")",
+    "modes.sheetBgs": "Character sheet: background (e.g. \"soft light-grey background\")",
     "modes.sheetExtras": "An extra element on a character sheet (e.g. \"a close-up of the eyes\")"
   };
   const GROUP_HELP = { anthro: "anthros (teasing / controlling)", horse: "horses (have swallowed their Master; heavy, grounded)", hunt: "big cats, wolves, bears and other ferals (showing off after swallowing their prey)", raptor: "raptors, dinosaurs, dragons and crocodiles" };
@@ -3629,7 +3656,8 @@ otter | Otter | river otter | feral | hunt</div>
     // ---------------------------------------------------------------- Keys: look up, add, sort, edit, ★ favourite, ⦸ switch off
     const LABELS = { roles: "Situations", poses: "Poses", expressions: "Expressions", backgrounds: "Backgrounds", builds: "Body builds", details: "Little details",
       cameras: "Camera angles", lighting: "Lighting", atmosphere: "Moods", markings: "Markings", accessories: "Accessories", palette: "Color palette", eyes: "Eye colors",
-      "lipLick.text": "Lip licks", "belly.shape": "Belly shapes", "belly.detail": "Belly descriptions", "belly.motion": "Extra belly touches", colors: "Colors", patterns: "Patterns" };
+      "lipLick.text": "Lip licks", "belly.shape": "Belly shapes", "belly.detail": "Belly descriptions", "belly.motion": "Extra belly touches", colors: "Colors", patterns: "Patterns",
+      "modes.beforePanel": "Before & after: before", "modes.portraitPoses": "Portrait poses", "modes.cozyScenes": "Cozy scenes", "modes.sheetViews": "Sheet: second view", "modes.sheetPoses": "Sheet: character pose", "modes.sheetHeads": "Sheet: headshot", "modes.sheetBgs": "Sheet: background", "modes.sheetExtras": "Sheet: extras" };
     const GRP = { anthro: "anthro", horse: "horses", hunt: "big cats & wolves", raptor: "raptors & reptiles" };
     function keyLabel(path) {
       if (LABELS[path]) return LABELS[path];
@@ -4232,6 +4260,9 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "5.9.1", date: "Dec 2026", title: "Better character sheets", items: [
+      ["better", "Character sheets now show a full-body view, a slightly different second view, a character pose and (usually) a headshot — with different views, poses, headshots and backgrounds each time. All of them are key lists you can add to."],
+    ]},
     { v: "5.9", date: "Dec 2026", title: "Leaner Studio, better variety", items: [
       ["better", "The Image tab is gone — ▶ Perchance on every prompt is the way to make pictures."],
       ["new", "Better variety: a batch no longer reuses the same pose, camera, background, expression or situation, and your last prompts' pieces come up less often too."],
