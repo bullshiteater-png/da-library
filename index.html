@@ -298,7 +298,7 @@ html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612130016" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612160038" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -1874,6 +1874,39 @@ a close-up of the head and eyes in the corner
 a detail close-up of the markings and the paw pads
 a small silhouette showing the character's size next to a human`)
     },
+    // Storyboard beats (🎬 Storyboard → story generator). Prey stays vague; nothing graphic.
+    story: {
+      setup: L(`relaxing in {their} territory, unaware that {their} next meal is close by
+spotting {their} prey across a clearing, ears perking up
+lying in wait in the tall grass, eyes fixed on {their} unsuspecting prey
+lazily stretching as {their} prey wanders a little too close`),
+      stalk: L(`creeping closer, low to the ground, tail twitching
+circling {their} prey slowly with a hungry grin
+crouched and coiled, licking {their} lips just before the pounce
+towering over {their} cornered prey, jaws parting`),
+      tease: L(`leaning in close to {their} prey with a teasing smirk, a finger under their chin
+patting {their} slim belly and making a show of how hungry {they} {is}
+pinning {their} prey with one paw, grinning and taking {their} time
+whispering something smug as {they} open {their} jaws wide`),
+      gulp: L(`mid-gulp, jaws stretched wide around {their} prey, throat bulging as it slides down
+tilting {their} head back to gulp {their} prey down in one long swallow
+cheeks puffed out, eyes squeezed shut, the last of {their} prey's tail disappearing past {their} lips
+throat visibly bulging as {they} swallows {their} prey whole`),
+      master: L(`standing beside {their} Master, who looks up at {them} without a care
+lowering {their} head toward {their} Master with a knowing look
+mid-gulp, {their} Master disappearing headfirst past {their} lips
+heavy and grounded after swallowing {their} Master, legs braced under the new weight`),
+      after: L(`collapsing onto {their} side with a satisfied groan, belly huge and squirming
+patting {their} swollen belly as the shape inside shifts and pushes out
+showing off the fresh bulge with a smug grin, one paw resting on top
+belly sagging low and lumpy, a hand-shaped bulge pressing out from inside`),
+      end: L(`curled up for a nap, the bulge slowly settling as {they} dozes off
+licking {their} lips and looking straight at the viewer, very pleased with {themself}
+waddling off heavily, belly swaying with every step
+lounging contentedly, the belly now round and quiet`)
+    },
+    // Creatures you never want (matched against the creature's name). Add more in Rules → Blocked creatures.
+    blacklist: ["sergal", "zoroark"],
     prefix: "", altStyles: [], styleMix: 0, anthroChance: 0, maxWords: 0, sdTags: "", sdTagsOn: false,
     closing: { on: true, text: "No text, no dialogue, no speech bubbles, no accessories (no collars, saddles or clothing props), no visible genitalia." },
     extra: "",
@@ -2482,6 +2515,62 @@ glowing eyes`);
       .replace(/([.!?]\s+)([a-z])/g, (m, a, c) => a + c.toUpperCase())
       .replace(/\s{2,}/g, " ").trim();
   }
+  // ---- species icons & the blacklist
+  const ICONS = [[/horse|stallion|mare|pony/, "🐴"], [/unicorn/, "🦄"], [/pegasus/, "🪽"], [/zebra/, "🦓"], [/werewolf/, "🐺"], [/wolf|coyote/, "🐺"], [/fox/, "🦊"],
+    [/snow ?leopard|leopard|jaguar|cheetah|lynx|cougar|panther|puma/, "🐆"], [/tiger/, "🐅"], [/lion/, "🦁"], [/cat/, "🐱"], [/hyena|dog|jackal/, "🐕"], [/bear/, "🐻"],
+    [/t-?rex|tyranno|raptor|dino/, "🦖"], [/kobold/, "🦎"], [/dragon|wyvern|drake/, "🐉"], [/croc|gator|alligator/, "🐊"], [/rabbit|bunny|hare/, "🐰"], [/snake|serpent|naga|viper/, "🐍"],
+    [/lizard|gecko|kobold/, "🦎"], [/shark/, "🦈"], [/bird|griffin|gryphon|hawk|eagle|owl/, "🦅"], [/deer|stag|doe/, "🦌"], [/goat/, "🐐"], [/cow|bull|minotaur/, "🐂"],
+    [/pig|boar/, "🐗"], [/otter|weasel|ferret/, "🦦"], [/mouse|rat/, "🐭"], [/squirrel/, "🐿️"], [/frog|toad/, "🐸"], [/orca|whale|dolphin/, "🐋"], [/bat/, "🦇"], [/skunk/, "🦨"], [/raccoon/, "🦝"], [/kangaroo/, "🦘"], [/elephant/, "🐘"], [/gorilla|ape|monkey/, "🦍"]];
+  function speciesIcon(sp) {
+    if (!sp) return "🎲";
+    if (sp.icon) return sp.icon;
+    const n = (sp.id + " " + (sp.title || "") + " " + (sp.noun || "")).toLowerCase();
+    const hit = ICONS.find(([re]) => re.test(n));
+    return hit ? hit[1] : "🐾";
+  }
+  const blockWords = (rules) => (rules.blacklist || []).map((w) => String(w).toLowerCase().trim()).filter(Boolean);
+  function isBlocked(rules, sp) {
+    const bw = blockWords(rules); if (!bw.length || !sp) return false;
+    const n = (sp.id + " " + (sp.title || "") + " " + (sp.noun || "") + " " + (sp.desc || "")).toLowerCase();
+    return bw.some((w) => n.includes(w));
+  }
+  // ---- Storyboard: a short vore story as panels, same character and setting in every panel
+  const ARCS = [["hunt", "Stalk & gulp", ["setup", "stalk", "gulp", "after", "end"]], ["tease", "Tease & gulp (anthros)", ["setup", "tease", "tease", "gulp", "after", "end"]],
+    ["master", "Master swallowed (horses)", ["master", "master", "after", "end"]], ["aftermath", "Aftermath only", ["after", "after", "end"]], ["quick", "Quick gulp (3 panels)", ["stalk", "gulp", "after"]]];
+  const BEAT = { setup: ["Setup", "wide establishing shot", 2], stalk: ["Approach", "medium shot", 1.5], tease: ["Tease", "medium close-up", 1.5], gulp: ["The gulp", "close-up on the head and throat", 1],
+    master: ["With the Master", "medium shot", 1.5], after: ["Aftermath", "full-body shot from a low angle", 2], end: ["Ending", "wide shot", 2] };
+  function storyPanels(rules, o = {}) {
+    const base = generate(rules, Object.assign({}, o, { mode: "portrait", noClosing: true }));
+    const sp = rules.species.find((x) => x.id === base.species) || {};
+    const isHorse = sp.id === "horse" || sp.roleGroup === "horse" || sp.feralGroup === "horse";
+    let arc = (ARCS.find((a) => a[0] === o.arc) || ARCS[isHorse ? 2 : base.form === "anthro" ? 1 : 0]);
+    if (isHorse && (arc[0] === "hunt" || arc[0] === "tease")) arc = ARCS[2];
+    let beats = arc[2].slice();
+    const n = Math.max(2, Math.min(16, +o.n || beats.length));
+    while (beats.length < n) { const extra = beats.includes("gulp") ? "after" : beats[0]; beats.splice(beats.lastIndexOf(extra) + 1, 0, extra); if (beats.length < n && !isHorse && beats.includes("stalk")) beats.splice(beats.indexOf("stalk") + 1, 0, "stalk"); }
+    while (beats.length > n) { const i = beats.findIndex((b, k) => k > 0 && beats.indexOf(b) !== k); beats.splice(i > 0 ? i : 1, 1); }
+    const p = pronouns(base.gender);
+    const rnd = seeded(base.seed + "|story");
+    const pk = base.picks || {};
+    const size = (rules.belly.sizes || {})[o.belly || rules.belly.size || "medium"] || rules.belly.sizes.medium;
+    const looks = [pk.color && cap(pk.color) + ".", pk.markings && `Markings: ${pk.markings}.`, pk.accessory && `${cap(p.they)} wears ${pk.accessory}.`,
+      o.char && o.char.desc && cap(o.char.desc.trim()).replace(/([^.])$/, "$1."), o.char && o.char.personality && `${cap(p.they)} is ${o.char.personality.trim().replace(/[.]+$/, "")} by nature.`].filter(Boolean).join(" ");
+    const setting = `${cap(pk.light || "soft natural light")}, ${pk.bg || "simple background"}.`;
+    const used = {};
+    const fillS = (t) => fill(t, p).replace(/\{is\}/g, "is").replace(/(he|she) swallows/g, "$1 swallows");
+    return beats.map((b, i) => {
+      const list = (getP(rules, "story." + b) || []).filter((x) => !(used[b] || []).includes(x));
+      const line = fillS(pick(list.length ? list : getP(rules, "story." + b), rnd) || "");
+      (used[b] = used[b] || []).push(line);
+      const [label, shot, sec] = BEAT[b];
+      const full = b === "after" || b === "end" || (b === "master" && /after swallowing|heavy/.test(line));
+      const belly = full ? ` ${cap(p.their)} belly is ${size.replace(/^an? /, "").replace(/ belly$/, "")}, ${pick(rules.belly.shape, rnd)} and ${pick(rules.belly.detail, rnd)}.` : b === "gulp" ? ` ${cap(p.their)} belly is starting to swell.` : "";
+      const subj = /^(cheeks|throat|belly|eyes)\b/.test(line) ? `${cap(p.their)} ${line.replace(/^(cheeks|throat|belly|eyes) /, "$1 ")}` : `${cap(p.they)} is ${line}`;
+      const sent = /^(cheeks|throat|belly|eyes)\b/.test(line) ? `${cap(p.they)} is caught mid-swallow: ${p.their} ${line}` : subj;
+      const text = tidy(`${rules.style.trim()} ${base.who}, with ${/^[aeiou]/i.test(pk.build || "") ? "an" : "a"} ${pk.build || "natural build"}. ${looks} ${sent}.${belly} Camera: ${shot}. ${setting} ${rules.closing && rules.closing.on ? rules.closing.text : ""}`);
+      return { arc: arc[0], arcName: arc[1], beat: b, label, shot, sec, action: cap(line), title: `${i + 1}. ${label}`, text, negative: rules.negative || "", seed: base.seed, species: base.species, gender: base.gender, form: base.form };
+    });
+  }
   function titleFor(sp, g, form) {
     const natural = sp.kind === "anthro" ? "anthro" : "feral";
     if (form && form !== natural) {
@@ -2553,7 +2642,7 @@ glowing eyes`);
   function learnWeight(score) { score = +score || 0; return score > 0 ? 1 + Math.min(score, 8) * 0.5 : score < 0 ? Math.pow(0.55, Math.min(-score, 6)) : 1; }
   function makePk(rules, rnd, paths, usedParts) {
     const fav = rules.boost || {}, off = rules.disabled || {}, learn = rules.learn || {};
-    const banned = (rules.banned || []).map((w) => String(w).toLowerCase().trim()).filter(Boolean);
+    const banned = (rules.banned || []).concat(rules.blacklist || []).map((w) => String(w).toLowerCase().trim()).filter(Boolean);
     return (path, list, key) => {
       if (paths && key) paths[key] = path;
       list = (list || []).filter((x) => !(off[path] || []).includes(x) && !banned.some((w) => x.toLowerCase().includes(w)));
@@ -2579,13 +2668,16 @@ glowing eyes`);
     const pk0 = makePk(rules, rnd, paths, opts.usedParts);
     let curKey = "";
     const pk = (path, list) => pk0(path, list, curKey);
-    const on = rules.species.filter((s) => s.on !== false && (!opts.form || opts.form === "random" || !s.forms || s.forms === "both" || s.forms === opts.form));
+    const on = rules.species.filter((s) => s.on !== false && !isBlocked(rules, s) && (!opts.form || opts.form === "random" || !s.forms || s.forms === "both" || s.forms === opts.form));
     if (!on.length) throw new Error("Turn on at least one species in Rules");
     const avoid = opts.avoid || new Set();
     let best = null;
     for (let tries = 0; tries < 40; tries++) {
       let sp;
-      if (opts.species && opts.species !== "random") sp = rules.species.find((s) => s.id === opts.species) || on[0];
+      const chosen = opts.species && opts.species !== "random" ? rules.species.find((s) => s.id === opts.species) : null;
+      if (chosen && isBlocked(rules, chosen)) throw new Error(chosen.title + " is on your blocked list (Rules → Blocked creatures)");
+      if (chosen) sp = chosen;
+      else if (opts.species && opts.species !== "random") sp = on[0];
       else {
         const total = on.reduce((a, s) => a + (+s.weight || 1), 0);
         let x = rnd() * total;
@@ -2681,7 +2773,7 @@ glowing eyes`);
     const mode = MODES.some((m) => m[0] === opts.mode) ? opts.mode : "vore";
     const ch = opts.char || null;
     const named = ch && ch.name ? `${who} named ${ch.name}` : who;
-    const looks = () => { const a = []; if (parts.color) a.push(cap(parts.color) + "."); if (parts.markings) a.push(`Markings: ${parts.markings}.`); if (parts.accessory) a.push(`${T} wears ${parts.accessory}.`); if (ch && ch.desc) a.push(ch.desc.trim().replace(/([^.])$/, "$1.")); return a; };
+    const looks = () => { const a = []; if (parts.color) a.push(cap(parts.color) + "."); if (parts.markings) a.push(`Markings: ${parts.markings}.`); if (parts.accessory) a.push(`${T} wears ${parts.accessory}.`); if (ch && ch.desc) a.push(cap(ch.desc.trim()).replace(/([^.])$/, "$1.")); if (ch && ch.personality) a.push(`${T} is ${ch.personality.trim().replace(/[.]+$/, "")} by nature.`); return a; };
     const pickN = (list, n) => { const a = (list || []).slice(), out = []; while (a.length && out.length < n) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); return out; };
     if (mode === "sheet") {
       // Main full-body view + a slightly different view + a character pose, often with a headshot — a little different every time.
@@ -2747,6 +2839,7 @@ glowing eyes`);
       s.push(`${T} ${fill(parts.role, p)}. Expression: ${exprTxt}.`);
       s.push(`${T} has ${belly}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
     }
+    if (mode === "vore" && ch && (ch.desc || ch.personality)) s.splice(1, 0, ...looks().filter((x) => !/^Markings:|wears /.test(x) && x !== cap(parts.color || "") + "."));
     const dropFirst = [];
     if (!useTpl && !["sheet", "expressions", "sizechart"].includes(mode)) { s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`); dropFirst.push(s.length - 1); }
     if (rules.extra && rules.extra.trim()) s.push(rules.extra.trim());
@@ -2776,7 +2869,7 @@ glowing eyes`);
     }
     const pre = (rules.prefix || "").trim(), tags = rules.sdTagsOn && (rules.sdTags || "").trim();
     const text = tidy(((pre ? pre + " " : "") + style + " " + body.join(" ") + (tags ? " " + tags : "")).replace(/\s*\n+\s*/g, " "));
-    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: (ch && ch.name ? ch.name + " · " : "") + titleFor(sp, g, form) + (mode !== "vore" ? " · " + MODES.find((m) => m[0] === mode)[1] : ""), mode, charId: ch ? ch.id : undefined, species: sp.id, form, negative, picks: parts, paths, seed: opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : seed, gender: g, text, key, createdAt: Date.now() };
+    return { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: (ch && ch.name ? ch.name + " · " : "") + titleFor(sp, g, form) + (mode !== "vore" ? " · " + MODES.find((m) => m[0] === mode)[1] : ""), mode, charId: ch ? ch.id : undefined, species: sp.id, form, negative, picks: parts, paths, seed: opts.seed && String(opts.seed).trim() ? String(opts.seed).trim() : seed, gender: g, text, key, who: named, style, createdAt: Date.now() };
   }
 
   function generateMany(rules, opts, n, history) {
@@ -2802,10 +2895,10 @@ glowing eyes`);
   }
 
   // ---------------------------------------------------------------- the synced "studio" document
-  const emptyStudio = () => ({ rules: {}, rulesAt: 0, notes: { text: "", at: 0 }, saved: {}, deleted: {}, presets: {}, chars: {} });
+  const emptyStudio = () => ({ rules: {}, rulesAt: 0, notes: { text: "", at: 0 }, saved: {}, deleted: {}, presets: {}, chars: {}, boards: {} });
   function norm(s) {
     s = s && typeof s === "object" ? s : {};
-    return { rules: s.rules || {}, rulesAt: +s.rulesAt || 0, notes: s.notes && typeof s.notes === "object" ? s.notes : { text: "", at: 0 }, saved: s.saved || {}, deleted: s.deleted || {}, presets: s.presets && typeof s.presets === "object" ? s.presets : {}, chars: s.chars && typeof s.chars === "object" ? s.chars : {} };
+    return { rules: s.rules || {}, rulesAt: +s.rulesAt || 0, notes: s.notes && typeof s.notes === "object" ? s.notes : { text: "", at: 0 }, saved: s.saved || {}, deleted: s.deleted || {}, presets: s.presets && typeof s.presets === "object" ? s.presets : {}, chars: s.chars && typeof s.chars === "object" ? s.chars : {}, boards: s.boards && typeof s.boards === "object" ? s.boards : {} };
   }
   function merge(a, b) {
     a = norm(a); b = norm(b);
@@ -2821,6 +2914,12 @@ glowing eyes`);
     out.rules = mergeRules(nr.rules || {}, or.rules || {}); out.rulesAt = Math.max(+a.rulesAt || 0, +b.rulesAt || 0);
     out.notes = (+b.notes.at || 0) > (+a.notes.at || 0) ? b.notes : a.notes;
     for (const src of [a.deleted, b.deleted]) for (const id in src) out.deleted[id] = Math.max(out.deleted[id] || 0, +src[id] || 0);
+    for (const id of new Set(Object.keys(a.boards).concat(Object.keys(b.boards)))) {
+      const x = a.boards[id], y = b.boards[id];
+      const c = !x ? y : !y ? x : (+y.updatedAt || 0) > (+x.updatedAt || 0) ? y : x;
+      if (!c || (out.deleted[id] && out.deleted[id] >= (+c.updatedAt || 0))) continue;
+      out.boards[id] = c;
+    }
     for (const id of new Set(Object.keys(a.chars).concat(Object.keys(b.chars)))) {
       const x = a.chars[id], y = b.chars[id];
       const c = !x ? y : !y ? x : (+y.updatedAt || 0) > (+x.updatedAt || 0) ? y : x;
@@ -2891,7 +2990,7 @@ glowing eyes`);
   }
   function fingerprint(s) {
     s = norm(s);
-    const str = s.rulesAt + "|" + (s.notes.at || 0) + "|" + Object.keys(s.saved).sort().map((k) => k + ":" + (s.saved[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.deleted).sort().join(",") + "|" + Object.keys(s.presets).sort().map((k) => k + ":" + (s.presets[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.chars).sort().map((k) => k + ":" + (s.chars[k].updatedAt || 0)).join(",");
+    const str = s.rulesAt + "|" + (s.notes.at || 0) + "|" + Object.keys(s.saved).sort().map((k) => k + ":" + (s.saved[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.deleted).sort().join(",") + "|" + Object.keys(s.presets).sort().map((k) => k + ":" + (s.presets[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.chars).sort().map((k) => k + ":" + (s.chars[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.boards).sort().map((k) => k + ":" + (s.boards[k].updatedAt || 0)).join(",");
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
     return (h >>> 0).toString(36);
@@ -2905,7 +3004,7 @@ glowing eyes`);
     const keys = [];
     for (const g of GROUPED) for (const grp of GROUPS) keys.push(g + "." + grp);
     keys.push("markings", "accessories", "cameras", "lighting", "atmosphere", "lipLick.text", "belly.shape", "belly.detail", "belly.motion");
-    keys.push("palette", "eyes", "modes.beforePanel", "modes.portraitPoses", "modes.cozyScenes", "modes.sheetViews", "modes.sheetPoses", "modes.sheetHeads", "modes.sheetBgs", "modes.sheetExtras");
+    keys.push("palette", "eyes", "modes.beforePanel", "modes.portraitPoses", "modes.cozyScenes", "modes.sheetViews", "modes.sheetPoses", "modes.sheetHeads", "modes.sheetBgs", "modes.sheetExtras", "story.setup", "story.stalk", "story.tease", "story.gulp", "story.master", "story.after", "story.end");
     for (const sp of rules.species) keys.push("colors." + sp.id);
     for (const sp of rules.species) keys.push("patterns." + sp.id);
     return keys;
@@ -2937,6 +3036,13 @@ glowing eyes`);
     "modes.sheetPoses": "Character sheet: the character pose (e.g. \"a smug pose, lounging\")",
     "modes.sheetHeads": "Character sheet: the headshot (e.g. \"a headshot close-up with a smug grin\")",
     "modes.sheetBgs": "Character sheet: background (e.g. \"soft light-grey background\")",
+    "story.setup": "Storyboard: opening beat, before anything happens (e.g. \"spotting {their} prey across a clearing\")",
+    "story.stalk": "Storyboard: approaching the prey (e.g. \"creeping closer, low to the ground\")",
+    "story.tease": "Storyboard: anthro teasing the prey before the gulp",
+    "story.gulp": "Storyboard: the swallow itself — keep it non-graphic",
+    "story.master": "Storyboard: horse with {their} Master (before / during / after)",
+    "story.after": "Storyboard: right after — the full, moving belly",
+    "story.end": "Storyboard: ending beat (nap, waddle, smug look)",
     "modes.sheetExtras": "An extra element on a character sheet (e.g. \"a close-up of the eyes\")"
   };
   const GROUP_HELP = { anthro: "anthros (teasing / controlling)", horse: "horses (have swallowed their Master; heavy, grounded)", hunt: "big cats, wolves, bears and other ferals (showing off after swallowing their prey)", raptor: "raptors, dinosaurs, dragons and crocodiles" };
@@ -3087,7 +3193,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     const out = { lock: {} };
     // creature: the longest name found
     let best = null;
-    for (const sp of rules.species) for (const n of [sp.title, sp.noun].filter(Boolean)) {
+    for (const sp of rules.species.filter((x) => !isBlocked(rules, x))) for (const n of [sp.title, sp.noun].filter(Boolean)) {
       const nn = n.toLowerCase().replace(/^anthro /, "");
       const m = new RegExp("\\b" + nn.replace(/[-]/g, "[- ]?") + "s?\\b").exec(t);
       // the first creature mentioned wins (longer name if two start at the same place)
@@ -3131,8 +3237,571 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     return out;
   }
 
-  root.BDA_PROMPTS = { seeded, newSeed, parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, mergeRules, MODES, fingerprint, clone };
+  root.BDA_PROMPTS = { seeded, newSeed, parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, mergeRules, MODES, ARCS, storyPanels, speciesIcon, isBlocked, fingerprint, clone };
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
+
+;
+// Better DeviantArt — 🎬 Storyboard (a tab in Prompt Studio).
+// Build a storyboard from Library pictures, new pictures or empty sketch panels, generate vore story beats
+// as prompts, preview it as an animatic, and export it for FlipaClip: an animatic video (FlipaClip → ⋯ → Add Video
+// puts it on its own layer), each panel as a picture (⋯ → Add Image), a ZIP with frame-numbered panels and a timing
+// sheet, a storyboard sheet, and a board file you can save on your tablet and load again later.
+(function (root) {
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const uid = (p) => (p || "b") + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const CANVAS = [["1920x1080", "1920 × 1080 · landscape HD (16:9)"], ["1280x720", "1280 × 720 · landscape (16:9)"], ["1080x1920", "1080 × 1920 · portrait (9:16)"], ["1080x1080", "1080 × 1080 · square"],
+    ["2048x1536", "2048 × 1536 · iPad landscape (4:3)"], ["1536x2048", "1536 × 2048 · iPad portrait (3:4)"], ["1440x1080", "1440 × 1080 · classic TV (4:3)"], ["custom", "Custom size…"]];
+  const FPS = [6, 8, 10, 12, 15, 24, 30];
+  const SHOTS = ["", "wide establishing shot", "wide shot", "full-body shot", "medium shot", "medium close-up", "close-up", "extreme close-up", "over-the-shoulder shot", "low angle", "high angle", "bird's-eye view", "POV shot"];
+  const DEF_EX = { size: "1920x1080", w: 1920, h: 1080, fps: 12, fit: "contain", bg: "#ffffff", fade: 4, captions: true, numbers: true, guides: false, quality: "high", fmt: "png", every: false };
+
+  // ---- pictures added straight to a board that aren't in the Library live on this device only
+  let dbp = null;
+  function idb() {
+    if (!dbp) dbp = new Promise((ok, bad) => { const r = indexedDB.open("bda-storyboard", 1); r.onupgradeneeded = () => r.result.createObjectStore("img"); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
+    return dbp;
+  }
+  const idbDo = async (mode, fn) => { const d = await idb(); return new Promise((ok, bad) => { const t = d.transaction("img", mode); const q = fn(t.objectStore("img")); t.oncomplete = () => ok(q && q.result); t.onerror = () => bad(t.error); }); };
+  const localPut = (id, blob) => idbDo("readwrite", (s) => s.put(blob, id));
+  const localGet = (id) => idbDo("readonly", (s) => s.get(id));
+  const localUrls = new Map();
+  async function localUrl(id) { if (localUrls.has(id)) return localUrls.get(id); const b = await localGet(id).catch(() => null); const u = b ? URL.createObjectURL(b) : ""; localUrls.set(id, u); return u; }
+
+  // ---- tiny ZIP writer (stored, no compression — pictures are already compressed)
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (u8) => { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  async function makeZip(files) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    let off = 0;
+    for (const f of files) {
+      const data = f.data instanceof Blob ? new Uint8Array(await f.data.arrayBuffer()) : typeof f.data === "string" ? enc.encode(f.data) : f.data;
+      const name = enc.encode(f.name), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + data.length;
+    }
+    const csize = central.reduce((a, b) => a + b.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+    return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), { type: "application/zip" });
+  }
+
+  // Save a file: the iPad share sheet ("Save Video", "Save N Images", "Save to Files") or a download.
+  async function deliver(files, toast) {
+    files = [].concat(files);
+    try {
+      if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); return true; }
+    } catch (e) { if (e && e.name === "AbortError") return false; }
+    for (const f of files) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.target = "_self";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); await sleep(250);
+    }
+    toast && toast(files.length === 1 ? "Saved " + files[0].name : `Saved ${files.length} files`);
+    return true;
+  }
+
+  function create(box, api) {
+    const { toast, copy, P } = api;
+    let view = sessionStorage.getItem("bda.sbView") || "";
+    let busy = false;
+    const boards = () => api.studio().boards || {};
+    const board = () => boards()[view] || null;
+    const ex = (b) => Object.assign({}, DEF_EX, b.ex || {});
+    const fpsOf = (b) => Math.max(1, Math.min(30, +ex(b).fps || 12));
+    const framesOf = (b, p) => Math.max(1, Math.round((+p.sec || 1) * fpsOf(b)));
+    const totalFrames = (b) => b.panels.reduce((a, p) => a + framesOf(b, p), 0);
+    let saveT = null;
+    function save(b, now) {
+      b.updatedAt = Date.now();
+      api.setBoard(b);
+      clearTimeout(saveT);
+      saveT = setTimeout(() => api.persist(), now ? 0 : 500);
+    }
+    const libItems = () => (api.lib && api.lib.items ? api.lib.items() : []);
+    const libItem = (id) => libItems().find((x) => x.id === id);
+
+    async function panelThumb(p) {
+      if (p.localId) return localUrl(p.localId);
+      if (p.imgId) { const it = libItem(p.imgId); return it ? api.lib.thumb(it) : ""; }
+      return "";
+    }
+    async function panelBitmap(p, maxSide) {
+      const urls = [];
+      try {
+        if (p.localId) { const b = await localGet(p.localId); if (b) return await createImageBitmap(b); }
+        if (p.imgId) { const it = libItem(p.imgId); if (it) { const full = api.lib.full ? await api.lib.full(it).catch(() => "") : ""; if (full) urls.push(full); urls.push(api.lib.thumb(it)); } }
+      } catch (e) {}
+      for (const u of urls) {
+        if (!u) continue;
+        try { const r = await fetch(u, { referrerPolicy: "no-referrer" }); if (r.ok) { const bm = await createImageBitmap(await r.blob()); if (bm.width) return bm; } } catch (e) {}
+      }
+      return null;
+    }
+
+    // ------------------------------------------------------------------ views
+    function render() {
+      sessionStorage.setItem("bda.sbView", view || "");
+      if (view && board()) return renderBoard();
+      view = "";
+      const list = Object.values(boards()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      box.innerHTML = `<div class="bst-sec"><div class="bst-row" style="justify-content:space-between"><h3 style="margin:0">🎬 Storyboards <span class="bst-saved">${list.length}</span></h3>
+          <div class="bst-row" style="margin:0"><label class="bst-btn" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:inherit">📥 Open board file<input type="file" accept=".json,.bdaboard,application/json" data-sbimport hidden></label><button class="bst-btn a" data-sb="new">＋ New storyboard</button></div></div>
+        <p>Plan a scene panel by panel with your saved pictures, new ones or empty sketch panels, let it write a vore story for you, then send it to FlipaClip as an animatic to animate over.</p></div>
+        <div class="sb-boards">${list.map((b) => `<div class="bst-card sb-bcard" data-bid="${b.id}"><div class="sb-bthumb" data-bthumb="${b.id}"></div>
+          <h4>${esc(b.name || "Untitled")} <small>${b.panels.length} panel${b.panels.length === 1 ? "" : "s"} · ${(totalFrames(b) / fpsOf(b)).toFixed(1)} s · ${ex(b).w}×${ex(b).h} @ ${fpsOf(b)} fps</small></h4>
+          <div class="bst-row"><button class="bst-btn a sm" data-sb="open">Open</button><button class="bst-btn sm" data-sb="dupb">Duplicate</button><button class="bst-btn sm danger" data-sb="delb">Delete</button></div></div>`).join("") || `<div class="bst-empty">No storyboards yet. Tap <b>＋ New storyboard</b>.</div>`}</div>`;
+      list.forEach(async (b) => { const p = b.panels.find((q) => q.imgId || q.localId); const el = box.querySelector(`[data-bthumb="${b.id}"]`); if (p && el) { const u = await panelThumb(p); if (u) el.style.backgroundImage = `url("${u.replace(/"/g, "%22")}")`; } });
+      const fi = box.querySelector("[data-sbimport]"); fi.onchange = () => fi.files[0] && importBoard(fi.files[0]);
+    }
+
+    function renderBoard() {
+      const b = board(), e = ex(b), fps = fpsOf(b);
+      const chars = Object.values(api.studio().chars || {});
+      const rules = api.rules();
+      let start = 0;
+      const rows = b.panels.map((p) => { const n = framesOf(b, p); const r = [start + 1, start + n]; start += n; return r; });
+      box.innerHTML = `<div class="sb">
+        <div class="sb-top"><button class="bst-btn sm" data-sb="back">← Boards</button><input type="text" data-bf="name" value="${esc(b.name || "")}" placeholder="Storyboard name">
+          <span class="bst-saved">${b.panels.length} panels · ${totalFrames(b)} frames · ${(totalFrames(b) / fps).toFixed(1)} s @ ${fps} fps</span><button class="bst-btn a" data-sb="preview"${b.panels.length ? "" : " disabled"}>▶ Preview</button></div>
+
+        <details class="bst-box sb-gen"${b.panels.length ? "" : " open"}><summary>✦ Story generator <span class="bst-saved">writes vore story panels with matching prompts</span></summary>
+          <div class="bst-ctl" style="margin-top:8px">
+            <div><label>Story</label><select data-g="arc"><option value="">Pick for the creature</option>${P.ARCS.map((a) => `<option value="${a[0]}"${b.gen && b.gen.arc === a[0] ? " selected" : ""}>${esc(a[1])}</option>`).join("")}</select></div>
+            <div><label>Panels</label><select data-g="n">${[3, 4, 5, 6, 8, 10, 12].map((n) => `<option${(b.gen && +b.gen.n === n) || (!b.gen && n === 5) ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+            <div><label>Character</label><select data-g="char"><option value="">Random creature</option>${chars.map((c) => `<option value="${esc(c.id)}"${b.gen && b.gen.char === c.id ? " selected" : ""}>👤 ${esc(c.name || "Unnamed")}</option>`).join("")}</select></div>
+            <div><label>Creature (if random)</label><select data-g="species"><option value="random">🎲 Any</option>${rules.species.filter((s) => s.on !== false && !P.isBlocked(rules, s)).map((s) => `<option value="${esc(s.id)}"${b.gen && b.gen.species === s.id ? " selected" : ""}>${P.speciesIcon(s)} ${esc(s.title)}</option>`).join("")}</select></div>
+            <div><label>Belly after</label><select data-g="belly">${Object.keys(rules.belly.sizes).map((k) => `<option value="${k}"${(b.gen && b.gen.belly ? b.gen.belly : rules.belly.size) === k ? " selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></div>
+          </div>
+          <div class="bst-row"><button class="bst-btn a" data-sb="genadd">✦ Add story panels</button>${b.panels.length ? `<button class="bst-btn" data-sb="genreplace">Replace all panels</button>` : ""}<span class="bst-saved">Same character, colors and setting in every panel. Add more beats with ＋ Key (Storyboard lists).</span></div>
+        </details>
+
+        <div class="sb-panels">${b.panels.map((p, i) => `<div class="sb-panel" data-pid="${p.id}">
+          <div class="sb-ph" data-pick style="aspect-ratio:${e.w}/${e.h}"><span class="sb-num">${i + 1}</span><span class="sb-fr">f ${rows[i][0]}–${rows[i][1]}</span>
+            <div class="sb-empty"><b>${esc(p.label || "Sketch panel")}</b><span>${esc(p.shot || "")}</span><small>Tap to add a picture</small></div></div>
+          <div class="sb-body">
+            <input type="text" data-pf="label" value="${esc(p.label || "")}" placeholder="Panel title (e.g. The gulp)">
+            <div class="sb-dur"><button class="bst-btn sm" data-sb="dur-">−</button><input type="number" step="0.25" min="0.1" data-pf="sec" value="${+p.sec || 1}"><span>s = ${framesOf(b, p)} fr</span><button class="bst-btn sm" data-sb="dur+">＋</button>
+              <select data-pf="trans" title="How this panel starts"><option value="cut"${p.trans !== "fade" ? " selected" : ""}>Cut</option><option value="fade"${p.trans === "fade" ? " selected" : ""}>Fade in</option></select></div>
+            <select data-pf="shot">${SHOTS.concat(p.shot && !SHOTS.includes(p.shot) ? [p.shot] : []).map((s) => `<option value="${esc(s)}"${(p.shot || "") === s ? " selected" : ""}>${s ? esc(s[0].toUpperCase() + s.slice(1)) : "Shot / camera…"}</option>`).join("")}</select>
+            <textarea rows="2" data-pf="action" placeholder="What happens (notes for animating)">${esc(p.action || "")}</textarea>
+            <details class="sb-prompt"${p.text ? "" : ""}><summary>Prompt ${p.text ? "✓" : "(none)"}</summary><textarea rows="5" data-pf="text" placeholder="Image prompt for this panel">${esc(p.text || "")}</textarea>
+              <div class="bst-row"><button class="bst-btn sm" data-sb="pcopy">Copy</button><button class="bst-btn sm a2" data-sb="pperch">▶ Perchance</button></div></details>
+            <div class="sb-acts"><button data-sb="pick" title="Pick from Library">🖼</button><label title="New picture">⬆<input type="file" accept="image/*" data-pfile hidden></label>${p.imgId || p.localId ? `<button data-sb="noimg" title="Remove picture">⊘</button>` : ""}<button data-sb="left" title="Move left"${i ? "" : " disabled"}>◀</button><button data-sb="right" title="Move right"${i < b.panels.length - 1 ? "" : " disabled"}>▶</button><button data-sb="pdup" title="Duplicate">⧉</button><button data-sb="pdel" title="Delete">✕</button></div>
+          </div></div>`).join("")}
+          <div class="sb-add"><button class="bst-btn" data-sb="addblank">＋ Sketch panel</button><button class="bst-btn" data-sb="addlib">＋ From Library</button><label class="bst-btn" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:inherit">⬆ New pictures<input type="file" accept="image/*" multiple data-addfiles hidden></label></div>
+        </div>
+
+        <div class="bst-sec sb-export"><h3>📤 Send to FlipaClip</h3>
+          <p>Match these to your FlipaClip project (canvas size and frames per second — FlipaClip goes up to 30 fps; 12 is the animation standard).</p>
+          <div class="bst-ctl">
+            <div><label>Canvas</label><select data-ex="size">${CANVAS.map(([v, t]) => `<option value="${v}"${e.size === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+            ${e.size === "custom" ? `<div><label>Width</label><input type="number" min="64" max="4096" data-ex="w" value="${e.w}"></div><div><label>Height</label><input type="number" min="64" max="4096" data-ex="h" value="${e.h}"></div>` : ""}
+            <div><label>Frames per second</label><select data-ex="fps">${FPS.map((f) => `<option value="${f}"${fps === f ? " selected" : ""}>${f} fps${f === 12 ? " (standard)" : ""}</option>`).join("")}</select></div>
+            <div><label>Pictures</label><select data-ex="fit"><option value="contain"${e.fit === "contain" ? " selected" : ""}>Fit whole picture</option><option value="cover"${e.fit === "cover" ? " selected" : ""}>Fill the frame (crop)</option></select></div>
+            <div><label>Background</label><input type="color" data-ex="bg" value="${esc(e.bg)}"></div>
+            <div><label>Fade length</label><select data-ex="fade">${[2, 4, 6, 8, 12].map((f) => `<option value="${f}"${+e.fade === f ? " selected" : ""}>${f} frames</option>`).join("")}</select></div>
+            <div><label>Video quality</label><select data-ex="quality">${[["low", "Small file"], ["med", "Medium"], ["high", "High"]].map(([v, t]) => `<option value="${v}"${e.quality === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+            <div><label>Frame pictures</label><select data-ex="fmt"><option value="png"${e.fmt === "png" ? " selected" : ""}>PNG (sharp)</option><option value="jpg"${e.fmt === "jpg" ? " selected" : ""}>JPEG (smaller)</option></select></div>
+          </div>
+          <div class="sb-checks">${[["captions", "Panel notes on the picture"], ["numbers", "Panel & frame numbers"], ["guides", "Safe-area guides"], ["every", "ZIP: every single frame (big)"]].map(([k, t]) => `<label><input type="checkbox" data-exc="${k}"${e[k] ? " checked" : ""}> ${t}</label>`).join("")}</div>
+          <div class="bst-row sb-outs">
+            <button class="bst-btn a" data-sb="video"${b.panels.length ? "" : " disabled"}>🎬 Animatic video</button>
+            <button class="bst-btn" data-sb="photos"${b.panels.length ? "" : " disabled"}>🖼 Panels as pictures</button>
+            <button class="bst-btn" data-sb="zip"${b.panels.length ? "" : " disabled"}>🗂 ZIP for FlipaClip</button>
+            <button class="bst-btn" data-sb="sheet"${b.panels.length ? "" : " disabled"}>📄 Storyboard sheet</button>
+            <button class="bst-btn" data-sb="file">💾 Board file</button>
+          </div>
+          <div class="sb-prog" data-prog hidden><div><i></i></div><span></span></div>
+          <details class="bst-d" style="margin-top:10px"><summary>How to animate it in FlipaClip</summary><ol class="sb-steps">
+            <li>Tap <b>🎬 Animatic video</b> and choose <b>Save Video</b> (or Save to Files).</li>
+            <li>In FlipaClip make a new project with the <b>same canvas</b> (${e.w} × ${e.h}) and <b>${fps} fps</b>.</li>
+            <li>On the first frame tap <b>⋯ → Add Video</b>, pick the animatic and press ✓ — it goes on its own layer.</li>
+            <li>Lower that layer's opacity, add a new layer on top and animate over it, frame by frame. The frame numbers in the corner match FlipaClip's frames.</li>
+            <li>For a single panel as a still, use <b>🖼 Panels as pictures</b> → Save Images, then <b>⋯ → Add Image</b> on that panel's first frame (see the timing list below).</li>
+            <li>Hide or delete the animatic layer when you're done. Keep the <b>💾 Board file</b> to come back and change the storyboard later.</li></ol></details>
+          <details class="bst-d"><summary>Timing list (which FlipaClip frames each panel covers)</summary><div class="sb-timing">${b.panels.map((p, i) => `<div><b>${i + 1}. ${esc(p.label || "Panel")}</b><span>frames ${rows[i][0]}–${rows[i][1]} · ${framesOf(b, p)} fr · ${(+p.sec || 1)} s${p.trans === "fade" ? " · fade in" : ""}</span></div>`).join("") || "<span class='bst-saved'>No panels yet.</span>"}</div></details>
+        </div></div>`;
+      // thumbnails
+      b.panels.forEach(async (p) => {
+        const el = box.querySelector(`[data-pid="${p.id}"] .sb-ph`); if (!el) return;
+        const u = await panelThumb(p);
+        if (u) { el.classList.add("has"); el.style.backgroundImage = `url("${u.replace(/"/g, "%22")}")`; el.style.backgroundSize = e.fit === "cover" ? "cover" : "contain"; el.style.backgroundColor = e.bg; }
+      });
+      box.querySelectorAll("[data-pfile]").forEach((fi) => { fi.onchange = async () => { const f = fi.files[0]; if (!f) return; const pid = fi.closest("[data-pid]").dataset.pid; await attachFile(pid, f); }; });
+      const af = box.querySelector("[data-addfiles]"); af.onchange = async () => { const fs = [...af.files]; for (const f of fs) { const p = newPanel({ label: f.name.replace(/\.[^.]+$/, "").slice(0, 40) }); b.panels.push(p); save(b); await attachFile(p.id, f, true); } render(); };
+    }
+
+    const newPanel = (o) => Object.assign({ id: uid("p"), label: "", sec: 1.5, trans: "cut", shot: "", action: "", text: "", negative: "" }, o || {});
+
+    async function attachFile(pid, file, quiet) {
+      const b = board(); const p = b.panels.find((q) => q.id === pid); if (!p) return;
+      toast("Adding picture…");
+      try {
+        let id = null;
+        if (api.lib && api.lib.upload) { try { id = await api.lib.upload(file); } catch (e) { id = null; } }
+        if (id) { p.imgId = id; delete p.localId; }
+        else { const lid = uid("l"); await localPut(lid, file); p.localId = lid; delete p.imgId; }
+        save(b, true); if (!quiet) render();
+        toast(id ? "Added (also saved in your Library)" : "Added (kept on this device)");
+      } catch (e) { toast("Couldn't add that picture", true); }
+    }
+
+    // ------------------------------------------------------------------ Library picker
+    function pickFromLibrary(multi, done) {
+      const items = libItems().filter((it) => !(it.media === "video"));
+      if (!items.length) return toast(api.lib ? "Your Library has no pictures yet" : "Library not available here", true);
+      const ov = document.createElement("div"); ov.className = "bst-qa bst sb-picker";
+      const sel = new Set();
+      ov.innerHTML = `<div class="bst-qa-in" style="width:min(900px,100%)"><div class="bst-qa-h"><b>${multi ? "Pick pictures (one panel each)" : "Pick a picture"}</b><button class="bst-btn sm" data-q="x">✕</button></div>
+        <input type="search" data-q="find" placeholder="Search title, artist, tag…"><div class="sb-grid"></div>
+        ${multi ? `<div class="bst-row"><button class="bst-btn a" data-q="ok">Add 0</button></div>` : ""}</div>`;
+      document.body.appendChild(ov);
+      const grid = ov.querySelector(".sb-grid");
+      const draw = (q) => {
+        q = (q || "").toLowerCase();
+        grid.innerHTML = items.filter((it) => !q || [it.title, it.artist, (it.tags || []).join(" "), it.category].join(" ").toLowerCase().includes(q)).slice(0, 300)
+          .map((it) => `<button data-iid="${esc(it.id)}" class="${sel.has(it.id) ? "on" : ""}" title="${esc(it.title || "")}"><img loading="lazy" src="${esc(api.lib.thumb(it))}" alt="" referrerpolicy="no-referrer"></button>`).join("");
+      };
+      draw("");
+      ov.querySelector('[data-q="find"]').oninput = (e2) => draw(e2.target.value);
+      ov.addEventListener("click", (e2) => {
+        if (e2.target === ov || e2.target.closest('[data-q="x"]')) return ov.remove();
+        const t = e2.target.closest("[data-iid]");
+        if (t) { if (!multi) { ov.remove(); return done([t.dataset.iid]); } if (sel.has(t.dataset.iid)) sel.delete(t.dataset.iid); else sel.add(t.dataset.iid); t.classList.toggle("on"); ov.querySelector('[data-q="ok"]').textContent = `Add ${sel.size}`; return; }
+        if (e2.target.closest('[data-q="ok"]')) { ov.remove(); done([...sel]); }
+      });
+    }
+
+    // ------------------------------------------------------------------ drawing
+    function wrap(ctx, text, x, y, maxW, lh, maxLines) {
+      const words = String(text || "").split(/\s+/); let line = "", n = 0;
+      for (let i = 0; i < words.length; i++) {
+        const t = line ? line + " " + words[i] : words[i];
+        if (ctx.measureText(t).width > maxW && line) { ctx.fillText(n === maxLines - 1 ? line + " …" : line, x, y + n * lh); n++; line = words[i]; if (n >= maxLines) return n; }
+        else line = t;
+      }
+      if (line) { ctx.fillText(line, x, y + n * lh); n++; }
+      return n;
+    }
+    function drawPanel(ctx, W, H, b, p, i, bm, frameNo, alpha) {
+      const e = ex(b);
+      ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
+      ctx.fillStyle = e.bg; ctx.fillRect(0, 0, W, H);
+      const u = Math.min(W, H) / 1080;
+      if (bm) {
+        const k = e.fit === "cover" ? Math.max(W / bm.width, H / bm.height) : Math.min(W / bm.width, H / bm.height);
+        const w = bm.width * k, h = bm.height * k;
+        ctx.drawImage(bm, (W - w) / 2, (H - h) / 2, w, h);
+      } else {
+        ctx.strokeStyle = "#9aa6ad"; ctx.lineWidth = 4 * u; ctx.setLineDash([18 * u, 12 * u]); ctx.strokeRect(40 * u, 40 * u, W - 80 * u, H - 80 * u); ctx.setLineDash([]);
+        ctx.fillStyle = "#5b6870"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = `700 ${Math.round(150 * u)}px system-ui, sans-serif`; ctx.fillText(String(i + 1), W / 2, H / 2 - 120 * u);
+        ctx.font = `700 ${Math.round(52 * u)}px system-ui, sans-serif`; ctx.fillText(p.label || "Sketch panel", W / 2, H / 2 + 10 * u);
+        ctx.font = `${Math.round(36 * u)}px system-ui, sans-serif`; if (p.shot) ctx.fillText(p.shot, W / 2, H / 2 + 70 * u);
+        ctx.font = `${Math.round(30 * u)}px system-ui, sans-serif`; ctx.textBaseline = "top"; wrap(ctx, p.action, W / 2, H / 2 + 120 * u, W * 0.75, 40 * u, 4);
+        ctx.textAlign = "left";
+      }
+      ctx.restore();
+      if (alpha != null && alpha < 1) return;
+      if (e.guides) { ctx.save(); ctx.strokeStyle = "rgba(255,0,90,.55)"; ctx.lineWidth = 2 * u; ctx.setLineDash([10 * u, 8 * u]); ctx.strokeRect(W * 0.05, H * 0.05, W * 0.9, H * 0.9); ctx.strokeStyle = "rgba(0,160,255,.5)"; ctx.strokeRect(W * 0.1, H * 0.1, W * 0.8, H * 0.8); ctx.restore(); }
+      if (e.captions && (p.label || p.action || p.shot)) {
+        ctx.save(); ctx.font = `${Math.round(30 * u)}px system-ui, sans-serif`;
+        const lines = [[p.label, p.shot].filter(Boolean).join(" · "), p.action].filter(Boolean);
+        const bh = (lines.length > 1 ? 104 : 60) * u + (p.action && p.action.length > 90 ? 38 * u : 0);
+        ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(0, H - bh, W, bh);
+        ctx.fillStyle = "#fff"; ctx.textBaseline = "top";
+        ctx.font = `700 ${Math.round(30 * u)}px system-ui, sans-serif`; ctx.fillText(lines[0] || "", 24 * u, H - bh + 14 * u);
+        if (lines[1]) { ctx.font = `${Math.round(28 * u)}px system-ui, sans-serif`; wrap(ctx, lines[1], 24 * u, H - bh + 56 * u, W - 48 * u, 36 * u, 2); }
+        ctx.restore();
+      }
+      if (e.numbers) {
+        ctx.save(); const t = `#${i + 1}${frameNo ? "  ·  f " + frameNo : ""}`;
+        ctx.font = `700 ${Math.round(30 * u)}px ui-monospace, monospace`; const w = ctx.measureText(t).width + 28 * u;
+        ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(16 * u, 16 * u, w, 48 * u); ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(t, 30 * u, 40 * u); ctx.restore();
+      }
+    }
+    async function loadAll(b, onStep) {
+      const out = [];
+      for (let i = 0; i < b.panels.length; i++) { onStep && onStep(i); out.push(await panelBitmap(b.panels[i])); }
+      return out;
+    }
+    // where global frame f (0-based) falls
+    function locate(b, f) {
+      let s = 0;
+      for (let i = 0; i < b.panels.length; i++) { const n = framesOf(b, b.panels[i]); if (f < s + n) return [i, f - s]; s += n; }
+      return [b.panels.length - 1, 0];
+    }
+    function drawFrame(ctx, W, H, b, bms, f) {
+      const [i, k] = locate(b, f), p = b.panels[i], F = Math.min(+ex(b).fade || 4, framesOf(b, p));
+      if (p.trans === "fade" && i > 0 && k < F) { drawPanel(ctx, W, H, b, b.panels[i - 1], i - 1, bms[i - 1], 0); drawPanel(ctx, W, H, b, p, i, bms[i], 0, (k + 1) / (F + 1)); overlay(ctx, W, H, b, p, i, f + 1); }
+      else drawPanel(ctx, W, H, b, p, i, bms[i], f + 1);
+    }
+    function overlay(ctx, W, H, b, p, i, frameNo) { const e = ex(b); if (!e.numbers) return; const u = Math.min(W, H) / 1080; ctx.save(); const t = `#${i + 1}  ·  f ${frameNo}`; ctx.font = `700 ${Math.round(30 * u)}px ui-monospace, monospace`; const w = ctx.measureText(t).width + 28 * u; ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(16 * u, 16 * u, w, 48 * u); ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(t, 30 * u, 40 * u); ctx.restore(); }
+
+    const fname = (b, ext) => ((b.name || "storyboard").replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-") || "storyboard") + ext;
+    const canvasFor = (b) => { const e = ex(b); const c = document.createElement("canvas"); c.width = Math.round(e.w); c.height = Math.round(e.h); return c; };
+    const toBlob = (c, type, q) => new Promise((ok) => c.toBlob(ok, type, q));
+    function progress(t, frac) {
+      const el = box.querySelector("[data-prog]"); if (!el) return;
+      el.hidden = frac == null; if (frac == null) return;
+      el.querySelector("i").style.width = Math.round(frac * 100) + "%"; el.querySelector("span").textContent = t;
+    }
+    async function run(fn) {
+      if (busy) return toast("Still working on the last export…", true);
+      busy = true;
+      try { await fn(); } catch (e) { toast(e.message || String(e), true); }
+      busy = false; progress("", null);
+    }
+
+    async function exportVideo() {
+      const b = board(), e = ex(b), fps = fpsOf(b);
+      if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error("This browser can't record video — use 🗂 ZIP or 🖼 Panels instead");
+      const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+      const mime = types.find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+      const bms = await loadAll(b, (i) => progress(`Loading picture ${i + 1} of ${b.panels.length}…`, i / b.panels.length * 0.1));
+      const c = canvasFor(b), ctx = c.getContext("2d");
+      drawFrame(ctx, c.width, c.height, b, bms, 0);
+      const stream = c.captureStream(fps);
+      const rate = { low: 2e6, med: 5e6, high: 10e6 }[e.quality] || 5e6;
+      const rec = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: rate }, mime ? { mimeType: mime } : {}));
+      const chunks = []; rec.ondataavailable = (ev) => ev.data && ev.data.size && chunks.push(ev.data);
+      const stopped = new Promise((ok) => (rec.onstop = ok));
+      const N = totalFrames(b);
+      rec.start(250);
+      const t0 = performance.now(), step = 1000 / fps;
+      for (let f = 0; f < N; f++) {
+        drawFrame(ctx, c.width, c.height, b, bms, f);
+        progress(`Recording frame ${f + 1} of ${N} (plays in real time)…`, 0.1 + 0.9 * (f / N));
+        const wait = t0 + (f + 1) * step - performance.now();
+        await sleep(Math.max(0, wait));
+      }
+      await sleep(step * 2);
+      rec.stop(); await stopped;
+      stream.getTracks().forEach((t) => t.stop());
+      const type = (rec.mimeType || mime || "video/webm").split(";")[0];
+      const file = new File(chunks, fname(b, type.includes("mp4") ? ".mp4" : ".webm"), { type });
+      progress("Done", 1);
+      await deliver(file, toast);
+      if (!type.includes("mp4")) toast("Saved as WebM — if FlipaClip won't take it, use 🗂 ZIP or 🖼 Panels as pictures", true);
+    }
+
+    async function renderPanelsFiles(b, bms, opts) {
+      const e = ex(b), type = e.fmt === "jpg" ? "image/jpeg" : "image/png", ext = e.fmt === "jpg" ? ".jpg" : ".png";
+      const c = canvasFor(b), ctx = c.getContext("2d"); const files = []; let s = 0;
+      for (let i = 0; i < b.panels.length; i++) {
+        const p = b.panels[i], n = framesOf(b, p);
+        drawPanel(ctx, c.width, c.height, b, p, i, bms[i], s + 1);
+        const name = `${String(i + 1).padStart(2, "0")}_frames-${String(s + 1).padStart(4, "0")}-${String(s + n).padStart(4, "0")}_${(p.label || "panel").replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-").slice(0, 30) || "panel"}${ext}`;
+        files.push(new File([await toBlob(c, type, 0.9)], (opts && opts.prefix ? opts.prefix : "") + name, { type }));
+        s += n; progress(`Panel ${i + 1} of ${b.panels.length}…`, 0.2 + 0.6 * (i / b.panels.length));
+      }
+      return files;
+    }
+    function timingText(b) {
+      const e = ex(b); let s = 0;
+      return `${b.name || "Storyboard"}\nCanvas ${e.w} x ${e.h} · ${fpsOf(b)} fps · ${totalFrames(b)} frames (${(totalFrames(b) / fpsOf(b)).toFixed(2)} s)\n\n` +
+        b.panels.map((p, i) => { const n = framesOf(b, p); const t = `${i + 1}. ${p.label || "Panel"} — frames ${s + 1}-${s + n} (${n} fr, ${+p.sec || 1} s)${p.trans === "fade" ? ", fade in" : ""}${p.shot ? "\n   Shot: " + p.shot : ""}${p.action ? "\n   Action: " + p.action : ""}${p.text ? "\n   Prompt: " + p.text : ""}`; s += n; return t; }).join("\n\n") +
+        `\n\nFlipaClip:\n1. New project, canvas ${e.w} x ${e.h}, ${fpsOf(b)} fps.\n2. On frame 1: ⋯ → Add Video → the animatic (it goes on its own layer). Or add each panel picture with ⋯ → Add Image on its first frame (numbers above).\n3. Lower the reference layer's opacity, add a layer on top and animate.\n`;
+    }
+    async function exportPhotos() {
+      const b = board(); const bms = await loadAll(b, (i) => progress(`Loading picture ${i + 1}…`, i / b.panels.length * 0.2));
+      const files = await renderPanelsFiles(b, bms);
+      progress("Done", 1); await deliver(files, toast);
+    }
+    async function exportZip() {
+      const b = board(), e = ex(b); const bms = await loadAll(b, (i) => progress(`Loading picture ${i + 1}…`, i / b.panels.length * 0.2));
+      const files = (await renderPanelsFiles(b, bms, { prefix: "panels/" })).map((f) => ({ name: f.name, data: f }));
+      if (e.every) {
+        const N = totalFrames(b); if (N > 900) throw new Error(`That's ${N} frames — too many for one ZIP. Turn off “every single frame” or lower the fps.`);
+        const c = canvasFor(b), ctx = c.getContext("2d"), type = e.fmt === "jpg" ? "image/jpeg" : "image/png";
+        for (let f = 0; f < N; f++) { drawFrame(ctx, c.width, c.height, b, bms, f); files.push({ name: `frames/frame-${String(f + 1).padStart(4, "0")}${e.fmt === "jpg" ? ".jpg" : ".png"}`, data: await toBlob(c, type, 0.88) }); if (f % 5 === 0) { progress(`Frame ${f + 1} of ${N}…`, 0.4 + 0.5 * (f / N)); await sleep(0); } }
+      }
+      files.push({ name: "timing-and-flipaclip-steps.txt", data: timingText(b) });
+      files.push({ name: "storyboard.json", data: JSON.stringify({ bdaBoard: 1, board: b }, null, 1) });
+      progress("Packing ZIP…", 0.95);
+      const zip = await makeZip(files);
+      progress("Done", 1); await deliver(new File([zip], fname(b, ".zip"), { type: "application/zip" }), toast);
+    }
+    async function exportSheet() {
+      const b = board(), e = ex(b); const bms = await loadAll(b, (i) => progress(`Loading picture ${i + 1}…`, i / b.panels.length * 0.5));
+      const cols = e.w >= e.h ? 3 : 4, cw = e.w >= e.h ? 760 : 520, ch = Math.round(cw * e.h / e.w), txt = 150, pad = 36, head = 120;
+      const rows = Math.ceil(b.panels.length / cols);
+      const c = document.createElement("canvas"); c.width = pad + cols * (cw + pad); c.height = head + rows * (ch + txt + pad) + pad;
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#111"; ctx.font = "700 52px system-ui, sans-serif"; ctx.textBaseline = "top"; ctx.fillText(b.name || "Storyboard", pad, 34);
+      ctx.font = "26px system-ui, sans-serif"; ctx.fillStyle = "#666"; ctx.fillText(`${b.panels.length} panels · ${(totalFrames(b) / fpsOf(b)).toFixed(1)} s · ${fpsOf(b)} fps · ${e.w}×${e.h}`, pad, 92);
+      const pc = canvasFor(b), pctx = pc.getContext("2d"); let s = 0;
+      const keep = Object.assign({}, b.ex); b.ex = Object.assign({}, e, { captions: false, numbers: false, guides: false });
+      for (let i = 0; i < b.panels.length; i++) {
+        const p = b.panels[i], n = framesOf(b, p), x = pad + (i % cols) * (cw + pad), y = head + Math.floor(i / cols) * (ch + txt + pad);
+        drawPanel(pctx, pc.width, pc.height, b, p, i, bms[i], 0); ctx.drawImage(pc, x, y, cw, ch);
+        ctx.strokeStyle = "#222"; ctx.lineWidth = 3; ctx.strokeRect(x, y, cw, ch);
+        ctx.fillStyle = "#111"; ctx.font = "700 28px system-ui, sans-serif"; ctx.fillText(`${i + 1}. ${p.label || "Panel"}`, x, y + ch + 10);
+        ctx.fillStyle = "#555"; ctx.font = "22px system-ui, sans-serif"; ctx.fillText(`${+p.sec || 1}s · f ${s + 1}–${s + n}${p.shot ? " · " + p.shot : ""}${p.trans === "fade" ? " · fade" : ""}`, x, y + ch + 46);
+        ctx.fillStyle = "#222"; ctx.font = "22px system-ui, sans-serif"; wrap(ctx, p.action, x, y + ch + 78, cw, 28, 2);
+        s += n;
+      }
+      b.ex = keep;
+      const blob = await toBlob(c, "image/png");
+      progress("Done", 1); await deliver(new File([blob], fname(b, "-sheet.png"), { type: "image/png" }), toast);
+    }
+    async function exportFile() {
+      const b = board(); const images = {};
+      for (let i = 0; i < b.panels.length; i++) {
+        const p = b.panels[i]; if (!p.imgId && !p.localId) continue;
+        progress(`Packing picture ${i + 1}…`, i / b.panels.length);
+        const bm = await panelBitmap(p); if (!bm) continue;
+        const k = Math.min(1, 1600 / Math.max(bm.width, bm.height)); const c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+        c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); images[p.id] = c.toDataURL("image/jpeg", 0.85);
+      }
+      const json = JSON.stringify({ bdaBoard: 1, savedAt: Date.now(), board: b, images });
+      progress("Done", 1);
+      await deliver(new File([json], fname(b, ".bdaboard.json"), { type: "application/json" }), toast);
+    }
+    async function importBoard(file) {
+      try {
+        const j = JSON.parse(await file.text()); if (!j || !j.board || !Array.isArray(j.board.panels)) throw 0;
+        const b = Object.assign({}, j.board, { id: uid("b"), name: (j.board.name || "Storyboard") + (boards()[j.board.id] ? " (loaded)" : ""), createdAt: Date.now() });
+        b.panels = await Promise.all(b.panels.map(async (p) => {
+          const q = Object.assign({}, p, { id: uid("p") });
+          const d = j.images && j.images[p.id];
+          if (d) { const blob = await (await fetch(d)).blob(); const lid = uid("l"); await localPut(lid, blob); q.localId = lid; delete q.imgId; }
+          else if (p.imgId && !libItem(p.imgId)) delete q.imgId;
+          return q;
+        }));
+        view = b.id; save(b, true); render(); toast("Storyboard loaded");
+      } catch (e) { toast("That isn't a storyboard file", true); }
+    }
+
+    // ------------------------------------------------------------------ preview player
+    async function preview() {
+      const b = board(); toast("Loading pictures…");
+      const bms = await loadAll(b);
+      const e = ex(b), N = totalFrames(b), fps = fpsOf(b);
+      const ov = document.createElement("div"); ov.className = "sb-player";
+      const scale = Math.min(1, 1280 / Math.max(e.w, e.h));
+      ov.innerHTML = `<canvas width="${Math.round(e.w * scale)}" height="${Math.round(e.h * scale)}"></canvas><div class="sb-pbar"><button data-pl="play">❚❚</button><input type="range" min="0" max="${N - 1}" value="0"><span></span><button data-pl="loop" class="on">⟳</button><button data-pl="x">✕</button></div>`;
+      document.body.appendChild(ov);
+      const c = ov.querySelector("canvas"), ctx = c.getContext("2d"), rng = ov.querySelector("input"), lab = ov.querySelector("span");
+      let f = 0, playing = true, loop = true, last = performance.now(), acc = 0, alive = true;
+      const show = () => { drawFrame(ctx, c.width, c.height, b, bms, f); rng.value = f; const [i] = locate(b, f); lab.textContent = `f ${f + 1}/${N} · ${i + 1}. ${b.panels[i].label || "Panel"}`; };
+      const tick = (t) => { if (!alive) return; if (playing) { acc += t - last; while (acc >= 1000 / fps) { acc -= 1000 / fps; f++; if (f >= N) { if (loop) f = 0; else { f = N - 1; playing = false; ov.querySelector('[data-pl="play"]').textContent = "▶"; } } } show(); } last = t; requestAnimationFrame(tick); };
+      show(); requestAnimationFrame(tick);
+      rng.oninput = () => { f = +rng.value; playing = false; ov.querySelector('[data-pl="play"]').textContent = "▶"; show(); };
+      ov.addEventListener("click", (ev) => {
+        const t = ev.target.closest("[data-pl]"); if (!t) { if (ev.target === ov) { alive = false; ov.remove(); } return; }
+        if (t.dataset.pl === "x") { alive = false; ov.remove(); }
+        else if (t.dataset.pl === "play") { playing = !playing; if (playing && f >= N - 1) f = 0; t.textContent = playing ? "❚❚" : "▶"; }
+        else if (t.dataset.pl === "loop") { loop = !loop; t.classList.toggle("on", loop); }
+      });
+    }
+
+    // ------------------------------------------------------------------ events
+    box.addEventListener("click", (ev) => {
+      const t = ev.target.closest("[data-sb]");
+      const phTap = !t && ev.target.closest("[data-pick]");
+      if (!t && !phTap) return;
+      const x = phTap ? "pick" : t.dataset.sb;
+      const bid = (ev.target.closest("[data-bid]") || {}).dataset ? (ev.target.closest("[data-bid]") || { dataset: {} }).dataset.bid : "";
+      const pel = ev.target.closest("[data-pid]"); const b = board(); const pi = b && pel ? b.panels.findIndex((q) => q.id === pel.dataset.pid) : -1; const p = pi >= 0 ? b.panels[pi] : null;
+      if (x === "new") { const nb = { id: uid("b"), name: "Storyboard " + (Object.keys(boards()).length + 1), panels: [], ex: Object.assign({}, DEF_EX), createdAt: Date.now() }; view = nb.id; save(nb, true); return render(); }
+      if (x === "open") { view = bid; return render(); }
+      if (x === "back") { view = ""; return render(); }
+      if (x === "dupb") { const o = boards()[bid]; if (!o) return; const nb = JSON.parse(JSON.stringify(o)); nb.id = uid("b"); nb.name = (o.name || "Storyboard") + " (copy)"; nb.panels.forEach((q) => (q.id = uid("p"))); save(nb, true); return render(); }
+      if (x === "delb") { const o = boards()[bid]; if (o && confirm(`Delete “${o.name || "storyboard"}”?`)) { api.deleteBoard(bid); render(); } return; }
+      if (!b) return;
+      if (x === "preview") return preview();
+      if (x === "genadd" || x === "genreplace") {
+        const g = {}; box.querySelectorAll("[data-g]").forEach((n) => (g[n.dataset.g] = n.value)); b.gen = g;
+        const ch = g.char ? (api.studio().chars || {})[g.char] : null;
+        try {
+          const ps = P.storyPanels(api.rules(), { arc: g.arc, n: +g.n || 5, char: ch, species: ch ? undefined : g.species, belly: g.belly });
+          const fresh = ps.map((q) => newPanel({ label: q.label, sec: q.sec, shot: q.shot, action: q.action, text: q.text, negative: q.negative, trans: q.beat === "after" || q.beat === "end" ? "fade" : "cut" }));
+          if (x === "genreplace") { if (!confirm("Replace every panel with a new story?")) return; b.panels = fresh; } else b.panels = b.panels.concat(fresh);
+          if (!b.name || /^Storyboard \d+$/.test(b.name)) b.name = (ch ? ch.name + " — " : "") + ((ps[0] && ps[0].arcName) || "Story");
+          save(b, true); render(); toast(`Added ${fresh.length} story panels — make each picture with ▶ Perchance, then tap the panel to add it`);
+        } catch (e) { toast(e.message || String(e), true); }
+        return;
+      }
+      if (x === "addblank") { b.panels.push(newPanel({ label: "Panel " + (b.panels.length + 1) })); save(b); return render(); }
+      if (x === "addlib") return pickFromLibrary(true, (ids) => { for (const id of ids) { const it = libItem(id); b.panels.push(newPanel({ imgId: id, label: ((it && it.title) || "Panel").slice(0, 40) })); } save(b, true); render(); });
+      if (x === "video") return run(exportVideo);
+      if (x === "photos") return run(exportPhotos);
+      if (x === "zip") return run(exportZip);
+      if (x === "sheet") return run(exportSheet);
+      if (x === "file") return run(exportFile);
+      if (!p) return;
+      if (x === "pick") return pickFromLibrary(false, (ids) => { p.imgId = ids[0]; delete p.localId; save(b, true); render(); });
+      if (x === "noimg") { delete p.imgId; delete p.localId; save(b); return render(); }
+      if (x === "dur-" || x === "dur+") { p.sec = Math.max(0.25, Math.round(((+p.sec || 1) + (x === "dur+" ? 0.25 : -0.25)) * 100) / 100); save(b); return render(); }
+      if (x === "left" && pi > 0) { b.panels.splice(pi - 1, 0, b.panels.splice(pi, 1)[0]); save(b); return render(); }
+      if (x === "right" && pi < b.panels.length - 1) { b.panels.splice(pi + 1, 0, b.panels.splice(pi, 1)[0]); save(b); return render(); }
+      if (x === "pdup") { b.panels.splice(pi + 1, 0, Object.assign({}, p, { id: uid("p") })); save(b); return render(); }
+      if (x === "pdel") { if (!confirm("Delete this panel?")) return; b.panels.splice(pi, 1); save(b); return render(); }
+      if (x === "pcopy") return p.text ? copy(p.text) : toast("No prompt on this panel", true);
+      if (x === "pperch") return p.text ? api.perchance(p.text, p.negative) : toast("No prompt on this panel", true);
+    });
+    box.addEventListener("change", (ev) => {
+      const n = ev.target, b = board(); if (!b) return;
+      if (n.dataset.bf) { b[n.dataset.bf] = n.value.trim(); save(b); return; }
+      if (n.dataset.ex) { const e = ex(b); let v = n.value; if (["w", "h", "fps", "fade"].includes(n.dataset.ex)) v = Math.max(n.dataset.ex === "fps" ? 1 : 2, Math.min(4096, +v || 0)); e[n.dataset.ex] = v;
+        if (n.dataset.ex === "size" && v !== "custom") { const [w, h] = v.split("x").map(Number); e.w = w; e.h = h; }
+        b.ex = e; save(b); return render(); }
+      if (n.dataset.exc) { const e = ex(b); e[n.dataset.exc] = n.checked; b.ex = e; save(b); return; }
+      const pel = n.closest("[data-pid]");
+      if (pel && n.dataset.pf) { const p = b.panels.find((q) => q.id === pel.dataset.pid); if (!p) return; p[n.dataset.pf] = n.dataset.pf === "sec" ? Math.max(0.1, +n.value || 1) : n.value; save(b); if (n.dataset.pf === "sec" || n.dataset.pf === "trans") render(); }
+    });
+    return { render };
+  }
+
+  const CSS = `
+  .sb-boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 10px; }
+  .sb-bthumb { aspect-ratio: 16/9; border-radius: 10px; background: #11161a center/cover no-repeat; margin-bottom: 8px; border: 1px solid var(--line, #263038); }
+  .sb-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .sb-top input { flex: 1 1 200px; margin: 0; font-size: 17px; font-weight: 700; }
+  .sb-panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; margin: 12px 0; align-items: start; }
+  .sb-panel { background: var(--card, #182025); border: 1px solid var(--line, #263038); border-radius: 14px; overflow: hidden; }
+  .sb-ph { position: relative; background: #e9edef center/contain no-repeat; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #4a5860; }
+  .sb-ph.has .sb-empty { display: none; }
+  .sb-empty { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 10px; font-size: 13px; }
+  .sb-empty b { font-size: 15px; } .sb-empty small { opacity: .7; }
+  .sb-num, .sb-fr { position: absolute; top: 6px; background: rgba(0,0,0,.65); color: #fff; border-radius: 8px; padding: 2px 8px; font: 700 13px ui-monospace, monospace; }
+  .sb-num { left: 6px; } .sb-fr { right: 6px; font-weight: 500; }
+  .sb-body { padding: 8px; display: grid; gap: 6px; }
+  .sb-body input[type=text], .sb-body textarea, .sb-body select { width: 100%; box-sizing: border-box; margin: 0; font-size: 15px; }
+  .sb-dur { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sb-dur input { width: 74px !important; margin: 0; } .sb-dur span { font-size: 13px; color: var(--muted, #8d9aa3); } .sb-dur select { width: auto !important; margin-left: auto; }
+  .sb-prompt summary { cursor: pointer; font-size: 13px; color: var(--muted, #8d9aa3); padding: 2px 0; }
+  .sb-acts { display: flex; gap: 4px; }
+  .sb-acts button, .sb-acts label { flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: inherit; border: 1px solid var(--line, #263038); border-radius: 10px; font: inherit; font-size: 16px; cursor: pointer; margin: 0; text-transform: none; letter-spacing: 0; }
+  .sb-acts button:disabled { opacity: .35; }
+  .sb-add { display: flex; flex-direction: column; gap: 8px; justify-content: center; border: 2px dashed var(--line, #263038); border-radius: 14px; padding: 16px; min-height: 160px; }
+  .sb-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0; }
+  .sb-checks label { display: flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-size: 14px; color: inherit; }
+  .sb-checks input { width: auto; margin: 0; }
+  .sb-outs .bst-btn { flex: 1 1 auto; justify-content: center; }
+  .sb-prog { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; }
+  .sb-prog div { flex: 1; height: 8px; background: var(--bg, #0b0f12); border-radius: 99px; overflow: hidden; } .sb-prog i { display: block; height: 100%; width: 0; background: var(--bst-a); transition: width .2s; }
+  .sb-steps { margin: 6px 0 0 18px; padding: 0; font-size: 14px; line-height: 1.5; }
+  .sb-timing { display: grid; gap: 4px; margin-top: 6px; font-size: 13px; } .sb-timing div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line, #263038); padding: 4px 0; } .sb-timing span { color: var(--muted, #8d9aa3); }
+  .sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; max-height: 60vh; overflow: auto; }
+  .sb-grid button { padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: #11161a; aspect-ratio: 1; cursor: pointer; }
+  .sb-grid button.on { border-color: var(--bst-a, #19e3a0); } .sb-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sb-player { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0,0,0,.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); }
+  .sb-player canvas { max-width: 100%; max-height: calc(100% - 70px); background: #fff; border-radius: 6px; }
+  .sb-pbar { display: flex; gap: 8px; align-items: center; width: min(900px, 100%); color: #fff; font: 13px ui-monospace, monospace; }
+  .sb-pbar input { flex: 1; } .sb-pbar span { min-width: 150px; }
+  .sb-pbar button { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 10px; min-width: 44px; height: 44px; font-size: 18px; cursor: pointer; } .sb-pbar button.on { background: rgba(25,227,160,.35); }`;
+
+  root.BDA_STORYBOARD = { create, CSS, makeZip };
+})(typeof window !== "undefined" ? window : globalThis);
 
 ;
 // Better DeviantArt — Prompt Studio screen (used on the extension's Prompt Studio page and on the web/phone page).
@@ -3249,6 +3918,23 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
   .bst-cmodes { margin-top: 8px; }
   .bst-cgrid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .bst-cgrid input, .bst-cgrid textarea, .bst-cgrid select { width: 100%; box-sizing: border-box; }
+  .bst-chead .star { flex: none; background: none; border: 1px solid var(--line, #263038); border-radius: 10px; width: 38px; height: 38px; font-size: 18px; color: var(--muted, #8d9aa3); cursor: pointer; }
+  .bst-chead .star.on { color: #ffd24a; border-color: #ffd24a; }
+  .bst-chip button.x { background: none; border: 0; color: inherit; font: inherit; padding: 0 2px; margin-left: 2px; cursor: pointer; opacity: .7; min-height: 0; }
+  .bst-ic { font-size: 18px; line-height: 1; }
+  .bst-sp label.blocked { opacity: .45; text-decoration: line-through; }
+  .bst-av { width: 46px; height: 46px; flex: none; border-radius: 12px; background: var(--bg, #0b0f12); border: 1px solid var(--line, #263038); display: inline-flex; align-items: center; justify-content: center; font-size: 26px; overflow: hidden; }
+  .bst-av img { width: 100%; height: 100%; object-fit: cover; }
+  .bst-av.sm { width: 26px; height: 26px; font-size: 16px; border-radius: 8px; }
+  .bst-chead { display: flex; gap: 10px; align-items: center; }
+  .bst-chead h4 { margin: 0; flex: 1; }
+  .bst-ctags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .bst-ctags span { font-size: 11.5px; border: 1px solid var(--line, #263038); border-radius: 999px; padding: 1px 8px; color: var(--muted, #8d9aa3); }
+  .bst-cbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .bst-cbar select, .bst-cbar input { width: auto; flex: 1 1 160px; margin: 0; }
+  .bst-avpick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .bst-avpick button { font-size: 20px; background: var(--bg, #0b0f12); border: 1px solid var(--line, #263038); border-radius: 10px; width: 40px; height: 40px; cursor: pointer; }
+  .bst-avpick button.on { border-color: var(--bst-a); }
   .bst-bk { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line, #263038); border-radius: 10px; font-size: 13px; flex-wrap: wrap; }
   .bst-bk small { color: var(--muted, #8d9aa3); }
   .bst-left .bst-box > summary { flex-wrap: wrap; }
@@ -3343,7 +4029,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       });
       ov.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) add(false); });
     }
-    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="chars">👤 Characters</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div><button class="bst-qafab" data-x="quickadd" title="Quick-add keys to any list (K)">＋ Key</button>`;
+    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="chars">👤 Characters</button><button data-t="story">🎬 Storyboard</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div><button class="bst-qafab" data-x="quickadd" title="Quick-add keys to any list (K)">＋ Key</button>`;
     const body = el.querySelector("[data-body]");
     el.querySelector(".bst-tabs").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; render(); } };
 
@@ -3374,6 +4060,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       try { localStorage.setItem("bda.studioTab", tab); } catch (e) {}
       if (tab === "img") tab = "gen";
       if (tab === "chars") return renderChars();
+      if (tab === "story") return renderStory();
       if (tab === "gen") renderGen();
       else if (tab === "saved") renderSaved();
       else if (tab === "notes") renderNotes();
@@ -3386,42 +4073,97 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     let charEdit = "";
     const findSp = (id) => rules.species.find((x) => x.id === id);
     function charLine(c) { const s0 = findSp(c.species); return [c.gender, c.form && c.form !== "random" ? c.form : "", s0 ? s0.title : c.species || "any creature"].filter(Boolean).join(" "); }
+    const AV_EMOJI = ["🐺", "🦊", "🐱", "🐆", "🐅", "🦁", "🐴", "🦄", "🐉", "🦖", "🐻", "🐰", "🐊", "🦓", "😈", "👑", "🔥", "💜", "⭐", "🌙"];
+    const NAMES = ["Ember", "Ash", "Juniper", "Sable", "Rook", "Nova", "Kestrel", "Marlowe", "Vex", "Saffron", "Onyx", "Indigo", "Brisk", "Cinder", "Vesper", "Talon", "Maple", "Zephyr", "Rune", "Dusk", "Pike", "Fable", "Moss", "Rhea", "Quill", "Basil", "Echo", "Thistle", "Grim", "Honey"];
+    const avHtml = (c, cls) => { const a = c && c.avatar; return `<span class="bst-av${cls ? " " + cls : ""}">${a && /^data:image\//.test(a) ? `<img src="${esc(a)}" alt="">` : esc(a || P.speciesIcon(findSp(c && c.species)))}</span>`; };
+    function charText(c) { return [c.name, charLine(c), c.color, c.eyes, c.build, c.markings && "markings: " + c.markings, c.accessory && "wears " + c.accessory, c.personality && "personality: " + c.personality, c.desc].filter(Boolean).join(". ") + "."; }
+    function randomChar() {
+      const sp0 = rules.species.filter((x) => x.on !== false && !P.isBlocked(rules, x));
+      const g = P.generate(rules, { species: sp0.length ? sp0[Math.floor(Math.random() * sp0.length)].id : "random" });
+      const pk = g.picks || {};
+      return { name: NAMES[Math.floor(Math.random() * NAMES.length)], species: g.species, gender: g.gender, form: g.form, color: String(pk.color || "").replace(/,\s*[^,]*\beyes$/, ""),
+        eyes: pk.eyes || ((/,\s*([^,]*\beyes)$/.exec(pk.color || "") || [])[1] || ""), build: pk.build || "", markings: pk.markings || "", accessory: "", desc: "", personality: "", tags: "", notes: "" };
+    }
+    function openPerchance(text, neg) {
+      copy(text);
+      window.open((rules.perchanceUrl || "https://perchance.org/urvillain-imagine").split("#")[0] + "#bdaPrompt=" + encodeURIComponent(text) + (neg ? "&bdaNeg=" + encodeURIComponent(neg) : ""), "_blank", "noopener");
+    }
+    function renderStory() {
+      if (!root.BDA_STORYBOARD) { body.innerHTML = `<div class="bst-empty">Storyboards aren't available here.</div>`; return; }
+      if (!document.getElementById("sb-css")) { const st = document.createElement("style"); st.id = "sb-css"; st.textContent = root.BDA_STORYBOARD.CSS; document.head.appendChild(st); }
+      const box = document.createElement("div"); body.textContent = ""; body.appendChild(box);
+      root.BDA_STORYBOARD.create(box, { toast, copy, P, lib: opt.library || null, perchance: openPerchance,
+        studio: () => studio, rules: () => rules,
+        setBoard: (b) => { studio.boards = Object.assign({}, studio.boards || {}, { [b.id]: b }); },
+        deleteBoard: (id) => { const n = Object.assign({}, studio.boards || {}); delete n[id]; studio.boards = n; studio.deleted[id] = Date.now(); persist(true); },
+        persist: () => persist(true) }).render();
+    }
     function renderChars() {
-      const list = Object.values(studio.chars || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-      const q = (ui.cq || "").toLowerCase();
-      const shown = list.filter((c) => !q || JSON.stringify(c).toLowerCase().includes(q));
+      const all = Object.values(studio.chars || {});
+      const q = (ui.cq || "").toLowerCase(), tagF = ui.ctag || "", sort = ui.csort || "recent";
+      const tags = [...new Set(all.flatMap((c) => String(c.tags || "").split(",").map((t) => t.trim()).filter(Boolean)))].sort();
+      const shown = all.filter((c) => (!q || JSON.stringify(c).toLowerCase().includes(q)) && (!tagF || (tagF === "★" ? c.fav : String(c.tags || "").split(",").map((t) => t.trim()).includes(tagF))))
+        .sort(sort === "name" ? (a, b) => (a.name || "").localeCompare(b.name || "") : sort === "used" ? (a, b) => (b.uses || 0) - (a.uses || 0) : sort === "species" ? (a, b) => charLine(a).localeCompare(charLine(b)) : (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+        .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
       if (charEdit) {
-        const c = charEdit === "new" ? { species: "", gender: "", form: "" } : studio.chars[charEdit] || {};
+        const c = ui.cdraft || (charEdit === "new" ? { species: "", gender: "", form: "" } : studio.chars[charEdit] || {});
         const F = (k, label, ph, ta) => `<div${ta ? ' style="grid-column:1/-1"' : ""}><label>${label}</label>${ta ? `<textarea rows="2" data-cf="${k}" placeholder="${esc(ph)}">${esc(c[k] || "")}</textarea>` : `<input type="text" data-cf="${k}" value="${esc(c[k] || "")}" placeholder="${esc(ph)}">`}</div>`;
-        body.innerHTML = `<div class="bst-sec" data-cform><h3>${charEdit === "new" ? "New character" : "Edit " + esc(c.name || "character")}</h3>
-          <div class="bst-ctl bst-cgrid">
+        const avs = [P.speciesIcon(findSp(c.species))].concat(AV_EMOJI.filter((e) => e !== P.speciesIcon(findSp(c.species))));
+        body.innerHTML = `<div class="bst-sec" data-cform><div class="bst-chead">${avHtml(c)}<h3 style="margin:0">${charEdit === "new" ? "New character" : "Edit " + esc(c.name || "character")}</h3><button class="bst-btn sm" data-x="creroll" title="Fill everything in at random">🎲 Randomize</button></div>
+          <label style="margin-top:10px">Icon</label>
+          <div class="bst-avpick"><input type="hidden" data-cf="avatar" value="${esc(c.avatar || "")}">${avs.map((e) => `<button type="button" data-x="cav" data-av="${e}" class="${(c.avatar || avs[0]) === e ? "on" : ""}">${e}</button>`).join("")}
+            <label class="bst-btn sm" style="text-transform:none;letter-spacing:0;font-size:14px;color:inherit;margin:0">📷 Picture<input type="file" accept="image/*" data-cavfile hidden></label>${/^data:/.test(c.avatar || "") ? `<button class="bst-btn sm" data-x="cav" data-av="">Remove picture</button>` : ""}</div>
+          <div class="bst-ctl bst-cgrid" style="margin-top:10px">
             ${F("name", "Name", "e.g. Ember")}
-            <div><label>Creature</label><select data-cf="species"><option value="">Any (random)</option>${rules.species.map((s0) => `<option value="${esc(s0.id)}"${c.species === s0.id ? " selected" : ""}>${esc(s0.title)}</option>`).join("")}</select></div>
+            <div><label>Creature</label><select data-cf="species"><option value="">🎲 Any (random)</option>${rules.species.filter((s0) => !P.isBlocked(rules, s0)).map((s0) => `<option value="${esc(s0.id)}"${c.species === s0.id ? " selected" : ""}>${P.speciesIcon(s0)} ${esc(s0.title)}</option>`).join("")}</select></div>
             <div><label>Gender</label><select data-cf="gender">${[["", "Random"], ["Male", "Male"], ["Female", "Female"]].map(([v, t]) => `<option value="${v}"${(c.gender || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
             <div><label>Anthro?</label><select data-cf="form">${[["", "Natural form"], ["anthro", "Anthro"], ["feral", "Feral"]].map(([v, t]) => `<option value="${v}"${(c.form || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
             ${F("color", "Colors / coat", "e.g. crimson fur with a cream muzzle", true)}
             ${F("eyes", "Eyes", "e.g. gold eyes")}
             ${F("build", "Body build", "e.g. tall, curvy build")}
             ${F("markings", "Markings", "e.g. a white star on the forehead")}
-            ${F("accessory", "Accessory", "e.g. a red bandana (blank = none)")}
+            ${F("accessory", "Accessory", "blank = none")}
+            ${F("personality", "Personality (shapes the mood)", "e.g. smug and teasing, a gentle giant")}
+            ${F("tags", "Tags (comma separated)", "e.g. OC, horses, favourites")}
             ${F("desc", "Extra description (goes into every prompt)", "e.g. a scar over the left eye, fluffy tail tip", true)}
             ${F("notes", "Private notes (not in prompts)", "backstory, ideas, links…", true)}
           </div>
-          <div class="bst-row"><button class="bst-btn a" data-x="csave">Save character</button><button class="bst-btn" data-x="ccancel">Cancel</button></div></div>`;
+          <div class="bst-row"><button class="bst-btn a" data-x="csave">Save character</button>${charEdit !== "new" ? `<button class="bst-btn" data-x="csaveuse">Save &amp; use</button>` : ""}<button class="bst-btn" data-x="ccancel">Cancel</button></div></div>`;
+        const fi = body.querySelector("[data-cavfile]");
+        fi.onchange = async () => {
+          const f = fi.files && fi.files[0]; if (!f) return;
+          try {
+            const bmp = await createImageBitmap(f); const S = 128, cv = document.createElement("canvas"); cv.width = cv.height = S;
+            const k = Math.max(S / bmp.width, S / bmp.height), w = bmp.width * k, h = bmp.height * k;
+            cv.getContext("2d").drawImage(bmp, (S - w) / 2, (S - h) / 2, w, h);
+            setAv(cv.toDataURL("image/jpeg", 0.8));
+          } catch (e) { toast("Couldn't read that picture", true); }
+        };
         return;
       }
-      body.innerHTML = `<div class="bst-sec"><div class="bst-row" style="justify-content:space-between"><h3 style="margin:0">👤 Characters <span class="bst-saved">${list.length}</span></h3><button class="bst-btn a" data-x="cnew">＋ New character</button></div>
+      body.innerHTML = `<div class="bst-sec"><div class="bst-row" style="justify-content:space-between"><h3 style="margin:0">👤 Characters <span class="bst-saved">${all.length}</span></h3>
+          <div class="bst-row" style="margin:0"><button class="bst-btn" data-x="crandom">🎲 Random</button><button class="bst-btn a" data-x="cnew">＋ New character</button></div></div>
         <p>Save a creature's look once, then make any kind of prompt about them. Tip: tap <b>👤 Save character</b> on any generated prompt.</p>
-        ${list.length > 4 ? `<input type="search" data-cq value="${esc(ui.cq || "")}" placeholder="Search characters…">` : ""}</div>
+        ${all.length ? `<div class="bst-cbar"><input type="search" data-cq value="${esc(ui.cq || "")}" placeholder="Search characters…"><select data-csort>${[["recent", "Recently changed"], ["name", "Name"], ["used", "Most used"], ["species", "Creature"]].map(([v, t]) => `<option value="${v}"${sort === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+        <div class="bst-row" style="margin-top:8px">${["", "★"].concat(tags).map((t) => `<button class="bst-chip${tagF === t ? " on" : ""}" data-x="ctag" data-t2="${esc(t)}">${t === "" ? "All" : t === "★" ? "★ Favourites" : esc(t)}</button>`).join("")}</div>` : ""}</div>
         <div class="bst-chars">${shown.map((c) => `<div class="bst-card bst-char" data-cid="${esc(c.id)}">
-          <h4>${esc(c.name || "Unnamed")} <small>${esc(charLine(c))}</small></h4>
-          <div class="bst-meta">${[c.color, c.eyes, c.build, c.markings && "Markings: " + c.markings, c.accessory && "Wears " + c.accessory, c.desc].filter(Boolean).map(esc).join(" · ") || "Random looks"}</div>
+          <div class="bst-chead">${avHtml(c)}<h4>${esc(c.name || "Unnamed")} <small>${esc(charLine(c))}${c.uses ? ` · used ${c.uses}×` : ""}</small></h4><button class="star${c.fav ? " on" : ""}" data-x="cfav" data-cid="${esc(c.id)}" title="Favourite">★</button></div>
+          <div class="bst-meta">${[c.color, c.eyes, c.build, c.markings && "Markings: " + c.markings, c.accessory && "Wears " + c.accessory, c.personality && "Personality: " + c.personality, c.desc].filter(Boolean).map(esc).join(" · ") || "Random looks"}</div>
+          ${c.tags ? `<div class="bst-ctags">${String(c.tags).split(",").map((t) => t.trim()).filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
           ${c.notes ? `<div class="bst-neg">${esc(c.notes)}</div>` : ""}
           <div class="bst-row bst-cmodes">${P.MODES.map(([v, t]) => `<button class="bst-btn sm${v === "vore" ? " a" : ""}" data-x="cgen" data-cid="${esc(c.id)}" data-mode="${v}">${t}</button>`).join("")}</div>
-          <div class="bst-row"><button class="bst-btn sm" data-x="cuse" data-cid="${esc(c.id)}">Use in Generate</button><button class="bst-btn sm" data-x="cedit" data-cid="${esc(c.id)}">✎ Edit</button><button class="bst-btn sm" data-x="cdup" data-cid="${esc(c.id)}">Duplicate</button><button class="bst-btn sm danger" data-x="cdel" data-cid="${esc(c.id)}">Delete</button></div>
-        </div>`).join("") || `<div class="bst-empty">${list.length ? "No characters match." : "No characters yet."}</div>`}</div>`;
+          <div class="bst-row"><button class="bst-btn sm" data-x="cuse" data-cid="${esc(c.id)}">Use in Generate</button><button class="bst-btn sm" data-x="cedit" data-cid="${esc(c.id)}">✎ Edit</button><button class="bst-btn sm" data-x="ccopy" data-cid="${esc(c.id)}">Copy description</button><button class="bst-btn sm" data-x="cdup" data-cid="${esc(c.id)}">Duplicate</button><button class="bst-btn sm danger" data-x="cdel" data-cid="${esc(c.id)}">Delete</button></div>
+        </div>`).join("") || `<div class="bst-empty">${all.length ? "No characters match." : "No characters yet — tap 🎲 Random to roll one."}</div>`}</div>
+        <div class="bst-sec" style="margin-top:12px"><h3>Back up or share characters</h3><div class="bst-row"><button class="bst-btn" data-x="cexport">Copy all characters</button><button class="bst-btn" data-x="cimport">Paste characters…</button></div></div>`;
       const cq = body.querySelector("[data-cq]"); if (cq) cq.oninput = () => { ui.cq = cq.value; const pos = cq.selectionStart; renderChars(); const n = body.querySelector("[data-cq]"); n.focus(); n.setSelectionRange(pos, pos); };
+      const cs = body.querySelector("[data-csort]"); if (cs) cs.onchange = () => { ui.csort = cs.value; renderChars(); };
     }
+    function setAv(v) {
+      const h = body.querySelector('[data-cf="avatar"]'); if (!h) return;
+      h.value = v; ui.cdraft = readCharForm();
+      renderChars();
+    }
+    function readCharForm() { const v = {}; body.querySelectorAll("[data-cform] [data-cf]").forEach((n) => { v[n.dataset.cf] = n.value.trim(); }); return v; }
     const words = (t) => one(t).split(/\s+/).filter(Boolean).length;
     function promptCard(p, saved, where) {
       const isSaved = !!studio.saved[p.id];
@@ -3540,11 +4282,11 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           <div class="bst-saved" style="margin-top:4px">Type what you want — it picks the creature, gender, colors, pattern, pose, camera… and fills the rest at random.</div></div>
         <div class="bst-modes" data-seg="mode">${P.MODES.concat([["mix", "🎲 Mix"]]).map(([v, t]) => `<button data-v="${v}" class="${(ui.mode || "vore") === v ? "on" : ""}">${t}</button>`).join("")}</div>
         ${["sheet", "sizechart"].includes(ui.mode) ? `<label class="bst-chk2" style="margin:6px 0 2px"><input type="checkbox" data-sheetbelly${ui.sheetBelly !== false ? " checked" : ""}> Include a full-belly view</label>` : ""}
-        ${ui.charId && studio.chars[ui.charId] ? `<div class="bst-charon">👤 <b>${esc(studio.chars[ui.charId].name || "Character")}</b> <span class="bst-saved">${esc(charLine(studio.chars[ui.charId]))}</span><button class="bst-btn sm" data-x="charoff">✕ Stop using</button></div>` : `<div class="bst-row" style="margin:6px 0"><select data-usechar style="flex:1"><option value="">👤 Use a saved character…</option>${Object.values(studio.chars || {}).sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((c) => `<option value="${esc(c.id)}">${esc(c.name || "Unnamed")} — ${esc(charLine(c))}</option>`).join("")}</select></div>`}
+        ${ui.charId && studio.chars[ui.charId] ? `<div class="bst-charon">${avHtml(studio.chars[ui.charId], "sm")} <b>${esc(studio.chars[ui.charId].name || "Character")}</b> <span class="bst-saved">${esc(charLine(studio.chars[ui.charId]))}</span><button class="bst-btn sm" data-x="charoff">✕ Stop using</button></div>` : `<div class="bst-row" style="margin:6px 0"><select data-usechar style="flex:1"><option value="">👤 Use a saved character…</option>${Object.values(studio.chars || {}).sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((c) => `<option value="${esc(c.id)}">${esc(c.name || "Unnamed")} — ${esc(charLine(c))}</option>`).join("")}</select></div>`}
         <div class="bst-ctl"${ui.charId && studio.chars[ui.charId] ? ' hidden' : ""}>
           <div><label>Creature</label><select data-k="species"><option value="random">Random (any turned on)</option>
-            <optgroup label="Usually anthro">${sp.filter((s) => s.kind === "anthro").map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${esc(s.title)}</option>`).join("")}</optgroup>
-            <optgroup label="Usually feral">${sp.filter((s) => s.kind !== "anthro").map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${esc(s.title)}</option>`).join("")}</optgroup></select></div>
+            <optgroup label="Usually anthro">${sp.filter((s) => s.kind === "anthro" && !P.isBlocked(rules, s)).map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${P.speciesIcon(s)} ${esc(s.title)}</option>`).join("")}</optgroup>
+            <optgroup label="Usually feral">${sp.filter((s) => s.kind !== "anthro" && !P.isBlocked(rules, s)).map((s) => `<option value="${esc(s.id)}"${s.on === false ? " disabled" : ""}>${P.speciesIcon(s)} ${esc(s.title)}</option>`).join("")}</optgroup></select></div>
           <div><label>Anthro?</label><div class="bst-seg" data-seg="form">${[["random", "Mixed"], ["anthro", "Anthro"], ["feral", "Feral"]].map(([v, t]) => `<button data-v="${v}" class="${ui.form === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
           <div><label>Gender</label><select data-k="gender"><option value="random">Random</option><option>Male</option><option>Female</option></select></div>
           <div><label>Belly</label><select data-k="belly"><option value="">Default (${esc(rules.belly.size)})</option>${Object.keys(rules.belly.sizes).map((k) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></div>
@@ -3554,7 +4296,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           <div><label>Detail</label><div class="bst-seg" data-seg="detail">${[["short", "Short"], ["normal", "Normal"], ["rich", "Rich"]].map(([v, t]) => `<button data-v="${v}" class="${(ui.detail || "normal") === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
           <div><label>Batch</label><label class="bst-chk2"><input type="checkbox" data-spread${ui.spread ? " checked" : ""}> A different creature each</label></div>
         </div>
-        ${rc.length ? `<div class="bst-row">${rc.map((id) => `<button class="bst-chip${ui.species === id ? " on" : ""}" data-x="quicksp" data-sp="${esc(id)}">${esc((sp.find((x) => x.id === id) || {}).title || id)}</button>`).join("")}<button class="bst-chip${ui.species === "random" ? " on" : ""}" data-x="quicksp" data-sp="random">🎲 Any</button></div>` : ""}
+        ${rc.length ? `<div class="bst-row">${rc.map((id) => `<button class="bst-chip${ui.species === id ? " on" : ""}" data-x="quicksp" data-sp="${esc(id)}">${P.speciesIcon(sp.find((x) => x.id === id))} ${esc((sp.find((x) => x.id === id) || {}).title || id)}</button>`).join("")}<button class="bst-chip${ui.species === "random" ? " on" : ""}" data-x="quicksp" data-sp="random">🎲 Any</button></div>` : ""}
         ${picksHtml()}
         ${presetsHtml()}
         <div class="bst-row"><button class="bst-btn a" data-x="gen">✦ Generate <span class="bst-kbd" style="color:inherit;border-color:rgba(0,0,0,.25)">G</span></button>${results.length ? `<button class="bst-btn" data-x="copybatch" title="Every prompt, with a blank line between them">Copy all</button><button class="bst-btn" data-x="saveall">Save all</button><button class="bst-btn" data-x="clear">Clear</button>` : ""}<span class="bst-saved">${hist().length ? `Never repeats a recent combination (${hist().length} remembered)` : ""}</span></div>
@@ -3657,7 +4399,7 @@ otter | Otter | river otter | feral | hunt</div>
     const LABELS = { roles: "Situations", poses: "Poses", expressions: "Expressions", backgrounds: "Backgrounds", builds: "Body builds", details: "Little details",
       cameras: "Camera angles", lighting: "Lighting", atmosphere: "Moods", markings: "Markings", accessories: "Accessories", palette: "Color palette", eyes: "Eye colors",
       "lipLick.text": "Lip licks", "belly.shape": "Belly shapes", "belly.detail": "Belly descriptions", "belly.motion": "Extra belly touches", colors: "Colors", patterns: "Patterns",
-      "modes.beforePanel": "Before & after: before", "modes.portraitPoses": "Portrait poses", "modes.cozyScenes": "Cozy scenes", "modes.sheetViews": "Sheet: second view", "modes.sheetPoses": "Sheet: character pose", "modes.sheetHeads": "Sheet: headshot", "modes.sheetBgs": "Sheet: background", "modes.sheetExtras": "Sheet: extras" };
+      "modes.beforePanel": "Before & after: before", "modes.portraitPoses": "Portrait poses", "modes.cozyScenes": "Cozy scenes", "modes.sheetViews": "Sheet: second view", "modes.sheetPoses": "Sheet: character pose", "modes.sheetHeads": "Sheet: headshot", "modes.sheetBgs": "Sheet: background", "modes.sheetExtras": "Sheet: extras", "story.setup": "Storyboard: setup", "story.stalk": "Storyboard: approach", "story.tease": "Storyboard: tease", "story.gulp": "Storyboard: the gulp", "story.master": "Storyboard: horse & Master", "story.after": "Storyboard: aftermath", "story.end": "Storyboard: ending" };
     const GRP = { anthro: "anthro", horse: "horses", hunt: "big cats & wolves", raptor: "raptors & reptiles" };
     function keyLabel(path) {
       if (LABELS[path]) return LABELS[path];
@@ -3893,8 +4635,11 @@ otter | Otter | river otter | feral | hunt</div>
       const sp = rules.species;
       body.innerHTML = `
         <div class="bst-sec"><h3>Art style</h3><p>Starts every prompt.</p><textarea rows="4" data-r="style">${esc(rules.style)}</textarea></div>
+        <div class="bst-sec"><h3>🚫 Blocked creatures</h3><p>Never generated, hidden from the creature list, and any key that mentions them is skipped. Matches part of a name too (“zoroark” also blocks “anthro zoroark”).</p>
+          <div class="bst-row" data-blk>${(rules.blacklist || []).map((w) => `<span class="bst-chip on">🚫 ${esc(w)} <button class="x" data-x="unblock" data-w="${esc(w)}" aria-label="Unblock ${esc(w)}">✕</button></span>`).join("") || `<span class="bst-saved">Nothing blocked.</span>`}</div>
+          <div class="bst-row" style="flex-wrap:nowrap"><input type="text" data-blockin placeholder="Add creatures to block, e.g. protogen, lucario" style="margin:0"><button class="bst-btn a sm" data-x="block" style="flex:none">Block</button></div></div>
         <div class="bst-sec"><h3>Species</h3><p>Turn species on/off. The number is how often it comes up on Random (1 = normal, 3 = three times as often).</p>
-          <div class="bst-sp">${sp.map((s, i) => `<label><input type="checkbox" data-sp="${i}"${s.on !== false ? " checked" : ""}>${esc(s.title)}<small>${s.kind}</small><input type="number" min="0" max="9" step="1" value="${+s.weight || 1}" data-spw="${i}" style="width:52px;margin:0;padding:4px 6px" title="How often"></label>`).join("")}</div>
+          <div class="bst-sp">${sp.map((s, i) => `<label${P.isBlocked(rules, s) ? ' class="blocked" title="On your blocked list"' : ""}><input type="checkbox" data-sp="${i}"${s.on !== false ? " checked" : ""}><span class="bst-ic">${P.speciesIcon(s)}</span>${esc(s.title)}<small>${s.kind}</small><input type="number" min="0" max="9" step="1" value="${+s.weight || 1}" data-spw="${i}" style="width:52px;margin:0;padding:4px 6px" title="How often"></label>`).join("")}</div>
           <div class="bst-ctl" style="margin-top:10px">
             <div><label>Default gender</label><select data-r="gender"><option value="random">Random</option><option>Male</option><option>Female</option></select></div>
             <div><label>Default belly</label><select data-r="belly.size">${Object.keys(rules.belly.sizes).map((k) => `<option value="${k}">${k}</option>`).join("")}</select></div>
@@ -4034,6 +4779,22 @@ otter | Otter | river otter | feral | hunt</div>
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/plain" })); a.download = "my-prompt-keys.txt"; a.target = "_self"; document.body.appendChild(a); a.click(); a.remove();
         return toast("Saved my-prompt-keys.txt");
       }
+      if (x === "block" || x === "unblock") {
+        const cur = (rules.blacklist || []).slice();
+        let next = cur;
+        if (x === "block") {
+          const add = body.querySelector("[data-blockin]").value.split(/[,\n]/).map((w) => w.toLowerCase().trim()).filter((w) => w.length > 1 && !cur.includes(w));
+          if (!add.length) return toast("Type a creature name first", true);
+          next = cur.concat(add);
+        } else next = cur.filter((w) => w !== b.dataset.w);
+        const rm = Object.assign({}, (studio.rules && studio.rules.removed) || {});
+        const gone = cur.filter((w) => !next.includes(w)), was = (rm.blacklist || []).filter((w) => !next.includes(w));
+        if (gone.length || was.length) rm.blacklist = was.concat(gone.filter((w) => !was.includes(w))); else delete rm.blacklist;
+        studio.rules = Object.assign({}, studio.rules || {}, { removed: rm });
+        if (ui.species && ui.species !== "random" && P.isBlocked({ blacklist: next }, rules.species.find((q) => q.id === ui.species))) { ui.species = "random"; saveUi(); }
+        setRule("blacklist", next); render(); toast(x === "block" ? "Blocked" : "Unblocked");
+        return;
+      }
       if (x === "charoff") { ui.charId = ""; saveUi(); return renderGen(); }
       if (x === "savechar" && p) {
         const name = prompt("Name this character", "") ; if (name == null) return;
@@ -4046,21 +4807,41 @@ otter | Otter | river otter | feral | hunt</div>
       }
       if (x === "cuse" || x === "cgen") {
         const c = studio.chars[b.dataset.cid]; if (!c) return;
+        if (findSp(c.species) && P.isBlocked(rules, findSp(c.species))) return toast(c.name + "'s creature is on your blocked list", true);
+        studio.chars = Object.assign({}, studio.chars, { [c.id]: Object.assign({}, c, { uses: (c.uses || 0) + 1, lastUsed: Date.now() }) }); persist();
         ui.charId = c.id; if (b.dataset.mode) ui.mode = b.dataset.mode; saveUi(); tab = "gen"; render();
         if (x === "cgen") doGenerate();
         return;
       }
-      if (x === "cnew") { charEdit = "new"; return renderChars(); }
-      if (x === "cedit") { charEdit = b.dataset.cid; return renderChars(); }
-      if (x === "ccancel") { charEdit = ""; return renderChars(); }
-      if (x === "csave") {
-        const f = body.querySelector("[data-cform]"); const v = {};
-        f.querySelectorAll("[data-cf]").forEach((n) => { v[n.dataset.cf] = n.value.trim(); });
+      if (x === "cnew") { charEdit = "new"; ui.cdraft = null; return renderChars(); }
+      if (x === "crandom") { charEdit = "new"; ui.cdraft = randomChar(); renderChars(); return toast("Rolled a random character — change anything, then Save"); }
+      if (x === "creroll") { const keep = readCharForm(); const r0 = randomChar(); r0.avatar = keep.avatar; if (keep.name && charEdit !== "new") r0.name = keep.name; r0.notes = keep.notes; r0.tags = keep.tags; ui.cdraft = r0; return renderChars(); }
+      if (x === "cav") return setAv(b.dataset.av || "");
+      if (x === "cfav") { const c = studio.chars[b.dataset.cid]; if (!c) return; studio.chars = Object.assign({}, studio.chars, { [c.id]: Object.assign({}, c, { fav: !c.fav, updatedAt: Date.now() }) }); persist(true); return renderChars(); }
+      if (x === "ctag") { ui.ctag = b.dataset.t2 || ""; return renderChars(); }
+      if (x === "ccopy") { const c = studio.chars[b.dataset.cid]; if (c) copy(charText(c)); return; }
+      if (x === "cexport") { const list = Object.values(studio.chars || {}).map((c) => Object.assign({}, c, { avatar: /^data:/.test(c.avatar || "") ? "" : c.avatar })); return copy(JSON.stringify({ bdaCharacters: list }, null, 1)); }
+      if (x === "cimport") {
+        const t = prompt("Paste characters copied with “Copy all characters”"); if (!t) return;
+        try {
+          const j = JSON.parse(t); const list = (j && j.bdaCharacters) || (Array.isArray(j) ? j : []);
+          let n = 0; const next = Object.assign({}, studio.chars);
+          for (const c of list) { if (!c || !c.name) continue; const id = c.id && !next[c.id] ? c.id : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); next[id] = Object.assign({}, c, { id, updatedAt: Date.now() }); n++; }
+          studio.chars = next; persist(true); renderChars(); toast(`Added ${n} character${n === 1 ? "" : "s"}`);
+        } catch (e) { toast("That doesn't look like copied characters", true); }
+        return;
+      }
+      if (x === "cedit") { charEdit = b.dataset.cid; ui.cdraft = null; return renderChars(); }
+      if (x === "ccancel") { charEdit = ""; ui.cdraft = null; return renderChars(); }
+      if (x === "csave" || x === "csaveuse") {
+        const v = readCharForm();
         if (!v.name) return toast("Give the character a name", true);
         const id = charEdit && charEdit !== "new" ? charEdit : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         const old = studio.chars[id] || { createdAt: Date.now() };
         studio.chars = Object.assign({}, studio.chars, { [id]: Object.assign({}, old, v, { id, updatedAt: Date.now() }) });
-        persist(true); charEdit = ""; toast("Saved"); return renderChars();
+        persist(true); charEdit = ""; ui.cdraft = null; toast("Saved");
+        if (x === "csaveuse") { ui.charId = id; saveUi(); tab = "gen"; return render(); }
+        return renderChars();
       }
       if (x === "cdup") { const c = studio.chars[b.dataset.cid]; if (!c) return; const id = "c" + Date.now().toString(36); studio.chars = Object.assign({}, studio.chars, { [id]: Object.assign({}, c, { id, name: c.name + " (copy)", updatedAt: Date.now(), createdAt: Date.now() }) }); persist(true); return renderChars(); }
       if (x === "cdel") { const c = studio.chars[b.dataset.cid]; if (!c || !confirm(`Delete ${c.name}?`)) return; const n = Object.assign({}, studio.chars); delete n[c.id]; studio.chars = n; studio.deleted[c.id] = Date.now(); if (ui.charId === c.id) ui.charId = ""; persist(true); return renderChars(); }
@@ -4260,6 +5041,17 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "6.1", date: "Dec 2026", title: "🎬 Storyboards for FlipaClip", items: [
+      ["new", "🎬 Storyboard tab: build a scene panel by panel from Library pictures, new pictures or empty sketch panels; set each panel's length, shot, notes, prompt and cut/fade; reorder, duplicate; ▶ Preview it as an animatic with a frame scrubber."],
+      ["new", "Story generator: writes a vore story as panels (stalk & gulp, tease & gulp, Master swallowed, aftermath, quick gulp) with the same character, colors and setting in every panel — each with its own prompt and ▶ Perchance. Uses your saved characters. New Storyboard key lists for every beat."],
+      ["new", "Send to FlipaClip: pick canvas size, fps (up to 30), fit, background, fade length, quality, captions, frame numbers and safe-area guides, then export an animatic video (FlipaClip → ⋯ → Add Video), panels as pictures (⋯ → Add Image), a ZIP with frame-numbered panels, every frame and a timing sheet, or a storyboard sheet."],
+      ["new", "💾 Board files: save a storyboard (pictures included) on your tablet and open it again later. Boards themselves sync to your Google account."],
+    ]},
+    { v: "6.0", date: "Dec 2026", title: "Icons, blocked creatures & better characters", items: [
+      ["new", "Creature icons everywhere (creature list, recent chips, Rules) and character icons — pick an emoji or use your own picture."],
+      ["new", "🚫 Blocked creatures (starts with sergal and zoroark): never generated, hidden from lists, and any key mentioning them is skipped. Add or remove more in Rules."],
+      ["new", "Characters: 🎲 Random character and Randomize, ★ favourites, tags with filter chips, sort (recent, name, most used, creature), personality (goes into prompts), Save & use, copy description, copy/paste all characters, and a use counter."],
+    ]},
     { v: "5.9.1", date: "Dec 2026", title: "Better character sheets", items: [
       ["better", "Character sheets now show a full-body view, a slightly different second view, a character pose and (usually) a headshot — with different views, poses, headshots and backgrounds each time. All of them are key lists you can add to."],
     ]},
@@ -4743,6 +5535,7 @@ otter | Otter | river otter | feral | hunt</div>
     if (out.kind && out.kind !== "image") next.items[id].media = out.kind;
     if (out.duration) next.items[id].duration = out.duration;
     await persist(next);
+    return id;
   };
 
   // Save to your phone: the share sheet (→ "Save Image" / Photos) where available, otherwise a download.
@@ -5721,7 +6514,17 @@ otter | Otter | river otter | feral | hunt</div>
     document.documentElement.classList.toggle("studio-on", on);
     $("#studioBtn").classList.toggle("on", on);
     for (const sel of ["#grid", "#chips", "#tagrow", ".viewbar", "#searchbar"]) { const n = $(sel); if (n) n.classList.toggle("studio-hide", on); }
-    if (on && !studioMounted) { studioMounted = true; studioUi = BDA_STUDIO_UI.mount($("#studioView"), studioStore, { toast }); }
+    if (on && !studioMounted) { studioMounted = true; studioUi = BDA_STUDIO_UI.mount($("#studioView"), studioStore, { toast,
+      library: {
+        items: () => Object.values(lib.items || {}).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)),
+        thumb: (it) => thumbOf(it),
+        full: async (it) => (EXT && EXT.loadFull ? EXT.loadFull(it) : it.img || ""),
+        upload: async (file) => {
+          if (!EXT || !CAN_EDIT || !EXT.upload) return null;
+          const out = await IMG.prepare(file);
+          return EXT.upload({ out, category: "Storyboards", tags: ["storyboard"] });
+        }
+      } }); }
     store.set("studio", on);
   }
   $("#studioBtn").onclick = () => setStudio($("#studioView").hidden);
