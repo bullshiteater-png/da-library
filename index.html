@@ -298,7 +298,7 @@ html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612160038" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612160103" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -1900,6 +1900,73 @@ heavy and grounded after swallowing {their} Master, legs braced under the new we
 patting {their} swollen belly as the shape inside shifts and pushes out
 showing off the fresh bulge with a smug grin, one paw resting on top
 belly sagging low and lumpy, a hand-shaped bulge pressing out from inside`),
+      trespass: L(`watching as {prey} wanders into {their} territory without a care
+peeking out from behind a rock as {prey} sneaks into {their} den
+lounging lazily while {prey} tiptoes past, thinking {they} {is} asleep
+noticing {prey} rummaging through {their} things
+glaring down as {prey} steps right past the warning signs
+pretending to nap while {prey} creeps closer to take a look
+blocking the only way out as {prey} realizes where they are
+sniffing the air, catching the scent of {prey} nearby`),
+      spot: L(`locking eyes with {prey}, a slow grin spreading across {their} face
+ears snapping forward as {prey} freezes mid-step
+rising to {their} full height in front of {prey}
+licking {their} lips as {prey} slowly backs away
+tilting {their} head at {prey} with a curious, hungry look
+casting a huge shadow over {prey}`),
+      interact: L(`pinning {prey} gently under one paw, grinning down at them
+lifting {prey} up by the scruff to get a better look
+giving {prey} a long, slow lick from feet to head
+sniffing {prey} all over, nose pressed close
+booping {prey} on the head with {their} nose
+holding {prey} up to eye level, sizing them up
+dangling {prey} over {their} open jaws, taking {their} time
+nuzzling {prey} with a deep, rumbling purr
+cornering {prey} with {their} tail curled around them
+carrying {prey} around gently in {their} mouth
+sitting down right next to {prey}, completely blocking the exit
+playfully batting {prey} back and forth between {their} paws
+measuring {prey} against {their} open muzzle with a smirk
+patting {prey} on the head in a mock-friendly way
+wrapping {their} tail around {prey} and pulling them close
+pretending to let {prey} go, only to catch them again
+licking {their} lips right in front of {prey}
+resting {their} chin on top of {prey}, making them wobble
+tossing {prey} up and catching them in {their} paws
+whispering to {prey} with a teasing, toothy grin
+holding {prey} against {their} belly so they can hear it growl
+cradling {prey} in {their} arms like a snack saved for later
+lying down so {prey} can see just how big {they} {is}
+taste-testing {prey} with a quick flick of {their} tongue`),
+      preyReact: L(`squirming and kicking
+frozen in place
+waving their arms in protest
+trying to wriggle free
+staring up wide-eyed
+nervously laughing it off
+pushing against {their} muzzle
+holding up a tiny hand as if to say wait
+completely calm, almost bored
+leaning into it, clearly willing`),
+      inside: L(`a hand-shaped bulge pressing out from inside
+a small foot-shaped bump pushing at the side
+the shape inside shifting and settling
+faint muffled movement under the fur
+a slow roll of the belly as {prey} gets comfortable
+the bulge pressing out whenever {they} pats it`),
+      preyLook: L(`a blank, featureless white human figure, like a YCH template
+a plain grey mannequin-like human figure with no face
+a simple flat-colored human silhouette with no details
+a sketchy, unfinished lineart human figure, like a placeholder
+a blank white humanoid base with only a simple outline`),
+      preyMood: L(`completely oblivious
+nervous and sweating
+terrified
+cocky and overconfident
+curious
+willing and a little eager
+sheepish, caught red-handed
+sleepy and confused`),
       end: L(`curled up for a nap, the bulge slowly settling as {they} dozes off
 licking {their} lips and looking straight at the viewer, very pleased with {themself}
 waddling off heavily, belly swaying with every step
@@ -2535,39 +2602,64 @@ glowing eyes`);
     return bw.some((w) => n.includes(w));
   }
   // ---- Storyboard: a short vore story as panels, same character and setting in every panel
-  const ARCS = [["hunt", "Stalk & gulp", ["setup", "stalk", "gulp", "after", "end"]], ["tease", "Tease & gulp (anthros)", ["setup", "tease", "tease", "gulp", "after", "end"]],
+  const ARCS = [["trespass", "The trespasser", ["trespass", "spot", "interact", "interact", "gulp", "after", "end"]], ["playful", "Playing with the prey", ["spot", "interact", "interact", "interact", "gulp", "after"]],
+    ["hunt", "Stalk & gulp", ["setup", "stalk", "gulp", "after", "end"]], ["tease", "Tease & gulp (anthros)", ["setup", "tease", "tease", "gulp", "after", "end"]],
     ["master", "Master swallowed (horses)", ["master", "master", "after", "end"]], ["aftermath", "Aftermath only", ["after", "after", "end"]], ["quick", "Quick gulp (3 panels)", ["stalk", "gulp", "after"]]];
-  const BEAT = { setup: ["Setup", "wide establishing shot", 2], stalk: ["Approach", "medium shot", 1.5], tease: ["Tease", "medium close-up", 1.5], gulp: ["The gulp", "close-up on the head and throat", 1],
+  const BEAT = { trespass: ["The trespasser", "wide establishing shot", 2], spot: ["Spotted", "medium shot", 1.5], interact: ["Interaction", "medium shot", 1.5],
+    setup: ["Setup", "wide establishing shot", 2], stalk: ["Approach", "medium shot", 1.5], tease: ["Tease", "medium close-up", 1.5], gulp: ["The gulp", "close-up on the head and throat", 1],
     master: ["With the Master", "medium shot", 1.5], after: ["Aftermath", "full-body shot from a low angle", 2], end: ["Ending", "wide shot", 2] };
   function storyPanels(rules, o = {}) {
     const base = generate(rules, Object.assign({}, o, { mode: "portrait", noClosing: true }));
     const sp = rules.species.find((x) => x.id === base.species) || {};
     const isHorse = sp.id === "horse" || sp.roleGroup === "horse" || sp.feralGroup === "horse";
-    let arc = (ARCS.find((a) => a[0] === o.arc) || ARCS[isHorse ? 2 : base.form === "anthro" ? 1 : 0]);
-    if (isHorse && (arc[0] === "hunt" || arc[0] === "tease")) arc = ARCS[2];
+    const A = (id) => ARCS.find((a) => a[0] === id);
+    let arc = A(o.arc) || A(isHorse ? "master" : o.prey && o.prey.kind === "trespasser" ? "trespass" : base.form === "anthro" ? "tease" : "hunt");
+    if (isHorse && (arc[0] === "hunt" || arc[0] === "tease")) arc = A("master");
     let beats = arc[2].slice();
-    const n = Math.max(2, Math.min(16, +o.n || beats.length));
+    const extraI = Math.max(0, Math.min(6, +o.interact || 0));
+    for (let k = 0; k < extraI; k++) { const gi = beats.indexOf("gulp"); beats.splice(gi < 0 ? beats.length : gi, 0, "interact"); }
+    const n = o.n ? Math.max(2, Math.min(20, +o.n)) : beats.length;
     while (beats.length < n) { const extra = beats.includes("gulp") ? "after" : beats[0]; beats.splice(beats.lastIndexOf(extra) + 1, 0, extra); if (beats.length < n && !isHorse && beats.includes("stalk")) beats.splice(beats.indexOf("stalk") + 1, 0, "stalk"); }
     while (beats.length > n) { const i = beats.findIndex((b, k) => k > 0 && beats.indexOf(b) !== k); beats.splice(i > 0 ? i : 1, 1); }
     const p = pronouns(base.gender);
     const rnd = seeded(base.seed + "|story");
+    // ---- the prey
+    const pr = Object.assign({ kind: "vague", size: "half", mood: "", look: "", species: "", custom: "" }, o.prey || {});
+    const prSp = pr.species ? rules.species.find((x) => x.id === pr.species) : null;
+    const SIZES = { tiny: "small enough to fit in {their} paw", small: "about a third of {their} size", half: "about half {their} size", same: "about the same size as {them}", big: "bigger than {them}, a comically big mouthful" };
+    const sizeTxt = fill(SIZES[pr.size] || SIZES.half, p);
+    const rndP = seeded(base.seed + "|prey");
+    let preyName = isHorse ? `${p.their} Master` : `${p.their} prey`, preyDesc = "";
+    if (pr.kind === "trespasser") { preyName = "the trespasser"; preyDesc = pr.look || pick(getP(rules, "story.preyLook"), rndP) || "a blank, featureless white human figure, like a YCH template"; }
+    else if (pr.kind === "template") { const nm = prSp ? (prSp.noun || prSp.title).toLowerCase().replace(/^anthro /, "") : (pr.custom || "creature"); preyName = "the " + nm; preyDesc = pr.look || `a blank, featureless white ${prSp && prSp.kind === "anthro" ? "anthro " : ""}${nm} template, like a YCH base, with no colors or markings`; }
+    else if (pr.kind === "char" && o.preyChar) { const c2 = o.preyChar; const s2 = rules.species.find((x) => x.id === c2.species); preyName = c2.name || "the prey"; preyDesc = [s2 ? `a ${c2.gender ? c2.gender.toLowerCase() + " " : ""}${c2.form ? c2.form + " " : ""}${(s2.noun || s2.title).toLowerCase()}` : "a creature", c2.color, c2.markings && "with " + c2.markings].filter(Boolean).join(", "); }
+    else if (pr.kind === "custom" && pr.custom) { preyName = "the " + pr.custom.replace(/^(a|an|the) /i, ""); preyDesc = pr.custom; }
+    const preyMood = pr.mood || (pr.kind !== "vague" ? pick(getP(rules, "story.preyMood"), rndP) : "");
+    const PreyCap = cap(preyName);
+    const autoBelly = { tiny: "small", small: "medium", half: "large", same: "huge", big: "huge" }[pr.size];
     const pk = base.picks || {};
-    const size = (rules.belly.sizes || {})[o.belly || rules.belly.size || "medium"] || rules.belly.sizes.medium;
+    const size = (rules.belly.sizes || {})[o.belly || (pr.kind !== "vague" && autoBelly) || rules.belly.size || "medium"] || rules.belly.sizes.medium;
     const looks = [pk.color && cap(pk.color) + ".", pk.markings && `Markings: ${pk.markings}.`, pk.accessory && `${cap(p.they)} wears ${pk.accessory}.`,
       o.char && o.char.desc && cap(o.char.desc.trim()).replace(/([^.])$/, "$1."), o.char && o.char.personality && `${cap(p.they)} is ${o.char.personality.trim().replace(/[.]+$/, "")} by nature.`].filter(Boolean).join(" ");
     const setting = `${cap(pk.light || "soft natural light")}, ${pk.bg || "simple background"}.`;
     const used = {};
-    const fillS = (t) => fill(t, p).replace(/\{is\}/g, "is").replace(/(he|she) swallows/g, "$1 swallows");
+    const fillS = (t) => fill(String(t).replace(/\{prey\}/g, preyName), p).replace(/\{is\}/g, "is").replace(/\b(his|her|their) prey's\b/g, preyName + "'s").replace(/\b(his|her|their) prey\b/g, preyName);
     return beats.map((b, i) => {
       const list = (getP(rules, "story." + b) || []).filter((x) => !(used[b] || []).includes(x));
       const line = fillS(pick(list.length ? list : getP(rules, "story." + b), rnd) || "");
       (used[b] = used[b] || []).push(line);
       const [label, shot, sec] = BEAT[b];
       const full = b === "after" || b === "end" || (b === "master" && /after swallowing|heavy/.test(line));
+      const before = !full && b !== "gulp";
+      // describe the prey in every panel so each picture comes out the same
+      let preyS = "";
+      if (preyDesc && before) preyS = ` ${PreyCap} is ${preyDesc}, ${sizeTxt}${preyMood ? ", " + preyMood : ""}${b === "interact" || b === "spot" ? ", " + fillS(pick(getP(rules, "story.preyReact"), rnd) || "") : ""}.`;
+      else if (preyDesc && b === "gulp") preyS = ` ${PreyCap} (${preyDesc}, ${sizeTxt}) is halfway down, ${fillS(pick(getP(rules, "story.preyReact"), rnd) || "squirming")}.`;
+      else if (full && pr.kind !== "vague") preyS = ` ${PreyCap} is inside ${p.their} belly: ${fillS(pick(getP(rules, "story.inside"), rnd) || "a bulge shifting inside")}.`;
       const belly = full ? ` ${cap(p.their)} belly is ${size.replace(/^an? /, "").replace(/ belly$/, "")}, ${pick(rules.belly.shape, rnd)} and ${pick(rules.belly.detail, rnd)}.` : b === "gulp" ? ` ${cap(p.their)} belly is starting to swell.` : "";
       const subj = /^(cheeks|throat|belly|eyes)\b/.test(line) ? `${cap(p.their)} ${line.replace(/^(cheeks|throat|belly|eyes) /, "$1 ")}` : `${cap(p.they)} is ${line}`;
       const sent = /^(cheeks|throat|belly|eyes)\b/.test(line) ? `${cap(p.they)} is caught mid-swallow: ${p.their} ${line}` : subj;
-      const text = tidy(`${rules.style.trim()} ${base.who}, with ${/^[aeiou]/i.test(pk.build || "") ? "an" : "a"} ${pk.build || "natural build"}. ${looks} ${sent}.${belly} Camera: ${shot}. ${setting} ${rules.closing && rules.closing.on ? rules.closing.text : ""}`);
+      const text = tidy(`${rules.style.trim()} ${base.who}, with ${/^[aeiou]/i.test(pk.build || "") ? "an" : "a"} ${pk.build || "natural build"}. ${looks} ${sent}.${preyS}${belly} Camera: ${shot}. ${setting} ${rules.closing && rules.closing.on ? rules.closing.text : ""}`);
       return { arc: arc[0], arcName: arc[1], beat: b, label, shot, sec, action: cap(line), title: `${i + 1}. ${label}`, text, negative: rules.negative || "", seed: base.seed, species: base.species, gender: base.gender, form: base.form };
     });
   }
@@ -3004,7 +3096,7 @@ glowing eyes`);
     const keys = [];
     for (const g of GROUPED) for (const grp of GROUPS) keys.push(g + "." + grp);
     keys.push("markings", "accessories", "cameras", "lighting", "atmosphere", "lipLick.text", "belly.shape", "belly.detail", "belly.motion");
-    keys.push("palette", "eyes", "modes.beforePanel", "modes.portraitPoses", "modes.cozyScenes", "modes.sheetViews", "modes.sheetPoses", "modes.sheetHeads", "modes.sheetBgs", "modes.sheetExtras", "story.setup", "story.stalk", "story.tease", "story.gulp", "story.master", "story.after", "story.end");
+    keys.push("palette", "eyes", "modes.beforePanel", "modes.portraitPoses", "modes.cozyScenes", "modes.sheetViews", "modes.sheetPoses", "modes.sheetHeads", "modes.sheetBgs", "modes.sheetExtras", "story.trespass", "story.spot", "story.interact", "story.preyReact", "story.inside", "story.preyLook", "story.preyMood", "story.setup", "story.stalk", "story.tease", "story.gulp", "story.master", "story.after", "story.end");
     for (const sp of rules.species) keys.push("colors." + sp.id);
     for (const sp of rules.species) keys.push("patterns." + sp.id);
     return keys;
@@ -3036,6 +3128,13 @@ glowing eyes`);
     "modes.sheetPoses": "Character sheet: the character pose (e.g. \"a smug pose, lounging\")",
     "modes.sheetHeads": "Character sheet: the headshot (e.g. \"a headshot close-up with a smug grin\")",
     "modes.sheetBgs": "Character sheet: background (e.g. \"soft light-grey background\")",
+    "story.trespass": "Storyboard: the trespasser wanders in; write {prey} for the prey (e.g. \"watching as {prey} sneaks into {their} den\")",
+    "story.spot": "Storyboard: the pred notices {prey}",
+    "story.interact": "Storyboard: a way the pred plays with or handles {prey} before the gulp (e.g. \"lifting {prey} up by the scruff\")",
+    "story.preyReact": "Storyboard: how the prey reacts (e.g. \"squirming and kicking\")",
+    "story.inside": "Storyboard: signs of the prey inside the belly",
+    "story.preyLook": "Storyboard: what a trespasser looks like (e.g. \"a blank, featureless white human figure, like a YCH template\")",
+    "story.preyMood": "Storyboard: the prey's mood (e.g. \"nervous and sweating\")",
     "story.setup": "Storyboard: opening beat, before anything happens (e.g. \"spotting {their} prey across a clearing\")",
     "story.stalk": "Storyboard: approaching the prey (e.g. \"creeping closer, low to the ground\")",
     "story.tease": "Storyboard: anthro teasing the prey before the gulp",
@@ -3364,6 +3463,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     function renderBoard() {
       const b = board(), e = ex(b), fps = fpsOf(b);
       const chars = Object.values(api.studio().chars || {});
+      const G = Object.assign({ preyKind: "trespasser", preySize: "half", interact: 0, belly: "" }, b.gen || {});
       const rules = api.rules();
       let start = 0;
       const rows = b.panels.map((p) => { const n = framesOf(b, p); const r = [start + 1, start + n]; start += n; return r; });
@@ -3374,11 +3474,22 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         <details class="bst-box sb-gen"${b.panels.length ? "" : " open"}><summary>✦ Story generator <span class="bst-saved">writes vore story panels with matching prompts</span></summary>
           <div class="bst-ctl" style="margin-top:8px">
             <div><label>Story</label><select data-g="arc"><option value="">Pick for the creature</option>${P.ARCS.map((a) => `<option value="${a[0]}"${b.gen && b.gen.arc === a[0] ? " selected" : ""}>${esc(a[1])}</option>`).join("")}</select></div>
-            <div><label>Panels</label><select data-g="n">${[3, 4, 5, 6, 8, 10, 12].map((n) => `<option${(b.gen && +b.gen.n === n) || (!b.gen && n === 5) ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+            <div><label>Panels</label><select data-g="n"><option value="auto"${!G.n || G.n === "auto" ? " selected" : ""}>Fit the story</option>${[3, 4, 5, 6, 8, 10, 12, 16].map((n) => `<option${+G.n === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
             <div><label>Character</label><select data-g="char"><option value="">Random creature</option>${chars.map((c) => `<option value="${esc(c.id)}"${b.gen && b.gen.char === c.id ? " selected" : ""}>👤 ${esc(c.name || "Unnamed")}</option>`).join("")}</select></div>
             <div><label>Creature (if random)</label><select data-g="species"><option value="random">🎲 Any</option>${rules.species.filter((s) => s.on !== false && !P.isBlocked(rules, s)).map((s) => `<option value="${esc(s.id)}"${b.gen && b.gen.species === s.id ? " selected" : ""}>${P.speciesIcon(s)} ${esc(s.title)}</option>`).join("")}</select></div>
-            <div><label>Belly after</label><select data-g="belly">${Object.keys(rules.belly.sizes).map((k) => `<option value="${k}"${(b.gen && b.gen.belly ? b.gen.belly : rules.belly.size) === k ? " selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></div>
+            <div><label>Belly after</label><select data-g="belly"><option value="">Match the prey's size</option>${Object.keys(rules.belly.sizes).map((k) => `<option value="${k}"${G.belly === k ? " selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></div>
+            <div><label>Extra interactions</label><select data-g="interact">${[0, 1, 2, 3, 4, 6].map((n) => `<option value="${n}"${+G.interact === n ? " selected" : ""}>${n ? "+" + n + " panel" + (n > 1 ? "s" : "") : "None"}</option>`).join("")}</select></div>
           </div>
+          <div class="sb-prey"><b>The prey</b>
+          <div class="bst-ctl">
+            <div><label>Who</label><select data-g="preyKind" data-rerender>${[["trespasser", "🧍 Trespasser (blank YCH human)"], ["template", "Blank template creature"], ["char", "👤 A saved character"], ["custom", "✎ Describe your own"], ["vague", "Just “their prey” (not shown)"]].map(([v, t]) => `<option value="${v}"${G.preyKind === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+            ${G.preyKind === "template" ? `<div><label>Template creature</label><select data-g="preySpecies">${rules.species.filter((s) => !P.isBlocked(rules, s)).map((s) => `<option value="${esc(s.id)}"${G.preySpecies === s.id ? " selected" : ""}>${P.speciesIcon(s)} ${esc(s.title)}</option>`).join("")}</select></div>` : ""}
+            ${G.preyKind === "char" ? `<div><label>Prey character</label><select data-g="preyChar">${chars.map((c) => `<option value="${esc(c.id)}"${G.preyChar === c.id ? " selected" : ""}>👤 ${esc(c.name || "Unnamed")}</option>`).join("") || `<option value="">No characters yet</option>`}</select></div>` : ""}
+            ${G.preyKind === "custom" ? `<div style="grid-column:1/-1"><label>Describe the prey</label><input type="text" data-g="preyCustom" value="${esc(G.preyCustom || "")}" placeholder="e.g. a tiny knight in shiny armor"></div>` : ""}
+            ${G.preyKind === "trespasser" ? `<div><label>Look</label><select data-g="preyLook"><option value="">🎲 Random look</option>${(P.rulesOf ? (rules.story && rules.story.preyLook) || [] : []).map((l) => `<option value="${esc(l)}"${G.preyLook === l ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>` : ""}
+            ${G.preyKind !== "vague" ? `<div><label>Size next to the pred</label><select data-g="preySize">${[["tiny", "Tiny (fits in a paw)"], ["small", "Small (a third)"], ["half", "Half their size"], ["same", "Same size"], ["big", "Bigger than the pred"]].map(([v, t]) => `<option value="${v}"${(G.preySize || "half") === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+            <div><label>Mood</label><select data-g="preyMood"><option value="">🎲 Random</option>${((rules.story && rules.story.preyMood) || []).map((l) => `<option value="${esc(l)}"${G.preyMood === l ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>` : ""}
+          </div></div>
           <div class="bst-row"><button class="bst-btn a" data-sb="genadd">✦ Add story panels</button>${b.panels.length ? `<button class="bst-btn" data-sb="genreplace">Replace all panels</button>` : ""}<span class="bst-saved">Same character, colors and setting in every panel. Add more beats with ＋ Key (Storyboard lists).</span></div>
         </details>
 
@@ -3460,19 +3571,26 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       const ov = document.createElement("div"); ov.className = "bst-qa bst sb-picker";
       const sel = new Set();
       ov.innerHTML = `<div class="bst-qa-in" style="width:min(900px,100%)"><div class="bst-qa-h"><b>${multi ? "Pick pictures (one panel each)" : "Pick a picture"}</b><button class="bst-btn sm" data-q="x">✕</button></div>
-        <input type="search" data-q="find" placeholder="Search title, artist, tag…"><div class="sb-grid"></div>
+        <input type="search" data-q="find" placeholder="Search title, artist, tag…"><div class="sb-cats"></div><div class="sb-grid"></div><div class="sb-more"></div>
         ${multi ? `<div class="bst-row"><button class="bst-btn a" data-q="ok">Add 0</button></div>` : ""}</div>`;
       document.body.appendChild(ov);
       const grid = ov.querySelector(".sb-grid");
-      const draw = (q) => {
-        q = (q || "").toLowerCase();
-        grid.innerHTML = items.filter((it) => !q || [it.title, it.artist, (it.tags || []).join(" "), it.category].join(" ").toLowerCase().includes(q)).slice(0, 300)
-          .map((it) => `<button data-iid="${esc(it.id)}" class="${sel.has(it.id) ? "on" : ""}" title="${esc(it.title || "")}"><img loading="lazy" src="${esc(api.lib.thumb(it))}" alt="" referrerpolicy="no-referrer"></button>`).join("");
+      let q0 = "", cat = "", limit = 60;
+      const cats = [...new Set(items.map((it) => it.category || "").filter(Boolean))].sort();
+      const catBox = ov.querySelector(".sb-cats");
+      catBox.innerHTML = cats.length ? ["", ...cats].map((c) => `<button class="bst-chip${c === cat ? " on" : ""}" data-cat="${esc(c)}">${c ? esc(c) : "All"}</button>`).join("") : "";
+      const draw = () => {
+        const q = q0.toLowerCase();
+        const list = items.filter((it) => (!cat || it.category === cat) && (!q || [it.title, it.artist, (it.tags || []).join(" "), it.category].join(" ").toLowerCase().includes(q)));
+        grid.innerHTML = list.slice(0, limit).map((it) => `<button type="button" data-iid="${esc(it.id)}" class="${sel.has(it.id) ? "on" : ""}" title="${esc(it.title || "")}"><span class="sb-sq"><img loading="lazy" src="${esc(api.lib.thumb(it))}" alt="" referrerpolicy="no-referrer"></span><small>${esc(it.title || "")}</small></button>`).join("") || `<div class="bst-empty">Nothing matches.</div>`;
+        ov.querySelector(".sb-more").innerHTML = list.length > limit ? `<button class="bst-btn" data-q="more">Show more (${list.length - limit} left)</button>` : `<span class="bst-saved">${list.length} picture${list.length === 1 ? "" : "s"}</span>`;
       };
-      draw("");
-      ov.querySelector('[data-q="find"]').oninput = (e2) => draw(e2.target.value);
+      draw();
+      ov.querySelector('[data-q="find"]').oninput = (e2) => { q0 = e2.target.value; limit = 60; draw(); };
       ov.addEventListener("click", (e2) => {
         if (e2.target === ov || e2.target.closest('[data-q="x"]')) return ov.remove();
+        const cb = e2.target.closest("[data-cat]"); if (cb) { cat = cb.dataset.cat; limit = 60; catBox.querySelectorAll("[data-cat]").forEach((x) => x.classList.toggle("on", x === cb)); return draw(); }
+        if (e2.target.closest('[data-q="more"]')) { limit += 90; return draw(); }
         const t = e2.target.closest("[data-iid]");
         if (t) { if (!multi) { ov.remove(); return done([t.dataset.iid]); } if (sel.has(t.dataset.iid)) sel.delete(t.dataset.iid); else sel.add(t.dataset.iid); t.classList.toggle("on"); ov.querySelector('[data-q="ok"]').textContent = `Add ${sel.size}`; return; }
         if (e2.target.closest('[data-q="ok"]')) { ov.remove(); done([...sel]); }
@@ -3722,7 +3840,8 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         const g = {}; box.querySelectorAll("[data-g]").forEach((n) => (g[n.dataset.g] = n.value)); b.gen = g;
         const ch = g.char ? (api.studio().chars || {})[g.char] : null;
         try {
-          const ps = P.storyPanels(api.rules(), { arc: g.arc, n: +g.n || 5, char: ch, species: ch ? undefined : g.species, belly: g.belly });
+          const prey = { kind: g.preyKind || "trespasser", species: g.preySpecies, size: g.preySize, mood: g.preyMood, look: g.preyLook, custom: g.preyCustom };
+          const ps = P.storyPanels(api.rules(), { arc: g.arc, n: g.n === "auto" ? 0 : +g.n || 0, char: ch, species: ch ? undefined : g.species, belly: g.belly, interact: +g.interact || 0, prey, preyChar: g.preyChar ? (api.studio().chars || {})[g.preyChar] : null });
           const fresh = ps.map((q) => newPanel({ label: q.label, sec: q.sec, shot: q.shot, action: q.action, text: q.text, negative: q.negative, trans: q.beat === "after" || q.beat === "end" ? "fade" : "cut" }));
           if (x === "genreplace") { if (!confirm("Replace every panel with a new story?")) return; b.panels = fresh; } else b.panels = b.panels.concat(fresh);
           if (!b.name || /^Storyboard \d+$/.test(b.name)) b.name = (ch ? ch.name + " — " : "") + ((ps[0] && ps[0].arcName) || "Story");
@@ -3750,6 +3869,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     });
     box.addEventListener("change", (ev) => {
       const n = ev.target, b = board(); if (!b) return;
+      if (n.dataset.g) { const g = Object.assign({}, b.gen || {}); box.querySelectorAll("[data-g]").forEach((q) => (g[q.dataset.g] = q.value)); b.gen = g; save(b); if (n.dataset.rerender != null) { render(); const d = box.querySelector(".sb-gen"); if (d) d.open = true; } return; }
       if (n.dataset.bf) { b[n.dataset.bf] = n.value.trim(); save(b); return; }
       if (n.dataset.ex) { const e = ex(b); let v = n.value; if (["w", "h", "fps", "fade"].includes(n.dataset.ex)) v = Math.max(n.dataset.ex === "fps" ? 1 : 2, Math.min(4096, +v || 0)); e[n.dataset.ex] = v;
         if (n.dataset.ex === "size" && v !== "custom") { const [w, h] = v.split("x").map(Number); e.w = w; e.h = h; }
@@ -3791,9 +3911,18 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
   .sb-prog div { flex: 1; height: 8px; background: var(--bg, #0b0f12); border-radius: 99px; overflow: hidden; } .sb-prog i { display: block; height: 100%; width: 0; background: var(--bst-a); transition: width .2s; }
   .sb-steps { margin: 6px 0 0 18px; padding: 0; font-size: 14px; line-height: 1.5; }
   .sb-timing { display: grid; gap: 4px; margin-top: 6px; font-size: 13px; } .sb-timing div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line, #263038); padding: 4px 0; } .sb-timing span { color: var(--muted, #8d9aa3); }
-  .sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; max-height: 60vh; overflow: auto; }
-  .sb-grid button { padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: #11161a; aspect-ratio: 1; cursor: pointer; }
-  .sb-grid button.on { border-color: var(--bst-a, #19e3a0); } .sb-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sb-picker .bst-qa-in { max-height: calc(100dvh - 60px); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; }
+  .sb-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .sb-cats .bst-chip { flex: none; }
+  .sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); grid-auto-rows: min-content; gap: 10px; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; max-height: 62vh; align-content: start; padding: 2px; }
+  .sb-grid button { display: block; width: 100%; padding: 0; margin: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: #11161a; cursor: pointer; color: inherit; text-align: left; font: inherit; }
+  .sb-grid button.on { border-color: var(--bst-a, #19e3a0); box-shadow: 0 0 0 2px var(--bst-a, #19e3a0); }
+  .sb-sq { display: block; position: relative; width: 100%; height: 0; padding-bottom: 100%; overflow: hidden; }
+  .sb-sq img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sb-grid small { display: block; padding: 4px 6px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted, #8d9aa3); }
+  .sb-more { display: flex; justify-content: center; }
+  .sb-prey { margin-top: 10px; padding: 10px; border: 1px dashed var(--line, #263038); border-radius: 12px; }
+  .sb-prey > b { display: block; margin-bottom: 6px; }
   .sb-player { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0,0,0,.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); }
   .sb-player canvas { max-width: 100%; max-height: calc(100% - 70px); background: #fff; border-radius: 6px; }
   .sb-pbar { display: flex; gap: 8px; align-items: center; width: min(900px, 100%); color: #fff; font: 13px ui-monospace, monospace; }
@@ -5041,6 +5170,11 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "6.2", date: "Dec 2026", title: "The trespasser & prey options", items: [
+      ["new", "Storyboard prey: a 🧍 trespasser (blank YCH-style human figure), a blank template of any creature, one of your saved characters, or your own description — with size next to the pred (tiny to bigger than the pred), look, mood and extra interaction panels. The belly matches the prey's size unless you pick one."],
+      ["new", "New stories: The trespasser, and Playing with the prey. Over 70 new keys: trespasser beats, spotting, 24 ways the pred handles the prey, prey reactions, signs from inside, trespasser looks and moods — all addable with ＋ Key (write {prey} for the prey)."],
+      ["fix", "The storyboard picture picker no longer squashes pictures into overlapping strips on iPad; it has category chips, titles, and loads more as you go."],
+    ]},
     { v: "6.1", date: "Dec 2026", title: "🎬 Storyboards for FlipaClip", items: [
       ["new", "🎬 Storyboard tab: build a scene panel by panel from Library pictures, new pictures or empty sketch panels; set each panel's length, shot, notes, prompt and cut/fade; reorder, duplicate; ▶ Preview it as an animatic with a frame scrubber."],
       ["new", "Story generator: writes a vore story as panels (stalk & gulp, tease & gulp, Master swallowed, aftermath, quick gulp) with the same character, colors and setting in every panel — each with its own prompt and ▶ Perchance. Uses your saved characters. New Storyboard key lists for every beat."],
