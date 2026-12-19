@@ -298,7 +298,7 @@ html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612160116" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612190016" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -1936,6 +1936,67 @@ a quiet beach with gentle waves`),
 rolling onto {their} back to show off the bulge
 posing proudly for the viewer
 grooming {their} paw while the bulge settles`),
+      premises: L(`{prey} sneaks into {their} den to steal something shiny
+{prey} lost a bet and has to boop {them} on the nose
+{prey} wanders in looking for shelter from the rain
+{prey} mistakes {them} for a very big, very soft pillow
+{prey} is delivering a package to the wrong cave
+{prey} is hiding from someone else, right behind {them}
+{prey} is lost on a hike and asks {them} for directions
+{prey} is sketching {them}, thinking {they} {is} fast asleep
+{prey} came to take a selfie with the famous local predator
+{prey} trips and tumbles right in front of {them}
+{prey} tries to sneak past while {they} {is} counting {their} treasure
+{prey} rings the doorbell selling cookies
+{prey} dares {them} to try and catch them
+{prey} climbs onto {them} thinking {they} {is} a hill
+{prey} is picking berries in {their} favorite spot
+{prey} wakes {them} up from a very important nap
+{prey} is measuring {them} for a museum exhibit
+{prey} is fishing in {their} pond without asking
+{prey} offers {them} a sandwich, and {they} has a better idea
+{prey} is playing hide-and-seek and picks the worst hiding spot`),
+      twists: L(`{Prey} tries to bargain, holding up a tiny offering
+a second trespasser peeks in from the doorway, then quickly backs away
+{Prey} climbs in on their own, much to {their} surprise
+{they} hiccups and nearly lets {prey} back out
+{Prey} pokes {them} right on the nose and {they} only grins wider
+a loud noise outside makes {them} freeze mid-motion
+{Prey} pulls out a camera and takes a flash photo
+{they} pretends to let {prey} go, then changes {their} mind
+{Prey} gets stuck halfway and {they} has to wiggle to finish
+{they} gets a little too confident and nearly topples over
+{Prey} starts tickling {them} from the inside
+{they} spots a reflection of {them}self and poses for it
+{Prey} waves goodbye to the viewer, oddly calm about it`),
+      tones: L(`playful and mischievous
+smug and teasing
+quietly menacing
+cozy and affectionate
+comedic, almost slapstick
+lazy and nonchalant
+tense and suspenseful
+dreamy and soft`),
+      react: L(`a close-up of {prey}'s face as they realize what is about to happen
+{prey} glances up at the huge jaws looming overhead
+{prey} gulps nervously, sweat beading on their forehead
+{prey} gives a tiny, hopeful wave
+{prey} squeezes their eyes shut and braces
+{prey} looks straight at the viewer as if asking for help
+{prey} shrugs, oddly resigned to it all`),
+      gulpStart: L(`opening {their} jaws wide over {prey}, tongue curling to scoop them in
+lapping {prey} up with a long sweep of {their} tongue
+tilting {their} head and slurping {prey} in headfirst
+lifting {prey} up and lowering them into {their} open mouth
+jaws snapping shut around {prey}'s upper half`),
+      gulpMid: L(`throat bulging as {prey} slides down
+head tipped back, swallowing in slow, heavy gulps
+cheeks puffed out, {prey}'s feet still kicking past {their} lips
+eyes half-closed in focus, working {prey} down one gulp at a time`),
+      gulpEnd: L(`licking {their} lips as the last of {prey} disappears
+giving one final, loud gulp, the lump sinking toward {their} belly
+pausing with a satisfied sigh as the bulge settles low
+patting {their} chest as {prey} slides the rest of the way down`),
       trespass: L(`watching as {prey} wanders into {their} territory without a care
 peeking out from behind a rock as {prey} sneaks into {their} den
 lounging lazily while {prey} tiptoes past, thinking {they} {is} asleep
@@ -2010,6 +2071,33 @@ lounging contentedly, the belly now round and quiet`)
     },
     // Creatures you never want (matched against the creature's name). Add more in Rules → Blocked creatures.
     blacklist: ["sergal", "zoroark"],
+    // Little moments that make a prompt its own (one is added some of the time — Rules → Generation settings)
+    momentChance: 35,
+    moments: L(`caught mid-yawn, jaw stretched wide
+glancing back at the viewer as if caught in the act
+tapping a claw on the belly in time with the movement inside
+being poked curiously by a passing bird
+trying to squeeze through a doorway that is suddenly far too narrow
+testing whether {they} can still stand up
+using the belly as a pillow for {their} own head
+half-heartedly trying to hide the bulge behind {their} tail
+letting out a small, satisfied hiccup
+pressing an ear to {their} own belly to listen
+balancing a cup of tea on top of the belly
+waving lazily at the viewer with one paw
+stretching so far the belly wobbles
+counting on {their} claws, as if checking how many fit
+pretending nothing happened, whistling innocently
+wearing a smug little smile while drumming {their} fingers on the belly
+dozing off mid-sentence, eyes half closed
+admiring {their} reflection in a puddle
+shooing away a curious butterfly from the bulge
+rolling over with a heavy thump that shakes the ground
+patting the belly like a proud owner
+licking a stray crumb from {their} lip
+giving the belly a gentle rub in slow circles
+looking a little surprised at how big the belly got
+propping {their} chin on the belly to rest`),
     prefix: "", altStyles: [], styleMix: 0, anthroChance: 0, maxWords: 0, sdTags: "", sdTagsOn: false,
     closing: { on: true, text: "No text, no dialogue, no speech bubbles, no accessories (no collars, saddles or clothing props), no visible genitalia." },
     extra: "",
@@ -2641,7 +2729,7 @@ glowing eyes`);
   const ARCS = [["trespass", "The trespasser", ["trespass", "spot", "interact", "interact", "gulp", "after", "end"]], ["playful", "Playing with the prey", ["spot", "interact", "interact", "interact", "gulp", "after"]],
     ["hunt", "Stalk & gulp", ["setup", "stalk", "gulp", "after", "end"]], ["tease", "Tease & gulp (anthros)", ["setup", "tease", "tease", "gulp", "after", "end"]],
     ["master", "Master swallowed (horses)", ["master", "master", "after", "end"]], ["aftermath", "Aftermath only", ["after", "after", "end"]], ["quick", "Quick gulp (3 panels)", ["stalk", "gulp", "after"]]];
-  const BEAT_IDS = ["trespass", "spot", "setup", "stalk", "tease", "interact", "gulp", "master", "after", "end", "extra"];
+  const BEAT_IDS = ["premise", "trespass", "spot", "setup", "stalk", "tease", "interact", "react", "twist", "gulp", "gulpStart", "gulpMid", "gulpEnd", "master", "after", "end", "extra"];
   function storyArcs(rules) {
     const own = ((rules.story && rules.story.stories) || []).map((line) => {
       const m = /^\s*([^:]{1,40}):\s*(.+)$/.exec(String(line)); if (!m) return null;
@@ -2658,65 +2746,160 @@ glowing eyes`);
     }).filter(Boolean);
     return SIZE_DEF.concat(own);
   }
-  const BEAT = { extra: ["Extra beat", "medium shot", 1.5], trespass: ["The trespasser", "wide establishing shot", 2], spot: ["Spotted", "medium shot", 1.5], interact: ["Interaction", "medium shot", 1.5],
+  const BEAT = { premise: ["Opening", "wide establishing shot", 2], react: ["Reaction", "close-up", 0.75], twist: ["Twist", "medium shot", 1.5],
+    gulpStart: ["The gulp begins", "close-up", 1], gulpMid: ["Going down", "side-on profile shot", 1], gulpEnd: ["Gone", "medium shot", 1.25],
+    extra: ["Extra beat", "medium shot", 1.5], trespass: ["The trespasser", "wide establishing shot", 2], spot: ["Spotted", "medium shot", 1.5], interact: ["Interaction", "medium shot", 1.5],
     setup: ["Setup", "wide establishing shot", 2], stalk: ["Approach", "medium shot", 1.5], tease: ["Tease", "medium close-up", 1.5], gulp: ["The gulp", "close-up on the head and throat", 1],
     master: ["With the Master", "medium shot", 1.5], after: ["Aftermath", "full-body shot from a low angle", 2], end: ["Ending", "wide shot", 2] };
+  // The prey (storyboards and the Generate tab share this)
+  function preyInfo(rules, prIn, p, isHorse, seed, preyChar) {
+    const pr = Object.assign({ kind: "vague", size: "half", mood: "", look: "", species: "", custom: "" }, prIn || {});
+    const prSp = pr.species ? rules.species.find((x) => x.id === pr.species) : null;
+    const SZ = preySizes(rules).find((x) => x[0] === pr.size) || SIZE_DEF[2];
+    const rndP = seeded(seed + "|prey");
+    let name = isHorse ? `${p.their} Master` : `${p.their} prey`, desc = "";
+    if (pr.kind === "trespasser") { name = "the trespasser"; desc = pr.look || pick(getP(rules, "story.preyLook"), rndP) || "a blank, featureless white human figure, like a YCH template"; }
+    else if (pr.kind === "template") { const nm = prSp ? (prSp.noun || prSp.title).toLowerCase().replace(/^anthro /, "") : (pr.custom || "creature"); name = "the " + nm; desc = pr.look || `a blank, featureless white ${prSp && prSp.kind === "anthro" ? "anthro " : ""}${nm} template, like a YCH base, with no colors or markings`; }
+    else if (pr.kind === "char" && preyChar) { const c2 = preyChar; const s2 = rules.species.find((x) => x.id === c2.species); name = c2.name || "the prey"; desc = [s2 ? `a ${c2.gender ? c2.gender.toLowerCase() + " " : ""}${c2.form ? c2.form + " " : ""}${(s2.noun || s2.title).toLowerCase()}` : "a creature", c2.color, c2.markings && "with " + c2.markings].filter(Boolean).join(", "); }
+    else if (pr.kind === "custom" && pr.custom) { name = "the " + pr.custom.replace(/^(a|an|the) /i, ""); desc = pr.custom; }
+    const mood = pr.mood || (pr.kind !== "vague" ? pick(getP(rules, "story.preyMood"), rndP) : "");
+    return { pr, name, Name: cap(name), desc, sizeTxt: fill(SZ[2], p), belly: SZ[3], mood, shown: !!desc };
+  }
+
+  // Shots that suit each kind of beat (only ones also in your shot list are used, if it has any of them)
+  const SHOT_FOR = {
+    intro: ["wide establishing shot", "wide shot", "bird's-eye view", "high angle", "silhouette against the light"],
+    premise: ["wide establishing shot", "wide shot", "over-the-shoulder shot", "high angle"],
+    trespass: ["wide establishing shot", "wide shot", "over-the-shoulder shot", "high angle"], setup: ["wide establishing shot", "wide shot", "bird's-eye view"],
+    spot: ["medium shot", "over-the-shoulder shot", "low angle", "dutch angle", "POV shot from the prey's eyes"],
+    stalk: ["medium shot", "low angle", "side-on profile shot", "silhouette against the light"], tease: ["medium close-up", "close-up", "low angle", "POV shot from the prey's eyes"],
+    interact: ["medium shot", "medium close-up", "low angle", "over-the-shoulder shot", "POV shot from the prey's eyes", "dutch angle"],
+    react: ["extreme close-up", "close-up", "POV shot from the prey's eyes"], twist: ["medium shot", "wide shot", "dutch angle", "close-up"],
+    gulp: ["close-up", "side-on profile shot", "low angle"], gulpStart: ["close-up", "POV shot from the prey's eyes", "low angle"], gulpMid: ["side-on profile shot", "medium close-up", "low angle"], gulpEnd: ["medium shot", "side-on profile shot", "close-up"],
+    master: ["medium shot", "low angle", "side-on profile shot"], after: ["full-body shot", "low angle", "medium shot", "high angle"], extra: ["full-body shot", "medium shot", "low angle"],
+    end: ["wide shot", "full-body shot", "high angle", "silhouette against the light"]
+  };
+  // Builds a different story every time: intro → encounter → build-up → (twist) → gulp in 1–3 stages → aftermath → ending.
+  function autoBeats(rnd, o, ctx) {
+    const R = (x) => rnd() < x, one = (a) => a[Math.floor(rnd() * a.length)];
+    const shown = ctx.preyShown, anthro = ctx.form === "anthro";
+    const want = o.n ? Math.max(3, Math.min(20, +o.n)) : 0;
+    if (ctx.isHorse && !shown) {
+      const b = ["master"]; if (R(0.6)) b.push("master");
+      if (R(0.4)) b.push("twist");
+      b.push(R(0.5) ? "gulpStart" : "gulp"); if (b[b.length - 1] === "gulpStart") b.push("gulpEnd");
+      b.push("after"); if (R(0.5)) b.push("extra"); if (R(0.7)) b.push("end");
+      return fit(b, want, "master", "after");
+    }
+    const b = [];
+    b.push(R(0.45) ? "premise" : shown && R(0.6) ? "trespass" : "setup");
+    if (R(0.75)) b.push("spot");
+    const build = 1 + Math.floor(rnd() * 3) + (+o.interact || 0);
+    for (let i = 0; i < build; i++) b.push(anthro && R(0.35) ? "tease" : !anthro && i === 0 && R(0.35) ? "stalk" : "interact");
+    if (shown && R(0.45)) b.splice(b.length - 1, 0, "react");
+    const twistAt = R(0.5) ? "before" : R(0.4) ? "after" : "";
+    if (twistAt === "before") b.push("twist");
+    const stages = one([1, 2, 2, 3, 3]);
+    if (stages === 1) b.push("gulp"); else if (stages === 2) b.push("gulpStart", "gulpEnd"); else b.push("gulpStart", "gulpMid", "gulpEnd");
+    if (shown && R(0.3)) b.push("react");
+    b.push("after");
+    if (twistAt === "after") b.push("twist");
+    if (R(0.5)) b.push(R(0.5) ? "extra" : "after");
+    if (R(0.8)) b.push("end");
+    return fit(b, want, "interact", "after");
+    function fit(arr, n, grow1, grow2) {
+      if (!n) return arr;
+      let k = 0;
+      while (arr.length < n) { const g = k++ % 2 ? grow2 : grow1; const at = g === grow1 ? Math.max(1, arr.findIndex((x) => /^gulp/.test(x))) : arr.length - (arr[arr.length - 1] === "end" ? 1 : 0); arr.splice(at, 0, g); }
+      const drop = ["react", "extra", "twist", "spot", "gulpMid", "stalk", "tease", "interact", "after"];
+      while (arr.length > n) { const d = drop.find((x) => arr.filter((y) => y === x).length && !(x === "after" && arr.filter((y) => y === "after").length < 2) && !(x === "interact" && arr.filter((y) => y === "interact").length < 2)); if (!d) break; arr.splice(arr.lastIndexOf(d), 1); }
+      // still too long: keep the opening, one gulp and the aftermath
+      while (arr.length > n) { const i = arr.findIndex((x, k) => k > 0 && !/^gulp$|^gulpEnd$|^after$/.test(x) && !(x === "gulpStart" && !arr.includes("gulp") && !arr.includes("gulpEnd"))); if (i < 0) { arr.splice(1, 1); continue; } arr.splice(i, 1); }
+      if (arr.includes("gulpEnd") && !arr.includes("gulpStart") && !arr.includes("gulp")) arr[arr.indexOf("gulpEnd")] = "gulp";
+      return arr;
+    }
+  }
+  const SENTENCE_BEATS = ["react", "twist", "premise"]; // these lines are written as whole sentences
   function storyPanels(rules, o = {}) {
     const base = generate(rules, Object.assign({}, o, { mode: "portrait", noClosing: true }));
     const sp = rules.species.find((x) => x.id === base.species) || {};
     const isHorse = sp.id === "horse" || sp.roleGroup === "horse" || sp.feralGroup === "horse";
+    const p = pronouns(base.gender);
+    const rnd = seeded(base.seed + "|story" + (o.salt || ""));
+    const prey = preyInfo(rules, o.prey, p, isHorse, base.seed, o.preyChar);
     const ALL = storyArcs(rules);
     const A = (id) => ALL.find((a) => a[0] === id);
-    let arc = A(o.arc) || A(isHorse ? "master" : o.prey && o.prey.kind === "trespasser" ? "trespass" : base.form === "anthro" ? "tease" : "hunt");
-    if (isHorse && (arc[0] === "hunt" || arc[0] === "tease")) arc = A("master");
-    let beats = arc[2].slice();
-    const extraI = Math.max(0, Math.min(6, +o.interact || 0));
-    for (let k = 0; k < extraI; k++) { const gi = beats.indexOf("gulp"); beats.splice(gi < 0 ? beats.length : gi, 0, "interact"); }
-    const n = o.n ? Math.max(2, Math.min(20, +o.n)) : beats.length;
-    while (beats.length < n) { const extra = beats.includes("gulp") ? "after" : beats[0]; beats.splice(beats.lastIndexOf(extra) + 1, 0, extra); if (beats.length < n && !isHorse && beats.includes("stalk")) beats.splice(beats.indexOf("stalk") + 1, 0, "stalk"); }
-    while (beats.length > n) { const i = beats.findIndex((b, k) => k > 0 && beats.indexOf(b) !== k); beats.splice(i > 0 ? i : 1, 1); }
-    const p = pronouns(base.gender);
-    const rnd = seeded(base.seed + "|story");
-    // ---- the prey
-    const pr = Object.assign({ kind: "vague", size: "half", mood: "", look: "", species: "", custom: "" }, o.prey || {});
-    const prSp = pr.species ? rules.species.find((x) => x.id === pr.species) : null;
-    const SZ = preySizes(rules).find((x) => x[0] === pr.size) || SIZE_DEF[2];
-    const sizeTxt = fill(SZ[2], p);
-    const rndP = seeded(base.seed + "|prey");
-    let preyName = isHorse ? `${p.their} Master` : `${p.their} prey`, preyDesc = "";
-    if (pr.kind === "trespasser") { preyName = "the trespasser"; preyDesc = pr.look || pick(getP(rules, "story.preyLook"), rndP) || "a blank, featureless white human figure, like a YCH template"; }
-    else if (pr.kind === "template") { const nm = prSp ? (prSp.noun || prSp.title).toLowerCase().replace(/^anthro /, "") : (pr.custom || "creature"); preyName = "the " + nm; preyDesc = pr.look || `a blank, featureless white ${prSp && prSp.kind === "anthro" ? "anthro " : ""}${nm} template, like a YCH base, with no colors or markings`; }
-    else if (pr.kind === "char" && o.preyChar) { const c2 = o.preyChar; const s2 = rules.species.find((x) => x.id === c2.species); preyName = c2.name || "the prey"; preyDesc = [s2 ? `a ${c2.gender ? c2.gender.toLowerCase() + " " : ""}${c2.form ? c2.form + " " : ""}${(s2.noun || s2.title).toLowerCase()}` : "a creature", c2.color, c2.markings && "with " + c2.markings].filter(Boolean).join(", "); }
-    else if (pr.kind === "custom" && pr.custom) { preyName = "the " + pr.custom.replace(/^(a|an|the) /i, ""); preyDesc = pr.custom; }
-    const preyMood = pr.mood || (pr.kind !== "vague" ? pick(getP(rules, "story.preyMood"), rndP) : "");
-    const PreyCap = cap(preyName);
-    const autoBelly = SZ[3];
+    const autoArc = ["auto", "🎲 Surprise me", []];
+    let arc = !o.arc || o.arc === "auto" ? autoArc : A(o.arc) || autoArc;
+    if (isHorse && !prey.shown && (arc[0] === "hunt" || arc[0] === "tease")) arc = A("master");
+    let beats;
+    if (arc === autoArc) beats = autoBeats(rnd, o, { isHorse, form: base.form, preyShown: prey.shown });
+    else {
+      beats = arc[2].slice();
+      const extraI = Math.max(0, Math.min(6, +o.interact || 0));
+      for (let k = 0; k < extraI; k++) { const gi = beats.findIndex((x) => /^gulp/.test(x)); beats.splice(gi < 0 ? beats.length : gi, 0, "interact"); }
+      const n = o.n ? Math.max(2, Math.min(20, +o.n)) : beats.length;
+      while (beats.length < n) { const extra = beats.includes("gulp") ? "after" : beats[0]; beats.splice(beats.lastIndexOf(extra) + 1, 0, extra); if (beats.length < n && !isHorse && beats.includes("stalk")) beats.splice(beats.indexOf("stalk") + 1, 0, "stalk"); }
+      while (beats.length > n) { const i = beats.findIndex((b, k) => k > 0 && beats.indexOf(b) !== k); beats.splice(i > 0 ? i : 1, 1); }
+    }
     const pk = base.picks || {};
-    const size = (rules.belly.sizes || {})[o.belly || (pr.kind !== "vague" && autoBelly) || rules.belly.size || "medium"] || rules.belly.sizes.medium;
+    const size = (rules.belly.sizes || {})[o.belly || (prey.shown && prey.belly) || rules.belly.size || "medium"] || rules.belly.sizes.medium;
+    const sizeWord = size.replace(/^an? /, "").replace(/ belly$/, "");
     const looks = [pk.color && cap(pk.color) + ".", pk.markings && `Markings: ${pk.markings}.`, pk.accessory && `${cap(p.they)} wears ${pk.accessory}.`,
       o.char && o.char.desc && cap(o.char.desc.trim()).replace(/([^.])$/, "$1."), o.char && o.char.personality && `${cap(p.they)} is ${o.char.personality.trim().replace(/[.]+$/, "")} by nature.`].filter(Boolean).join(" ");
     const settingTxt = o.setting === "random" ? pick(getP(rules, "story.settings"), seeded(base.seed + "|set")) : o.setting || "";
     const setting = `${cap(pk.light || "soft natural light")}, ${settingTxt || pk.bg || "simple background"}.`;
-    const used = {};
-    const fillS = (t) => fill(String(t).replace(/\{prey\}/g, preyName), p).replace(/\{is\}/g, "is").replace(/\b(his|her|their) prey's\b/g, preyName + "'s").replace(/\b(his|her|their) prey\b/g, preyName);
-    return beats.map((b, i) => {
-      const list = (getP(rules, "story." + b) || []).filter((x) => !(used[b] || []).includes(x));
-      const line = fillS(pick(list.length ? list : getP(rules, "story." + b), rnd) || "");
-      (used[b] = used[b] || []).push(line);
-      const [label, shot, sec] = BEAT[b];
-      const full = b === "after" || b === "end" || (b === "master" && /after swallowing|heavy/.test(line));
-      const before = !full && b !== "gulp";
-      // describe the prey in every panel so each picture comes out the same
-      let preyS = "";
-      if (preyDesc && before) preyS = ` ${PreyCap} is ${preyDesc}, ${sizeTxt}${preyMood ? ", " + preyMood : ""}${b === "interact" || b === "spot" ? ", " + fillS(pick(getP(rules, "story.preyReact"), rnd) || "") : ""}.`;
-      else if (preyDesc && b === "gulp") preyS = ` ${PreyCap} (${preyDesc}, ${sizeTxt}) is halfway down, ${fillS(pick(getP(rules, "story.preyReact"), rnd) || "squirming")}.`;
-      else if (full && pr.kind !== "vague") preyS = ` ${PreyCap} is inside ${p.their} belly: ${fillS(pick(getP(rules, "story.inside"), rnd) || "a bulge shifting inside")}.`;
-      const belly = full ? ` ${cap(p.their)} belly is ${size.replace(/^an? /, "").replace(/ belly$/, "")}, ${pick(rules.belly.shape, rnd)} and ${pick(rules.belly.detail, rnd)}.` : b === "gulp" ? ` ${cap(p.their)} belly is starting to swell.` : "";
-      const subj = /^(cheeks|throat|belly|eyes)\b/.test(line) ? `${cap(p.their)} ${line.replace(/^(cheeks|throat|belly|eyes) /, "$1 ")}` : `${cap(p.they)} is ${line}`;
-      const sent = /^(cheeks|throat|belly|eyes)\b/.test(line) ? `${cap(p.they)} is caught mid-swallow: ${p.their} ${line}` : subj;
-      const text = tidy(`${rules.style.trim()} ${base.who}, with ${/^[aeiou]/i.test(pk.build || "") ? "an" : "a"} ${pk.build || "natural build"}. ${looks} ${sent}.${preyS}${belly} Camera: ${shot}. ${setting} ${rules.closing && rules.closing.on ? rules.closing.text : ""}`);
-      return { arc: arc[0], arcName: arc[1], beat: b, label, shot, sec, action: cap(line), title: `${i + 1}. ${label}`, text, negative: rules.negative || "", seed: base.seed, species: base.species, gender: base.gender, form: base.form };
-    });
+    const tone = o.tone === "none" ? "" : o.tone && o.tone !== "random" ? o.tone : pick(getP(rules, "story.tones"), seeded(base.seed + "|tone"));
+    const premise = pick(getP(rules, "story.premises"), seeded(base.seed + "|premise"));
+    const avoid = new Set(o.avoidLines || []);
+    const used = {}, usedLines = [];
+    const hoofed = isHorse || /zebra|unicorn|pegasus|deer|goat/.test(sp.id || "");
+    const fillS = (t) => fill(String(t).replace(/\{prey\}/g, prey.name).replace(/\{Prey\}/g, prey.Name), p).replace(/\{is\}/g, "is").replace(/\b(his|her|their) prey's\b/g, prey.name + "'s").replace(/\b(his|her|their) prey\b/g, prey.name).replace(/\bpaws\b/g, hoofed ? "hooves" : "paws").replace(/\bpaw\b/g, hoofed ? "hoof" : "paw");
+    const myShots = getP(rules, "story.shots") || [];
+    let lastShot = "";
+    const shotFor = (b) => {
+      const pref = (SHOT_FOR[b] || ["medium shot"]).filter((x) => !myShots.length || myShots.includes(x));
+      const pool = (pref.length ? pref : myShots.length ? myShots : ["medium shot"]).filter((x) => x !== lastShot);
+      return (lastShot = pool.length ? pool[Math.floor(rnd() * pool.length)] : lastShot);
+    };
+    const lineFor = (b) => {
+      const listName = b === "premise" ? "setup" : b === "twist" ? "twists" : b;
+      const all = getP(rules, "story." + listName) || [];
+      let list = all.filter((x) => !(used[listName] || []).includes(x) && !avoid.has(x));
+      if (!list.length) list = all.filter((x) => !(used[listName] || []).includes(x));
+      const raw = pick(list.length ? list : all, rnd) || "";
+      (used[listName] = used[listName] || []).push(raw); usedLines.push(raw);
+      return fillS(raw);
+    };
+    const TOTAL = beats.length;
+    return {
+      panels: beats.map((b, i) => {
+        const line = lineFor(b);
+        const [label, , sec0] = BEAT[b] || ["Panel", "medium shot", 1.5];
+        const shot = shotFor(b);
+        const full = ["after", "end", "extra"].includes(b) || (b === "master" && /after swallowing|heavy/.test(line));
+        const before = !full && !/^gulp/.test(b);
+        const gulping = /^gulp/.test(b);
+        let preyS = "";
+        if (prey.desc && before && b !== "setup") preyS = ` ${prey.Name} is ${prey.desc}, ${prey.sizeTxt}${prey.mood ? ", " + prey.mood : ""}${["interact", "spot", "tease", "twist"].includes(b) ? ", " + fillS(pick(getP(rules, "story.preyReact"), rnd) || "") : ""}.`;
+        else if (prey.desc && gulping) preyS = ` ${prey.Name} (${prey.desc}, ${prey.sizeTxt}) is ${b === "gulpStart" ? "just going in" : b === "gulpEnd" ? "almost all the way down" : "halfway down"}, ${fillS(pick(getP(rules, "story.preyReact"), rnd) || "squirming")}.`;
+        else if (full && prey.pr.kind !== "vague") preyS = ` ${prey.Name} is inside ${p.their} belly: ${fillS(pick(getP(rules, "story.inside"), rnd) || "a bulge shifting inside")}.`;
+        const belly = full ? ` ${cap(p.their)} belly is ${sizeWord}, ${pick(rules.belly.shape, rnd)} and ${pick(rules.belly.detail, rnd)}.`
+          : b === "gulp" || b === "gulpMid" ? ` ${cap(p.their)} belly is starting to swell.` : b === "gulpEnd" ? ` ${cap(p.their)} belly is rounding out fast, already ${sizeWord}.` : "";
+        let sent;
+        if (b === "premise") sent = `${cap(fillS(premise || "{prey} wanders a little too close"))}. ${cap(p.they)} is ${lineFor("setup")}`;
+        else if (SENTENCE_BEATS.includes(b)) sent = cap(line).replace(/[.]+$/, "");
+        else if (/^(cheeks|throat|belly|eyes|jaws)\b/.test(line)) sent = `${cap(p.they)} is caught mid-swallow: ${p.their} ${line}`;
+        else sent = `${cap(p.they)} is ${line}`;
+        const toneS = tone ? ` The scene feels ${tone}.` : "";
+        const text = tidy(`${rules.style.trim()} ${base.who}, with ${/^[aeiou]/i.test(pk.build || "") ? "an" : "a"} ${pk.build || "natural build"}. ${looks} ${sent}.${preyS}${belly} Camera: ${shot}. ${setting}${toneS} ${rules.closing && rules.closing.on ? rules.closing.text : ""}`);
+        const hold = b === "react" ? 0.75 : /^gulp/.test(b) ? 1 : 0;
+        const sec = Math.max(0.5, Math.round(((hold || sec0) + (rnd() - 0.5) * 0.5) * 4) / 4);
+        const action = b === "premise" ? cap(fillS(premise || "")) : cap(line);
+        return { arc: arc[0], arcName: arc[1], beat: b, label: label, shot, sec, action: action + (preyS && before && b !== "setup" && !SENTENCE_BEATS.includes(b) ? " — " + prey.name + (prey.mood ? " is " + prey.mood : "") : ""), title: `${i + 1}. ${label}`, text, negative: rules.negative || "", seed: base.seed, species: base.species, gender: base.gender, form: base.form };
+      }),
+      usedLines, tone, premise: beats.includes("premise") ? fillS(premise || "") : "", name: arc === autoArc ? (beats.includes("premise") ? cap(fillS(premise)) : cap(lineFor("setup").split(",")[0])).replace(/[.]$/, "").slice(0, 60) : arc[1]
+    };
   }
   function titleFor(sp, g, form) {
     const natural = sp.kind === "anthro" ? "anthro" : "feral";
@@ -2902,7 +3085,13 @@ glowing eyes`);
       if (!avoid.has(key)) break;
     }
     const { sp, g, p, parts, key, form } = best;
-    const size = (rules.belly.sizes || {})[opts.belly || rules.belly.size || "medium"] || rules.belly.sizes.medium;
+    // Who's inside (optional): a trespasser, a blank template creature, a character or your own description
+    const preyOn = opts.prey && opts.prey.kind && opts.prey.kind !== "vague";
+    const PI = preyOn ? preyInfo(rules, opts.prey, p, sp.id === "horse" || sp.roleGroup === "horse", seed, opts.preyChar) : null;
+    const size = (rules.belly.sizes || {})[opts.belly || (PI && PI.belly) || rules.belly.size || "medium"] || rules.belly.sizes.medium;
+    // A little moment that makes the scene its own (Rules → how often)
+    const momentP = rules.momentChance == null ? 35 : +rules.momentChance;
+    parts.moment = parts.moment || (momentP > 0 && rnd() * 100 < momentP ? pk("moments", rules.moments) : "");
     const natural = sp.kind === "anthro" ? "anthro" : "feral";
     const gw = g === "Female" ? "female" : "male";
     let who;
@@ -2986,6 +3175,10 @@ glowing eyes`);
       s.push(`${T} ${fill(parts.role, p)}. Expression: ${exprTxt}.`);
       s.push(`${T} has ${belly}${parts.extraDetail ? ", " + fill(parts.extraDetail, p) : ""}.`);
     }
+    if (mode === "vore" && parts.moment) s.push(`${T} is ${fill(parts.moment, p)}.`);
+    if (PI && (mode === "vore" || mode === "cozy")) s.push(`${PI.Name}, ${PI.desc}, ${PI.sizeTxt}, is inside ${p.their} belly: ${fill(String(pick(getP(rules, "story.inside"), rnd) || "a bulge shifting inside").replace(/\{prey\}/g, PI.name), p)}.`);
+    if (PI && mode === "beforeafter") s.splice(Math.min(s.length, 3), 0, `In the left panel ${PI.name} is ${PI.desc}, ${PI.sizeTxt}${PI.mood ? ", " + PI.mood : ""}; in the right panel only a bulge shows where ${PI.name} went.`);
+    if (PI) for (let i = 0; i < s.length; i++) s[i] = s[i].replace(new RegExp("\\b" + p.their + " (unaware |cornered |unsuspecting )?prey\\b", "g"), PI.name);
     if (mode === "vore" && ch && (ch.desc || ch.personality)) s.splice(1, 0, ...looks().filter((x) => !/^Markings:|wears /.test(x) && x !== cap(parts.color || "") + "."));
     const dropFirst = [];
     if (!useTpl && !["sheet", "expressions", "sizechart"].includes(mode)) { s.push(`${cap(parts.light)}, ${parts.bg}${parts.mood ? ", " + parts.mood : ""}.`); dropFirst.push(s.length - 1); }
@@ -3151,7 +3344,8 @@ glowing eyes`);
     const keys = [];
     for (const g of GROUPED) for (const grp of GROUPS) keys.push(g + "." + grp);
     keys.push("markings", "accessories", "cameras", "lighting", "atmosphere", "lipLick.text", "belly.shape", "belly.detail", "belly.motion");
-    keys.push("palette", "eyes", "modes.beforePanel", "modes.portraitPoses", "modes.cozyScenes", "modes.sheetViews", "modes.sheetPoses", "modes.sheetHeads", "modes.sheetBgs", "modes.sheetExtras", "story.stories", "story.preySizes", "story.shots", "story.settings", "story.extra", "story.trespass", "story.spot", "story.interact", "story.preyReact", "story.inside", "story.preyLook", "story.preyMood", "story.setup", "story.stalk", "story.tease", "story.gulp", "story.master", "story.after", "story.end");
+    keys.push("moments");
+    keys.push("palette", "eyes", "modes.beforePanel", "modes.portraitPoses", "modes.cozyScenes", "modes.sheetViews", "modes.sheetPoses", "modes.sheetHeads", "modes.sheetBgs", "modes.sheetExtras", "story.stories", "story.premises", "story.twists", "story.tones", "story.react", "story.gulpStart", "story.gulpMid", "story.gulpEnd", "story.preySizes", "story.shots", "story.settings", "story.extra", "story.trespass", "story.spot", "story.interact", "story.preyReact", "story.inside", "story.preyLook", "story.preyMood", "story.setup", "story.stalk", "story.tease", "story.gulp", "story.master", "story.after", "story.end");
     for (const sp of rules.species) keys.push("colors." + sp.id);
     for (const sp of rules.species) keys.push("patterns." + sp.id);
     return keys;
@@ -3176,6 +3370,7 @@ glowing eyes`);
     patterns: "a pattern/marking layout this creature can have, without colors (e.g. \"bold stripes\", \"dapples\")",
     palette: "a color name used for custom colors (e.g. \"lavender\", \"jet-black\")",
     eyes: "an eye color (e.g. \"icy blue eyes\")",
+    moments: "a small moment that makes a scene its own, continuing \"He is …\" (e.g. \"pressing an ear to {their} own belly to listen\")",
     "modes.beforePanel": "Before & after comics: what the character does BEFORE (e.g. \"stalking toward {their} unaware prey\")",
     "modes.portraitPoses": "Portrait pose (no belly) (e.g. \"sitting tall, looking at the viewer\")",
     "modes.cozyScenes": "Cozy / slice-of-life scene (e.g. \"napping by the fireplace\")",
@@ -3183,7 +3378,14 @@ glowing eyes`);
     "modes.sheetPoses": "Character sheet: the character pose (e.g. \"a smug pose, lounging\")",
     "modes.sheetHeads": "Character sheet: the headshot (e.g. \"a headshot close-up with a smug grin\")",
     "modes.sheetBgs": "Character sheet: background (e.g. \"soft light-grey background\")",
-    "story.stories": "Storyboard: a whole story as \"Name: beat, beat, beat\" using these beats: trespass, spot, setup, stalk, tease, interact, gulp, master, after, end, extra (e.g. \"Double gulp: spot, interact, gulp, after, interact, gulp, after, end\")",
+    "story.premises": "Storyboard: how the story starts, written as a sentence about {prey} (e.g. \"{prey} wakes {them} up from a very important nap\")",
+    "story.twists": "Storyboard: a surprise in the middle, a whole sentence (e.g. \"{Prey} pulls out a camera and takes a flash photo\")",
+    "story.tones": "Storyboard: the feel of the whole story (e.g. \"tense and suspenseful\")",
+    "story.react": "Storyboard: a reaction shot of the prey, a whole sentence (e.g. \"{prey} gulps nervously\")",
+    "story.gulpStart": "Storyboard: the swallow begins (e.g. \"lapping {prey} up with a long sweep of {their} tongue\")",
+    "story.gulpMid": "Storyboard: halfway through the swallow",
+    "story.gulpEnd": "Storyboard: the swallow finishes",
+    "story.stories": "Storyboard: a whole story as \"Name: beat, beat, beat\" using these beats: premise, trespass, spot, setup, stalk, tease, interact, react, twist, gulp, gulpStart, gulpMid, gulpEnd, master, after, end, extra (e.g. \"Double gulp: spot, interact, gulp, after, interact, gulp, after, end\")",
     "story.preySizes": "Storyboard: a prey size as \"Name | how big next to the pred | belly afterwards: small, medium, large or huge\" (e.g. \"Snack-sized | about the size of {their} head | medium\")",
     "story.shots": "Storyboard: a camera shot for panels (e.g. \"dutch angle\")",
     "story.settings": "Storyboard: a place where the whole story happens (e.g. \"a cozy den lit by a low campfire\")",
@@ -3396,7 +3598,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     return out;
   }
 
-  root.BDA_PROMPTS = { seeded, newSeed, parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, mergeRules, MODES, ARCS, keyHelp: (k) => KEY_HELP[k] || KEY_HELP[String(k).split(".")[0]] || "", storyArcs, preySizes, storyPanels, speciesIcon, isBlocked, fingerprint, clone };
+  root.BDA_PROMPTS = { seeded, newSeed, parseIdea, keyList, parseBulk, applyBulk, exportKeys, aiManual, DEFAULT_RULES, rulesOf, generate, generateMany, emptyStudio, norm, merge, mergeRules, MODES, ARCS, preyInfo, keyHelp: (k) => KEY_HELP[k] || KEY_HELP[String(k).split(".")[0]] || "", storyArcs, preySizes, storyPanels, speciesIcon, isBlocked, fingerprint, clone };
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
 
 ;
@@ -3523,17 +3725,18 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     function renderBoard() {
       const b = board(), e = ex(b), fps = fpsOf(b);
       const chars = Object.values(api.studio().chars || {});
-      const G = Object.assign({ preyKind: "trespasser", preySize: "half", interact: 0, belly: "" }, b.gen || {});
+      const G = Object.assign({ preyKind: "trespasser", preySize: "half", interact: 0, belly: "", arc: "auto", tone: "random" }, b.gen || {});
       const rules = api.rules();
       let start = 0;
       const rows = b.panels.map((p) => { const n = framesOf(b, p); const r = [start + 1, start + n]; start += n; return r; });
       box.innerHTML = `<div class="sb">
         <div class="sb-top"><button class="bst-btn sm" data-sb="back">← Boards</button><input type="text" data-bf="name" value="${esc(b.name || "")}" placeholder="Storyboard name">
-          <span class="bst-saved">${b.panels.length} panels · ${totalFrames(b)} frames · ${(totalFrames(b) / fps).toFixed(1)} s @ ${fps} fps</span><button class="bst-btn a" data-sb="preview"${b.panels.length ? "" : " disabled"}>▶ Preview</button></div>
+          ${b.notes ? `<span class="bst-saved sb-notes">📝 ${esc(b.notes)}</span>` : ""}<span class="bst-saved">${b.panels.length} panels · ${totalFrames(b)} frames · ${(totalFrames(b) / fps).toFixed(1)} s @ ${fps} fps</span><button class="bst-btn a" data-sb="preview"${b.panels.length ? "" : " disabled"}>▶ Preview</button></div>
 
         <details class="bst-box sb-gen"${b.panels.length ? "" : " open"}><summary>✦ Story generator <span class="bst-saved">writes vore story panels with matching prompts</span></summary>
           <div class="bst-ctl" style="margin-top:8px">
-            <div><label>Story</label><select data-g="arc"><option value="">Pick for the creature</option>${P.storyArcs(rules).map((a) => `<option value="${esc(a[0])}"${G.arc === a[0] ? " selected" : ""}>${esc(a[1])}</option>`).join("")}</select></div>
+            <div><label>Story</label><select data-g="arc"><option value="auto">🎲 Surprise me — a new story every time</option><optgroup label="Set stories">${P.storyArcs(rules).map((a) => `<option value="${esc(a[0])}"${G.arc === a[0] ? " selected" : ""}>${esc(a[1])}</option>`).join("")}</optgroup></select></div>
+            <div><label>Feel</label><select data-g="tone"><option value="random">🎲 Random</option><option value="none"${G.tone === "none" ? " selected" : ""}>Don't say</option>${((rules.story && rules.story.tones) || []).map((t) => `<option value="${esc(t)}"${G.tone === t ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
             <div><label>Where</label><select data-g="setting"><option value="">Creature's usual background</option><option value="random"${G.setting === "random" ? " selected" : ""}>🎲 Random from my story places</option>${((rules.story && rules.story.settings) || []).map((l) => `<option value="${esc(l)}"${G.setting === l ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
             <div><label>Panels</label><select data-g="n"><option value="auto"${!G.n || G.n === "auto" ? " selected" : ""}>Fit the story</option>${[3, 4, 5, 6, 8, 10, 12, 16].map((n) => `<option${+G.n === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
             <div><label>Character</label><select data-g="char"><option value="">Random creature</option>${chars.map((c) => `<option value="${esc(c.id)}"${b.gen && b.gen.char === c.id ? " selected" : ""}>👤 ${esc(c.name || "Unnamed")}</option>`).join("")}</select></div>
@@ -3565,7 +3768,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
             <textarea rows="2" data-pf="action" placeholder="What happens (notes for animating)">${esc(p.action || "")}</textarea>
             <details class="sb-prompt"${p.text ? "" : ""}><summary>Prompt ${p.text ? "✓" : "(none)"}</summary><textarea rows="5" data-pf="text" placeholder="Image prompt for this panel">${esc(p.text || "")}</textarea>
               <div class="bst-row"><button class="bst-btn sm" data-sb="pcopy">Copy</button><button class="bst-btn sm a2" data-sb="pperch">▶ Perchance</button></div></details>
-            <div class="sb-acts"><button data-sb="pick" title="Pick from Library">🖼</button><label title="New picture">⬆<input type="file" accept="image/*" data-pfile hidden></label>${p.imgId || p.localId ? `<button data-sb="noimg" title="Remove picture">⊘</button>` : ""}<button data-sb="left" title="Move left"${i ? "" : " disabled"}>◀</button><button data-sb="right" title="Move right"${i < b.panels.length - 1 ? "" : " disabled"}>▶</button><button data-sb="pdup" title="Duplicate">⧉</button><button data-sb="pdel" title="Delete">✕</button></div>
+            <div class="sb-acts"><button data-sb="pick" title="Pick from Library">🖼</button><label title="New picture">⬆<input type="file" accept="image/*" data-pfile hidden></label>${p.imgId || p.localId ? `<button data-sb="noimg" title="Remove picture">⊘</button>` : ""}<button data-sb="left" title="Move left"${i ? "" : " disabled"}>◀</button><button data-sb="right" title="Move right"${i < b.panels.length - 1 ? "" : " disabled"}>▶</button><button data-sb="preroll" title="Re-roll this panel's beat">🎲</button><button data-sb="pdup" title="Duplicate">⧉</button><button data-sb="pdel" title="Delete">✕</button></div>
           </div></div>`).join("")}
           <div class="sb-add"><button class="bst-btn" data-sb="addblank">＋ Sketch panel</button><button class="bst-btn" data-sb="addlib">＋ From Library</button><label class="bst-btn" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:inherit">⬆ New pictures<input type="file" accept="image/*" multiple data-addfiles hidden></label></div>
         </div>
@@ -3903,10 +4106,15 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         const ch = g.char ? (api.studio().chars || {})[g.char] : null;
         try {
           const prey = { kind: g.preyKind || "trespasser", species: g.preySpecies, size: g.preySize, mood: g.preyMood, look: g.preyLook, custom: g.preyCustom };
-          const ps = P.storyPanels(api.rules(), { arc: g.arc, n: g.n === "auto" ? 0 : +g.n || 0, char: ch, species: ch ? undefined : g.species, belly: g.belly, interact: +g.interact || 0, setting: g.setting || "", prey, preyChar: g.preyChar ? (api.studio().chars || {})[g.preyChar] : null });
+          let recentL = []; try { recentL = JSON.parse(localStorage.getItem("bda.storyRecent") || "[]"); } catch (e2) {}
+          const res = P.storyPanels(api.rules(), { avoidLines: recentL, tone: g.tone || "random", arc: g.arc || "auto", n: g.n === "auto" ? 0 : +g.n || 0, char: ch, species: ch ? undefined : g.species, belly: g.belly, interact: +g.interact || 0, setting: g.setting || "", prey, preyChar: g.preyChar ? (api.studio().chars || {})[g.preyChar] : null });
+          const ps = res.panels;
+          g.seed = ps[0] && ps[0].seed; b.gen = g;
+          try { localStorage.setItem("bda.storyRecent", JSON.stringify(res.usedLines.concat(recentL).slice(0, 120))); } catch (e2) {}
           const fresh = ps.map((q) => newPanel({ label: q.label, sec: q.sec, shot: q.shot, action: q.action, text: q.text, negative: q.negative, trans: q.beat === "after" || q.beat === "end" ? "fade" : "cut" }));
           if (x === "genreplace") { if (!confirm("Replace every panel with a new story?")) return; b.panels = fresh; } else b.panels = b.panels.concat(fresh);
-          if (!b.name || /^Storyboard \d+$/.test(b.name)) b.name = (ch ? ch.name + " — " : "") + ((ps[0] && ps[0].arcName) || "Story");
+          if (!b.name || /^Storyboard \d+$/.test(b.name)) b.name = (ch ? ch.name + " — " : "") + (res.name || "Story");
+          if (res.premise || res.tone) b.notes = [res.premise && "Premise: " + res.premise, res.tone && "Feel: " + res.tone].filter(Boolean).join(" · ");
           save(b, true); render(); toast(`Added ${fresh.length} story panels — make each picture with ▶ Perchance, then tap the panel to add it`);
         } catch (e) { toast(e.message || String(e), true); }
         return;
@@ -3925,6 +4133,17 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
       if (x === "dur-" || x === "dur+") { p.sec = Math.max(0.25, Math.round(((+p.sec || 1) + (x === "dur+" ? 0.25 : -0.25)) * 100) / 100); save(b); return render(); }
       if (x === "left" && pi > 0) { b.panels.splice(pi - 1, 0, b.panels.splice(pi, 1)[0]); save(b); return render(); }
       if (x === "right" && pi < b.panels.length - 1) { b.panels.splice(pi + 1, 0, b.panels.splice(pi, 1)[0]); save(b); return render(); }
+      if (x === "preroll") {
+        const g = Object.assign({}, b.gen || {}); const ch = g.char ? (api.studio().chars || {})[g.char] : null;
+        try {
+          const res = P.storyPanels(api.rules(), { arc: "auto", n: 12, seed: g.seed || "", salt: String(Math.random()), char: ch, species: ch ? undefined : g.species, belly: g.belly, setting: g.setting || "", tone: g.tone || "random", prey: { kind: g.preyKind || "trespasser", species: g.preySpecies, size: g.preySize, mood: g.preyMood, look: g.preyLook, custom: g.preyCustom }, preyChar: g.preyChar ? (api.studio().chars || {})[g.preyChar] : null });
+          const want = /gulp|swallow/i.test(p.label) ? /^gulp/ : /after|end|gone|extra/i.test(p.label) ? /^(after|end|extra)$/ : /^(interact|tease|stalk|spot|twist|react|premise|setup|trespass)$/;
+          const q = res.panels.filter((x2) => want.test(x2.beat)); const n2 = q[Math.floor(Math.random() * q.length)] || res.panels[0];
+          Object.assign(p, { label: n2.label, shot: n2.shot, action: n2.action, text: n2.text, negative: n2.negative });
+          save(b); render(); toast("New beat for this panel (same kind of moment)");
+        } catch (e) { toast(e.message || String(e), true); }
+        return;
+      }
       if (x === "pdup") { b.panels.splice(pi + 1, 0, Object.assign({}, p, { id: uid("p") })); save(b); return render(); }
       if (x === "pdel") { if (!confirm("Delete this panel?")) return; b.panels.splice(pi, 1); save(b); return render(); }
       if (x === "pcopy") return p.text ? copy(p.text) : toast("No prompt on this panel", true);
@@ -4166,7 +4385,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     const ui = { species: "random", gender: "random", belly: "", count: 3, form: "random", q: "", favOnly: false, focus: "", aiN: 25,
       lock: {}, layout: "random", lick: "auto", closing: true, forceColor: "", forceMarkings: "", forceAccessory: "", detail: "normal", spread: false, seed: "", coll: "", unusedOnly: false, picksOpen: false };
     try { Object.assign(ui, JSON.parse(localStorage.getItem("bda.studioUi") || "{}")); } catch (e) {}
-    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, closing: ui.closing, picksOpen: ui.picksOpen, detail: ui.detail, spread: ui.spread, seed: ui.seed, colorMode: ui.colorMode, forceColor: ui.forceColor, forceMarkings: ui.forceMarkings, forceAccessory: ui.forceAccessory, mode: ui.mode, charId: ui.charId, sheetBelly: ui.sheetBelly })); } catch (e) {}
+    const saveUi = () => { try { localStorage.setItem("bda.studioUi", JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, closing: ui.closing, picksOpen: ui.picksOpen, detail: ui.detail, spread: ui.spread, seed: ui.seed, colorMode: ui.colorMode, forceColor: ui.forceColor, forceMarkings: ui.forceMarkings, forceAccessory: ui.forceAccessory, mode: ui.mode, charId: ui.charId, sheetBelly: ui.sheetBelly, preyKind: ui.preyKind, preySize: ui.preySize, preySpecies: ui.preySpecies, preyCustom: ui.preyCustom, preyChar: ui.preyChar })); } catch (e) {}
       // share with the Perchance helper
       try { if (root.chrome && chrome.storage && chrome.storage.local) chrome.storage.local.set({ studioUi: genOpts() }); } catch (e) {}
     };
@@ -4458,12 +4677,14 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
     }
     function presetSnapshot() {
       return JSON.parse(JSON.stringify({ species: ui.species, gender: ui.gender, belly: ui.belly, count: ui.count, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick,
-        closing: ui.closing, colorMode: ui.colorMode || "", detail: ui.detail || "normal", spread: !!ui.spread, seed: ui.seed || "", forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "", picksOpen: !!ui.picksOpen, mode: ui.mode || "vore", charId: ui.charId || "", sheetBelly: ui.sheetBelly !== false }));
+        closing: ui.closing, colorMode: ui.colorMode || "", detail: ui.detail || "normal", spread: !!ui.spread, seed: ui.seed || "", forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "", picksOpen: !!ui.picksOpen, mode: ui.mode || "vore", charId: ui.charId || "", sheetBelly: ui.sheetBelly !== false, preyKind: ui.preyKind || "", preySize: ui.preySize || "half", preySpecies: ui.preySpecies || "", preyCustom: ui.preyCustom || "", preyChar: ui.preyChar || "" }));
     }
     function genOpts() {
       return { species: ui.species, gender: ui.gender, belly: ui.belly, form: ui.form, lock: ui.lock, layout: ui.layout, lick: ui.lick, noClosing: ui.closing === false,
         colorMode: ui.colorMode || "", detail: ui.detail || "normal", spread: !!ui.spread, seed: (ui.seed || "").trim(), forceColor: ui.forceColor || "", forceMarkings: ui.forceMarkings || "", forceAccessory: ui.forceAccessory || "",
-        mode: ui.mode || "vore", sheetBelly: ui.sheetBelly !== false, char: ui.charId && studio.chars && studio.chars[ui.charId] ? studio.chars[ui.charId] : null };
+        mode: ui.mode || "vore", sheetBelly: ui.sheetBelly !== false, char: ui.charId && studio.chars && studio.chars[ui.charId] ? studio.chars[ui.charId] : null,
+        prey: ui.preyKind && ui.preyKind !== "vague" ? { kind: ui.preyKind, size: ui.preySize || "half", species: ui.preySpecies || "", custom: ui.preyCustom || "" } : null,
+        preyChar: ui.preyKind === "char" && ui.preyChar && studio.chars ? studio.chars[ui.preyChar] : null };
     }
 
     function renderGen() {
@@ -4483,6 +4704,11 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
           <div><label>Anthro?</label><div class="bst-seg" data-seg="form">${[["random", "Mixed"], ["anthro", "Anthro"], ["feral", "Feral"]].map(([v, t]) => `<button data-v="${v}" class="${ui.form === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
           <div><label>Gender</label><select data-k="gender"><option value="random">Random</option><option>Male</option><option>Female</option></select></div>
           <div><label>Belly</label><select data-k="belly"><option value="">Default (${esc(rules.belly.size)})</option>${Object.keys(rules.belly.sizes).map((k) => `<option value="${k}">${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select></div>
+          <div><label>Who's inside</label><select data-prey="preyKind">${[["", "Not shown"], ["trespasser", "🧍 Trespasser"], ["template", "Blank template creature"], ["char", "👤 Saved character"], ["custom", "✎ Your own"]].map(([v, t]) => `<option value="${v}"${(ui.preyKind || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+          ${ui.preyKind ? `<div><label>Their size</label><select data-prey="preySize">${P.preySizes(rules).map(([v, t]) => `<option value="${esc(v)}"${(ui.preySize || "half") === v ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>` : ""}
+          ${ui.preyKind === "template" ? `<div><label>Template</label><select data-prey="preySpecies">${rules.species.filter((x) => !P.isBlocked(rules, x)).map((x) => `<option value="${esc(x.id)}"${ui.preySpecies === x.id ? " selected" : ""}>${P.speciesIcon(x)} ${esc(x.title)}</option>`).join("")}</select></div>` : ""}
+          ${ui.preyKind === "char" ? `<div><label>Character</label><select data-prey="preyChar">${Object.values(studio.chars || {}).map((c) => `<option value="${esc(c.id)}"${ui.preyChar === c.id ? " selected" : ""}>${esc(c.name || "Unnamed")}</option>`).join("") || `<option value="">No characters yet</option>`}</select></div>` : ""}
+          ${ui.preyKind === "custom" ? `<div><label>Describe</label><input type="text" data-prey="preyCustom" value="${esc(ui.preyCustom || "")}" placeholder="a tiny knight in shiny armor"></div>` : ""}
           <div><label>How many</label><select data-k="count">${[1, 3, 5, 10].map((n) => `<option>${n}</option>`).join("")}</select></div>
         </div>
         <div class="bst-ctl" style="margin-top:8px">
@@ -4495,6 +4721,7 @@ ${keys.map((k) => `[${k}] — ${help(k)}\n${ex(k)}`).join("\n\n")}
         <div class="bst-row"><button class="bst-btn a" data-x="gen">✦ Generate <span class="bst-kbd" style="color:inherit;border-color:rgba(0,0,0,.25)">G</span></button>${results.length ? `<button class="bst-btn" data-x="copybatch" title="Every prompt, with a blank line between them">Copy all</button><button class="bst-btn" data-x="saveall">Save all</button><button class="bst-btn" data-x="clear">Clear</button>` : ""}<span class="bst-saved">${hist().length ? `Never repeats a recent combination (${hist().length} remembered)` : ""}</span></div>
         </div><div class="bst-right"><div class="bst-list">${results.length ? results.map((p) => promptCard(p, false)).join("") : `<div class="bst-empty">Pick options (or leave them on Random) and tap <b>Generate</b>.<br>Change the wording, species, poses and more under <b>Rules</b>.</div>`}</div></div></div>`;
       body.querySelectorAll("[data-k]").forEach((s) => { s.value = String(ui[s.dataset.k]); s.onchange = () => { ui[s.dataset.k] = s.dataset.k === "count" ? +s.value : s.value; saveUi(); }; });
+      body.querySelectorAll("[data-prey]").forEach((n) => { n.onchange = () => { ui[n.dataset.prey] = n.value; if (n.dataset.prey === "preyKind" && n.value === "template" && !ui.preySpecies) ui.preySpecies = (rules.species.find((x) => /rabbit|deer|mouse/.test(x.id)) || rules.species[0]).id; if (n.dataset.prey === "preyKind" && n.value === "char" && !ui.preyChar) ui.preyChar = (Object.values(studio.chars || {})[0] || {}).id || ""; saveUi(); if (n.dataset.prey === "preyKind") renderGen(); }; });
       body.querySelector('[data-seg="mode"]').onclick = (e) => { const b2 = e.target.closest("[data-v]"); if (!b2) return; ui.mode = b2.dataset.v; saveUi(); renderGen(); };
       const sbx = body.querySelector("[data-sheetbelly]"); if (sbx) sbx.onchange = () => { ui.sheetBelly = sbx.checked; saveUi(); };
       const uc = body.querySelector("[data-usechar]"); if (uc) uc.onchange = () => { if (uc.value) { ui.charId = uc.value; saveUi(); renderGen(); } };
@@ -4592,7 +4819,7 @@ otter | Otter | river otter | feral | hunt</div>
     const LABELS = { roles: "Situations", poses: "Poses", expressions: "Expressions", backgrounds: "Backgrounds", builds: "Body builds", details: "Little details",
       cameras: "Camera angles", lighting: "Lighting", atmosphere: "Moods", markings: "Markings", accessories: "Accessories", palette: "Color palette", eyes: "Eye colors",
       "lipLick.text": "Lip licks", "belly.shape": "Belly shapes", "belly.detail": "Belly descriptions", "belly.motion": "Extra belly touches", colors: "Colors", patterns: "Patterns",
-      "modes.beforePanel": "Before & after: before", "modes.portraitPoses": "Portrait poses", "modes.cozyScenes": "Cozy scenes", "modes.sheetViews": "Sheet: second view", "modes.sheetPoses": "Sheet: character pose", "modes.sheetHeads": "Sheet: headshot", "modes.sheetBgs": "Sheet: background", "modes.sheetExtras": "Sheet: extras", "story.stories": "Storyboard: whole stories", "story.preySizes": "Storyboard: prey sizes", "story.shots": "Storyboard: camera shots", "story.settings": "Storyboard: places", "story.extra": "Storyboard: extra beat", "story.trespass": "Storyboard: trespasser", "story.spot": "Storyboard: spotted", "story.interact": "Storyboard: interactions", "story.preyReact": "Storyboard: prey reactions", "story.inside": "Storyboard: signs from inside", "story.preyLook": "Storyboard: trespasser looks", "story.preyMood": "Storyboard: prey moods", "story.setup": "Storyboard: setup", "story.stalk": "Storyboard: approach", "story.tease": "Storyboard: tease", "story.gulp": "Storyboard: the gulp", "story.master": "Storyboard: horse & Master", "story.after": "Storyboard: aftermath", "story.end": "Storyboard: ending" };
+      "modes.beforePanel": "Before & after: before", "modes.portraitPoses": "Portrait poses", "modes.cozyScenes": "Cozy scenes", "modes.sheetViews": "Sheet: second view", "modes.sheetPoses": "Sheet: character pose", "modes.sheetHeads": "Sheet: headshot", "modes.sheetBgs": "Sheet: background", "modes.sheetExtras": "Sheet: extras", moments: "Little moments", "story.premises": "Storyboard: openings", "story.twists": "Storyboard: twists", "story.tones": "Storyboard: feel", "story.react": "Storyboard: reaction shots", "story.gulpStart": "Storyboard: gulp begins", "story.gulpMid": "Storyboard: going down", "story.gulpEnd": "Storyboard: gulp finishes", "story.stories": "Storyboard: whole stories", "story.preySizes": "Storyboard: prey sizes", "story.shots": "Storyboard: camera shots", "story.settings": "Storyboard: places", "story.extra": "Storyboard: extra beat", "story.trespass": "Storyboard: trespasser", "story.spot": "Storyboard: spotted", "story.interact": "Storyboard: interactions", "story.preyReact": "Storyboard: prey reactions", "story.inside": "Storyboard: signs from inside", "story.preyLook": "Storyboard: trespasser looks", "story.preyMood": "Storyboard: prey moods", "story.setup": "Storyboard: setup", "story.stalk": "Storyboard: approach", "story.tease": "Storyboard: tease", "story.gulp": "Storyboard: the gulp", "story.master": "Storyboard: horse & Master", "story.after": "Storyboard: aftermath", "story.end": "Storyboard: ending" };
     const GRP = { anthro: "anthro", horse: "horses", hunt: "big cats & wolves", raptor: "raptors & reptiles" };
     function keyLabel(path) {
       if (LABELS[path]) return LABELS[path];
@@ -4861,6 +5088,7 @@ otter | Otter | river otter | feral | hunt</div>
           <div class="bst-ctl">
             <div><label>Anthro vs feral (when Mixed)</label><select data-r="anthroChance">${[[0, "Each creature's natural form"], [25, "25% anthro"], [50, "50 / 50"], [75, "75% anthro"], [100, "Always anthro"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>
             <div><label>Shorten prompts</label><select data-r="maxWords">${[[0, "No"], [150, "A little"], [120, "Some"], [90, "A lot"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>
+            <div><label>Add a little moment</label><select data-r="momentChance">${[[0, "Never"], [20, "Sometimes (20%)"], [35, "Often (35%)"], [60, "Usually (60%)"], [100, "Always"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>
             <div><label>Use an extra style</label><select data-r="styleMix">${[[0, "Never"], [25, "25% of the time"], [50, "Half the time"], [100, "Always"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>
           </div>
           <label style="margin-top:10px">Extra art styles <span class="bst-saved">(one per line — mixed in by the setting above)</span></label><textarea rows="3" data-rl="altStyles" placeholder="Painterly digital art with soft rim lighting and rich colors.">${esc((rules.altStyles || []).join("\n"))}</textarea>
@@ -4875,7 +5103,7 @@ otter | Otter | river otter | feral | hunt</div>
       body.querySelectorAll("[data-r]").forEach((n) => {
         const v = getPath(rules, n.dataset.r);
         if (n.tagName === "SELECT") n.value = String(v);
-        n.onchange = () => setRule(n.dataset.r, /chance$|Chance$|^maxWords$|^styleMix$/.test(n.dataset.r) ? +n.value : n.value);
+        n.onchange = () => setRule(n.dataset.r, /chance$|Chance$|^maxWords$|^styleMix$|^momentChance$/.test(n.dataset.r) ? +n.value : n.value);
       });
       body.querySelectorAll("[data-rl]").forEach((n) => { n.onchange = () => setRule(n.dataset.rl, n.value.split("\n").map((x) => x.trim()).filter(Boolean)); });
       body.querySelectorAll("[data-rc]").forEach((n) => { n.onchange = () => setRule(n.dataset.rc, n.checked); });
@@ -5234,6 +5462,13 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "6.4", date: "Dec 2026", title: "Stories that are different every time", items: [
+      ["new", "🎲 Surprise me (the new default): every storyboard is built fresh — an opening (one of 20 premises like a lost hiker asking for directions or a pizza to the wrong cave), the encounter, a varying build-up, reaction shots, a twist before or after the gulp, a gulp in one to three stages, aftermath and ending. Shots change panel to panel and never repeat back-to-back, panel lengths vary, and lines from your recent stories are avoided."],
+      ["new", "Story feel (playful, menacing, cozy, comedic, tense…), a story note with the premise, and a 🎲 on each panel to re-roll just that moment with the same character. Hooved creatures get hooves, not paws."],
+      ["new", "Generate: choose who's inside — trespasser, blank template creature, saved character or your own — and their size; it shows up in vore ideas, before & after, and cozy scenes, and sets the belly size."],
+      ["new", "Little moments: 25 small touches (pressing an ear to the belly, balancing a teacup on it…) added to some prompts, with a how-often setting in Rules."],
+      ["new", "New key lists: openings, twists, feels, reaction shots, three gulp stages and little moments — all addable with ＋ Key."],
+    ]},
     { v: "6.3", date: "Dec 2026", title: "Every storyboard piece is a key", items: [
       ["new", "Add your own whole stories (\"Name: spot, interact, gulp, after, end\"), prey sizes (\"Name | how big | belly afterwards\"), camera shots, story places, and an \"extra\" beat — plus every beat list from before. They show up in the Storyboard menus right away."],
       ["new", "＋ Add storyboard keys button in the Story generator; Quick-add groups storyboard lists together and shows the format for each list; the AI helper can write all storyboard keys at once."],
