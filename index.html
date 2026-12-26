@@ -227,7 +227,7 @@ body.selecting #totopBtn { bottom: calc(80px + var(--safe-b)); }
 #studioView .bst-tabs { position: static; }
 
 /* Prompt Studio stays open even when the library re-renders after a sync */
-html.studio-on #grid, html.studio-on #chips, html.studio-on #tagrow, html.studio-on .viewbar, html.studio-on #searchbar { display: none !important; }
+html.studio-on #grid, html.studio-on #chips, html.studio-on #viewsRow, html.studio-on #tagrow, html.studio-on .viewbar, html.studio-on #searchbar { display: none !important; }
 /* Classic layout: plain columns, pictures at their natural size, no placeholders */
 .ccols { column-width: var(--col); column-gap: 10px; }
 .ccols .card { break-inside: avoid; margin: 0 0 10px; display: block; }
@@ -244,6 +244,18 @@ html, body { -webkit-text-size-adjust: 100%; overscroll-behavior-x: none; }
 #studioView { overflow-x: clip; }
 
 html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left)); }
+
+/* organizing: ratings, color labels, saved views */
+.card .lbldot { position: absolute; left: 8px; top: 8px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(0,0,0,.5); z-index: 2; }
+.card .stars, .stars { color: #ffd24a; font-size: .85em; letter-spacing: -1px; }
+.row.rate .star { background: none; border: 0; font-size: 30px; color: #3a454d; cursor: pointer; padding: 2px; line-height: 1; }
+.row.rate .star.on { color: #ffd24a; }
+.lblbtn { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+.lblbtn.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.5); }
+#orgF { max-width: 170px; }
+.chips.views { margin-bottom: 4px; }
+.chips.views .chip.view span { margin-left: 6px; opacity: .55; }
+.selbar { flex-wrap: wrap; }
 
 </style>
 </head>
@@ -263,16 +275,17 @@ html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left
   </div>
 </header>
 <div class="searchbar" id="searchbar" hidden><input type="search" id="q" placeholder="Search or type a tag… e.g. horse" autocomplete="off"></div>
-<aside id="side"><nav class="chips" id="chips"></nav>
+<aside id="side"><nav class="chips views" id="viewsRow"></nav><nav class="chips" id="chips"></nav>
 <nav class="chips tagrow" id="tagrow"></nav></aside>
 <div class="viewbar">
   <div class="seg" id="viewSeg">
     <button data-v="auto">Auto</button><button data-v="shuffle">Shuffle</button><button data-v="category">Categories</button><button data-v="artist">Artists</button><button data-v="month">Months</button>
   </div>
   <select id="mediaF" aria-label="Media type"><option value="">All</option><option value="image">Images</option><option value="gif">GIFs</option><option value="video">Videos</option><option value="fav">♥ Favourites</option></select>
+  <select id="orgF" aria-label="Organize"><option value="">All ratings & labels</option><option value="r5">★★★★★ only</option><option value="r4">★ 4 and up</option><option value="r3">★ 3 and up</option><option value="r0">Not rated</option><option value="l:red">🔴 Red</option><option value="l:orange">🟠 Orange</option><option value="l:yellow">🟡 Yellow</option><option value="l:green">🟢 Green</option><option value="l:blue">🔵 Blue</option><option value="l:purple">🟣 Purple</option><option value="nolabel">No label</option><option value="notags">No tags yet</option><option value="nocat">Uncategorized</option><option value="note">Has a note</option></select>
   <div class="seg lay" id="layoutSeg" title="Layout"><button data-l="masonry" title="Masonry">▦</button><button data-l="grid" title="Even grid">▤</button><button data-l="list" title="List">☰</button><button data-l="classic" title="Classic (original image formatting)">◫</button></div>
   <select id="sort" aria-label="Sort">
-    <option value="new">Newest</option><option value="old">Oldest</option><option value="artist">Artist A–Z</option><option value="title">Title A–Z</option>
+    <option value="new">Newest</option><option value="old">Oldest</option><option value="rating">★ Rating</option><option value="label">Color label</option><option value="artist">Artist A–Z</option><option value="title">Title A–Z</option>
   </select>
 </div>
 <div class="banner" id="netbar" hidden><span>You're offline — showing what's saved on this device. Changes sync when you're back online.</span></div>
@@ -285,6 +298,9 @@ html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left
   <b id="selN">0 selected</b>
   <button class="pill" id="selMove">Move</button>
   <button class="pill" id="selTag">Tag</button>
+  <button class="pill" id="selRate">★ Rate</button>
+  <button class="pill" id="selLabel">● Label</button>
+  <button class="pill" id="selInspo">📌 Board</button>
   <button class="pill" id="selView">View</button>
   <button class="pill danger" id="selRemove">Remove</button>
   <button class="pill" id="selCancel">Done</button>
@@ -298,7 +314,7 @@ html.studio-on #totopBtn { right: auto; left: max(16px, env(safe-area-inset-left
 <button id="totopBtn" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast"></div>
 <input type="file" id="addFile" accept="image/*,video/*" multiple hidden>
-<script>window.BDA_BOOT = { mode: "google", build: "202612250219" };
+<script>window.BDA_BOOT = { mode: "google", build: "202612260224" };
 // The iPad/iPhone app mode was removed: clean up its offline helper if an older version installed it.
 if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
 if (window.caches) caches.keys().then(function (ks) { ks.filter(function (k) { return k.indexOf("bda-") === 0; }).forEach(function (k) { caches.delete(k); }); }).catch(function () {});
@@ -4238,10 +4254,10 @@ mischievous and bratty`);
   }
 
   // ---------------------------------------------------------------- the synced "studio" document
-  const emptyStudio = () => ({ rules: {}, rulesAt: 0, notes: { text: "", at: 0 }, saved: {}, deleted: {}, presets: {}, chars: {}, boards: {} });
+  const emptyStudio = () => ({ rules: {}, rulesAt: 0, notes: { text: "", at: 0 }, saved: {}, deleted: {}, presets: {}, chars: {}, boards: {}, inspo: {}, queue: {}, tools: { at: 0 } });
   function norm(s) {
     s = s && typeof s === "object" ? s : {};
-    return { rules: s.rules || {}, rulesAt: +s.rulesAt || 0, notes: s.notes && typeof s.notes === "object" ? s.notes : { text: "", at: 0 }, saved: s.saved || {}, deleted: s.deleted || {}, presets: s.presets && typeof s.presets === "object" ? s.presets : {}, chars: s.chars && typeof s.chars === "object" ? s.chars : {}, boards: s.boards && typeof s.boards === "object" ? s.boards : {} };
+    return { rules: s.rules || {}, rulesAt: +s.rulesAt || 0, notes: s.notes && typeof s.notes === "object" ? s.notes : { text: "", at: 0 }, saved: s.saved || {}, deleted: s.deleted || {}, presets: s.presets && typeof s.presets === "object" ? s.presets : {}, chars: s.chars && typeof s.chars === "object" ? s.chars : {}, boards: s.boards && typeof s.boards === "object" ? s.boards : {}, inspo: s.inspo && typeof s.inspo === "object" ? s.inspo : {}, queue: s.queue && typeof s.queue === "object" ? s.queue : {}, tools: s.tools && typeof s.tools === "object" ? s.tools : { at: 0 } };
   }
   function merge(a, b) {
     a = norm(a); b = norm(b);
@@ -4257,6 +4273,14 @@ mischievous and bratty`);
     out.rules = mergeRules(nr.rules || {}, or.rules || {}); out.rulesAt = Math.max(+a.rulesAt || 0, +b.rulesAt || 0);
     out.notes = (+b.notes.at || 0) > (+a.notes.at || 0) ? b.notes : a.notes;
     for (const src of [a.deleted, b.deleted]) for (const id in src) out.deleted[id] = Math.max(out.deleted[id] || 0, +src[id] || 0);
+    // inspo boards and the art queue: newest wins per item, deletions remembered
+    for (const col of ["inspo", "queue"]) for (const id of new Set(Object.keys(a[col]).concat(Object.keys(b[col])))) {
+      const x = a[col][id], y = b[col][id];
+      const c = !x ? y : !y ? x : (+y.updatedAt || 0) > (+x.updatedAt || 0) ? y : x;
+      if (!c || (out.deleted[id] && out.deleted[id] >= (+c.updatedAt || 0))) continue;
+      out[col][id] = c;
+    }
+    out.tools = (+b.tools.at || 0) > (+a.tools.at || 0) ? b.tools : a.tools;
     for (const id of new Set(Object.keys(a.boards).concat(Object.keys(b.boards)))) {
       const x = a.boards[id], y = b.boards[id];
       const c = !x ? y : !y ? x : (+y.updatedAt || 0) > (+x.updatedAt || 0) ? y : x;
@@ -4334,7 +4358,7 @@ mischievous and bratty`);
   }
   function fingerprint(s) {
     s = norm(s);
-    const str = s.rulesAt + "|" + (s.notes.at || 0) + "|" + Object.keys(s.saved).sort().map((k) => k + ":" + (s.saved[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.deleted).sort().join(",") + "|" + Object.keys(s.presets).sort().map((k) => k + ":" + (s.presets[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.chars).sort().map((k) => k + ":" + (s.chars[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.boards).sort().map((k) => k + ":" + (s.boards[k].updatedAt || 0)).join(",");
+    const str = s.rulesAt + "|" + (s.notes.at || 0) + "|" + Object.keys(s.saved).sort().map((k) => k + ":" + (s.saved[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.deleted).sort().join(",") + "|" + Object.keys(s.presets).sort().map((k) => k + ":" + (s.presets[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.chars).sort().map((k) => k + ":" + (s.chars[k].updatedAt || 0)).join(",") + "|" + Object.keys(s.boards).sort().map((k) => k + ":" + (s.boards[k].updatedAt || 0)).join(",") + "|" + ["inspo", "queue"].map((c) => Object.keys(s[c]).sort().map((k) => k + ":" + (s[c][k].updatedAt || 0)).join(",")).join("|") + "|" + (s.tools.at || 0);
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
     return (h >>> 0).toString(36);
@@ -5309,7 +5333,538 @@ ${keys.map((k) => { const g = groupOfKey(k); return `[${k}] — ${help(k)}${g ? 
   .sb-pbar input { flex: 1; } .sb-pbar span { min-width: 150px; }
   .sb-pbar button { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 10px; min-width: 44px; height: 44px; font-size: 18px; cursor: pointer; } .sb-pbar button.on { background: rgba(25,227,160,.35); }`;
 
-  root.BDA_STORYBOARD = { create, CSS, makeZip };
+  root.BDA_STORYBOARD = { create, CSS, makeZip, localPut, localGet, localUrl, deliver };
+})(typeof window !== "undefined" ? window : globalThis);
+
+;
+// Better DeviantArt — 📌 Inspo boards (a tab in Prompt Studio).
+// Moodboards for new art pieces: drop in Library pictures or new ones, sticky notes and color swatches,
+// drag and resize them freely (touch friendly), pull a palette from the pictures, and export the board as a picture.
+(function (root) {
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const uid = (p) => (p || "i") + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const W = 1200, H = 860; // board size in board units (scaled to fit the screen)
+  const NOTE_COLORS = ["#fff4a8", "#ffd6e0", "#d4f1ff", "#d8ffd6", "#eadcff"];
+
+  // Palette from a picture: quick median-cut on a small copy
+  async function paletteFrom(bm, n) {
+    const c = document.createElement("canvas"); const k = Math.min(1, 96 / Math.max(bm.width, bm.height));
+    c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
+    const ctx = c.getContext("2d"); ctx.drawImage(bm, 0, 0, c.width, c.height);
+    let d; try { d = ctx.getImageData(0, 0, c.width, c.height).data; } catch (e) { return []; }
+    let px = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) px.push([d[i], d[i + 1], d[i + 2]]);
+    let boxes = [px];
+    while (boxes.length < (n || 6)) {
+      boxes.sort((a, b) => b.length - a.length); const bx = boxes.shift(); if (!bx || bx.length < 2) { if (bx) boxes.push(bx); break; }
+      const rng = [0, 1, 2].map((ch) => Math.max(...bx.map((p) => p[ch])) - Math.min(...bx.map((p) => p[ch])));
+      const ch = rng.indexOf(Math.max(...rng)); bx.sort((a, b) => a[ch] - b[ch]);
+      boxes.push(bx.slice(0, bx.length >> 1), bx.slice(bx.length >> 1));
+    }
+    const hex = (v) => "#" + v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
+    return boxes.filter((b) => b.length).sort((a, b) => b.length - a.length).map((b) => hex([0, 1, 2].map((ch) => b.reduce((s, p) => s + p[ch], 0) / b.length)));
+  }
+
+  function create(box, api) {
+    const { toast } = api;
+    const SB = root.BDA_STORYBOARD || {};
+    let view = sessionStorage.getItem("bda.inspoView") || "";
+    let sel = "";
+    const boards = () => api.studio().inspo || {};
+    const board = () => boards()[view] || null;
+    let saveT = null;
+    const save = (b, now) => { b.updatedAt = Date.now(); api.setInspo(b); clearTimeout(saveT); saveT = setTimeout(() => api.persist(), now ? 0 : 700); };
+    const libItems = () => (api.lib && api.lib.items ? api.lib.items() : []);
+    const libItem = (id) => libItems().find((x) => x.id === id);
+    const urlCache = new Map();
+    async function srcOf(it) {
+      if (it.localId && SB.localUrl) return SB.localUrl(it.localId);
+      if (it.imgId) { const li = libItem(it.imgId); return li ? api.lib.thumb(li) : ""; }
+      return it.src || "";
+    }
+    async function bitmapOf(it) {
+      try {
+        if (it.localId && SB.localGet) { const b = await SB.localGet(it.localId); if (b) return await createImageBitmap(b); }
+        if (it.imgId) { const li = libItem(it.imgId); if (li) { for (const u of [api.lib.full ? await api.lib.full(li).catch(() => "") : "", api.lib.thumb(li)]) { if (!u) continue; try { const r = await fetch(u, { referrerPolicy: "no-referrer" }); if (r.ok) return await createImageBitmap(await r.blob()); } catch (e) {} } } }
+      } catch (e) {}
+      return null;
+    }
+
+    function render() {
+      sessionStorage.setItem("bda.inspoView", view || "");
+      if (view && board()) return renderBoard();
+      view = "";
+      const list = Object.values(boards()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      box.innerHTML = `<div class="bst-sec"><div class="bst-row" style="justify-content:space-between"><h3 style="margin:0">📌 Inspo boards <span class="bst-saved">${list.length}</span></h3><button class="bst-btn a" data-ib="new">＋ New board</button></div>
+        <p>Collect references for a new piece: pictures from your Library or new ones, notes and colors — move and resize everything freely, pull a palette from the pictures, and save the board as a picture.</p></div>
+        <div class="ib-list">${list.map((b) => `<div class="bst-card ib-card" data-bid="${b.id}"><div class="ib-prev" style="background:${esc(b.bg || "#1b2227")}">${(b.items || []).filter((x) => x.type === "img").slice(0, 4).map((x) => `<i data-pv="${esc(x.id)}"></i>`).join("")}${(b.items || []).filter((x) => x.type === "color").slice(0, 6).map((x) => `<b style="background:${esc(x.color)}"></b>`).join("")}</div>
+          <h4>${esc(b.name || "Untitled")} <small>${(b.items || []).length} things${b.status ? " · " + esc(b.status) : ""}</small></h4>
+          ${b.brief ? `<div class="bst-meta">${esc(b.brief.slice(0, 140))}</div>` : ""}
+          <div class="bst-row"><button class="bst-btn a sm" data-ib="open">Open</button><button class="bst-btn sm" data-ib="dup">Duplicate</button><button class="bst-btn sm danger" data-ib="del">Delete</button></div></div>`).join("") || `<div class="bst-empty">No boards yet — tap <b>＋ New board</b>, or tap 📌 on any picture in your Library.</div>`}</div>`;
+      list.forEach((b) => (b.items || []).filter((x) => x.type === "img").slice(0, 4).forEach(async (x) => { const el = box.querySelector(`[data-bid="${b.id}"] [data-pv="${x.id}"]`); const u = await srcOf(x); if (el && u) el.style.backgroundImage = `url("${u.replace(/"/g, "%22")}")`; }));
+    }
+
+    function renderBoard() {
+      const b = board();
+      box.innerHTML = `<div class="ibd">
+        <div class="sb-top"><button class="bst-btn sm" data-ib="back">← Boards</button><input type="text" data-bf="name" value="${esc(b.name || "")}" placeholder="Board name">
+          <select data-bf="status">${["Idea", "Collecting refs", "Sketching", "In progress", "Done"].map((t) => `<option${(b.status || "Idea") === t ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+        <textarea rows="2" data-bf="brief" placeholder="The piece: what you want to draw, mood, character, size, deadline…">${esc(b.brief || "")}</textarea>
+        <div class="ib-tools">
+          <button class="bst-btn sm" data-ib="addlib">🖼 From Library</button>
+          <label class="bst-btn sm">⬆ New pictures<input type="file" accept="image/*" multiple data-ifiles hidden></label>
+          <button class="bst-btn sm" data-ib="addnote">🗒 Note</button>
+          <button class="bst-btn sm" data-ib="addcolor">🎨 Color</button>
+          <button class="bst-btn sm" data-ib="palette" title="Pull the main colors out of the pictures on this board">✨ Palette from pictures</button>
+          <button class="bst-btn sm" data-ib="tidy" title="Line everything up in a neat grid">▦ Tidy up</button>
+          <label class="bst-btn sm" title="Board background">⬛ <input type="color" data-bf="bg" value="${esc(b.bg || "#1b2227")}" style="width:28px;height:22px;padding:0;border:0;background:none"></label>
+          <button class="bst-btn sm" data-ib="export">💾 Save as picture</button>
+          <button class="bst-btn sm" data-ib="copyhex">Copy colors</button>
+        </div>
+        <div class="ib-wrap"><div class="ib-canvas" style="background:${esc(b.bg || "#1b2227")}">${(b.items || []).map(itemHtml).join("")}</div></div>
+        <p class="bst-saved">Drag to move · drag the corner to resize · tap to select (then 🗑, ⬆ to front, or edit the note) · double-tap a picture to see it big.</p>
+        <div class="ib-selbar" data-selbar hidden><button class="bst-btn sm" data-ib="front">⬆ To front</button><button class="bst-btn sm" data-ib="dupitem">⧉ Copy</button><button class="bst-btn sm danger" data-ib="delitem">🗑 Remove</button></div>
+      </div>`;
+      fit();
+      (b.items || []).filter((x) => x.type === "img").forEach(async (x) => { const el = box.querySelector(`[data-iid="${x.id}"] img`); const u = await srcOf(x); if (el && u) el.src = u; });
+      const fi = box.querySelector("[data-ifiles]"); fi.onchange = async () => { for (const f of [...fi.files]) await addFile(f); };
+      hookDrag();
+    }
+    function itemHtml(x) {
+      const st = `left:${x.x}px;top:${x.y}px;width:${x.w}px;${x.h ? `height:${x.h}px;` : ""}z-index:${x.z || 1}`;
+      if (x.type === "img") return `<div class="ib-item ib-img${sel === x.id ? " on" : ""}" data-iid="${x.id}" style="${st}"><img alt="" draggable="false" referrerpolicy="no-referrer">${x.cap ? `<span>${esc(x.cap)}</span>` : ""}<i class="ib-rs"></i></div>`;
+      if (x.type === "note") return `<div class="ib-item ib-note${sel === x.id ? " on" : ""}" data-iid="${x.id}" style="${st};background:${esc(x.color || NOTE_COLORS[0])}"><div contenteditable="true" data-note>${esc(x.text || "")}</div><i class="ib-rs"></i></div>`;
+      return `<div class="ib-item ib-color${sel === x.id ? " on" : ""}" data-iid="${x.id}" style="${st};background:${esc(x.color)}"><span>${esc(x.color)}</span><i class="ib-rs"></i></div>`;
+    }
+    let scale = 1;
+    function fit() {
+      const wrap = box.querySelector(".ib-wrap"), cv = box.querySelector(".ib-canvas"); if (!wrap || !cv) return;
+      scale = Math.min(1, (wrap.clientWidth || 800) / W);
+      cv.style.width = W + "px"; cv.style.height = H + "px"; cv.style.transform = `scale(${scale})`; wrap.style.height = H * scale + "px";
+    }
+    window.addEventListener("resize", () => { if (box.isConnected && board()) fit(); });
+
+    function hookDrag() {
+      const cv = box.querySelector(".ib-canvas"); if (!cv) return;
+      let drag = null, lastTap = 0, lastId = "";
+      cv.addEventListener("pointerdown", (e) => {
+        const el = e.target.closest(".ib-item"); if (!el) { select(""); return; }
+        if (e.target.closest("[data-note]") && sel === el.dataset.iid) return; // typing in a selected note
+        const b = board(); const it = (b.items || []).find((q) => q.id === el.dataset.iid); if (!it) return;
+        const now = Date.now();
+        if (it.type === "img" && lastId === it.id && now - lastTap < 350 && api.view) { api.view(it); return; }
+        lastTap = now; lastId = it.id;
+        select(it.id);
+        drag = { it, el, rs: !!e.target.closest(".ib-rs"), sx: e.clientX, sy: e.clientY, x: it.x, y: it.y, w: it.w, h: it.h || el.offsetHeight, moved: false };
+        el.setPointerCapture(e.pointerId); e.preventDefault();
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        const dx = (e.clientX - drag.sx) / scale, dy = (e.clientY - drag.sy) / scale;
+        if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+        if (drag.rs) { drag.it.w = Math.max(60, Math.round(drag.w + dx)); if (drag.it.type !== "img") drag.it.h = Math.max(40, Math.round(drag.h + dy)); drag.el.style.width = drag.it.w + "px"; if (drag.it.h) drag.el.style.height = drag.it.h + "px"; }
+        else { drag.it.x = Math.max(-100, Math.min(W - 40, Math.round(drag.x + dx))); drag.it.y = Math.max(-100, Math.min(H - 40, Math.round(drag.y + dy))); drag.el.style.left = drag.it.x + "px"; drag.el.style.top = drag.it.y + "px"; }
+      });
+      const end = () => { if (drag && drag.moved) save(board()); drag = null; };
+      cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+      cv.addEventListener("input", (e) => { const n = e.target.closest("[data-note]"); if (!n) return; const it = (board().items || []).find((q) => q.id === n.parentElement.dataset.iid); if (it) { it.text = n.innerText.slice(0, 600); save(board()); } });
+    }
+    function select(id) {
+      sel = id; box.querySelectorAll(".ib-item").forEach((x) => x.classList.toggle("on", x.dataset.iid === id));
+      const bar = box.querySelector("[data-selbar]"); if (bar) bar.hidden = !id;
+    }
+    function place(b, item) {
+      const n = (b.items || []).length; item.x = item.x != null ? item.x : 30 + (n % 4) * 280; item.y = item.y != null ? item.y : 30 + Math.floor(n / 4) % 3 * 270;
+      item.z = Math.max(0, ...(b.items || []).map((q) => q.z || 1)) + 1; b.items = (b.items || []).concat(item);
+    }
+    async function addFile(f) {
+      const b = board(); let id = null;
+      try { if (api.lib && api.lib.upload) id = await api.lib.upload(f); } catch (e) {}
+      const it = { id: uid("x"), type: "img", w: 240 };
+      if (id) it.imgId = id; else if (SB.localPut) { const lid = uid("l"); await SB.localPut(lid, f); it.localId = lid; }
+      place(b, it); save(b, true); renderBoard(); toast(id ? "Added (also saved in your Library)" : "Added (kept on this device)");
+    }
+    function pickLib(done) {
+      const items = libItems().filter((x) => x.media !== "video");
+      if (!items.length) return toast("Your Library has no pictures yet", true);
+      const ov = document.createElement("div"); ov.className = "bst-qa bst sb-picker"; const chosen = new Set();
+      ov.innerHTML = `<div class="bst-qa-in" style="width:min(900px,100%)"><div class="bst-qa-h"><b>Add pictures to the board</b><button class="bst-btn sm" data-q="x">✕</button></div><input type="search" data-q="find" placeholder="Search title, artist, tag…"><div class="sb-grid"></div><div class="bst-row"><button class="bst-btn a" data-q="ok">Add 0</button></div></div>`;
+      document.body.appendChild(ov);
+      const grid = ov.querySelector(".sb-grid");
+      const draw = (q) => { q = (q || "").toLowerCase(); grid.innerHTML = items.filter((it) => !q || [it.title, it.artist, (it.tags || []).join(" "), it.category].join(" ").toLowerCase().includes(q)).slice(0, 150).map((it) => `<button type="button" data-iid="${esc(it.id)}" class="${chosen.has(it.id) ? "on" : ""}"><span class="sb-sq"><img loading="lazy" src="${esc(api.lib.thumb(it))}" alt="" referrerpolicy="no-referrer"></span><small>${esc(it.title || "")}</small></button>`).join(""); };
+      draw(""); ov.querySelector('[data-q="find"]').oninput = (e) => draw(e.target.value);
+      ov.addEventListener("click", (e) => {
+        if (e.target === ov || e.target.closest('[data-q="x"]')) return ov.remove();
+        const t = e.target.closest("[data-iid]"); if (t) { if (chosen.has(t.dataset.iid)) chosen.delete(t.dataset.iid); else chosen.add(t.dataset.iid); t.classList.toggle("on"); ov.querySelector('[data-q="ok"]').textContent = `Add ${chosen.size}`; return; }
+        if (e.target.closest('[data-q="ok"]')) { ov.remove(); done([...chosen]); }
+      });
+    }
+    async function exportPng() {
+      const b = board(); toast("Making the picture…");
+      const c = document.createElement("canvas"); c.width = W; c.height = H; const ctx = c.getContext("2d");
+      ctx.fillStyle = b.bg || "#1b2227"; ctx.fillRect(0, 0, W, H);
+      for (const it of (b.items || []).slice().sort((x, y) => (x.z || 1) - (y.z || 1))) {
+        if (it.type === "img") { const bm = await bitmapOf(it); if (bm) { const h = it.w * bm.height / bm.width; ctx.drawImage(bm, it.x, it.y, it.w, h); } else { ctx.fillStyle = "#333"; ctx.fillRect(it.x, it.y, it.w, it.w); } }
+        else if (it.type === "note") { ctx.fillStyle = it.color || NOTE_COLORS[0]; ctx.fillRect(it.x, it.y, it.w, it.h || 140); ctx.fillStyle = "#222"; ctx.font = "22px system-ui, sans-serif"; String(it.text || "").split(/\n/).slice(0, 8).forEach((l, i) => ctx.fillText(l.slice(0, 40), it.x + 12, it.y + 34 + i * 28)); }
+        else { ctx.fillStyle = it.color; ctx.fillRect(it.x, it.y, it.w, it.h || 110); ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(it.x, it.y + (it.h || 110) - 30, it.w, 30); ctx.fillStyle = "#fff"; ctx.font = "18px ui-monospace, monospace"; ctx.fillText(it.color, it.x + 8, it.y + (it.h || 110) - 9); }
+      }
+      if (b.name) { ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(0, H - 54, W, 54); ctx.fillStyle = "#fff"; ctx.font = "700 28px system-ui, sans-serif"; ctx.fillText(b.name, 20, H - 18); }
+      const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
+      const name = (b.name || "inspo-board").replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-") + ".png";
+      if (SB.deliver) await SB.deliver(new File([blob], name, { type: "image/png" }), toast);
+    }
+
+    box.addEventListener("click", async (e) => {
+      const t = e.target.closest("[data-ib]"); if (!t) return;
+      const x = t.dataset.ib, bid = (e.target.closest("[data-bid]") || { dataset: {} }).dataset.bid, b = board();
+      if (x === "new") { const nb = { id: uid("ib"), name: "New piece " + (Object.keys(boards()).length + 1), items: [], bg: "#1b2227", status: "Idea", createdAt: Date.now() }; view = nb.id; save(nb, true); return render(); }
+      if (x === "open") { view = bid; return render(); }
+      if (x === "back") { view = ""; sel = ""; return render(); }
+      if (x === "dup") { const o = boards()[bid]; const nb = JSON.parse(JSON.stringify(o)); nb.id = uid("ib"); nb.name += " (copy)"; save(nb, true); return render(); }
+      if (x === "del") { const o = boards()[bid]; if (o && confirm(`Delete “${o.name}”?`)) { api.deleteInspo(bid); render(); } return; }
+      if (!b) return;
+      if (x === "addlib") return pickLib((ids) => { for (const id of ids) { const li = libItem(id); place(b, { id: uid("x"), type: "img", imgId: id, w: 240, cap: li && li.artist ? "by " + li.artist : "" }); } save(b, true); renderBoard(); });
+      if (x === "addnote") { place(b, { id: uid("x"), type: "note", text: "", w: 260, h: 160, color: NOTE_COLORS[(b.items || []).filter((q) => q.type === "note").length % NOTE_COLORS.length] }); save(b, true); return renderBoard(); }
+      if (x === "addcolor") { const v = prompt("Color (hex like #ff9a3c, or a name like teal)", "#ff9a3c"); if (!v) return; place(b, { id: uid("x"), type: "color", color: v.trim(), w: 130, h: 110 }); save(b, true); return renderBoard(); }
+      if (x === "palette") {
+        toast("Reading colors…"); const imgs = (b.items || []).filter((q) => q.type === "img"); if (!imgs.length) return toast("Add some pictures first", true);
+        const all = []; for (const it of imgs.slice(0, 8)) { const bm = await bitmapOf(it); if (bm) all.push(...(await paletteFrom(bm, 4))); }
+        if (!all.length) return toast("Couldn't read the colors of these pictures (the site may block it)", true);
+        const uniq = []; for (const h of all) if (!uniq.some((u) => dist(u, h) < 40)) uniq.push(h);
+        uniq.slice(0, 8).forEach((h, i) => place(b, { id: uid("x"), type: "color", color: h, w: 120, h: 100, x: 40 + i * 135, y: H - 150 }));
+        save(b, true); renderBoard(); return toast(`Added ${Math.min(8, uniq.length)} colors`);
+      }
+      if (x === "tidy") { let cx = 30, cy = 30, rowH = 0; for (const it of (b.items || []).slice().sort((p, q) => ({ img: 0, note: 1, color: 2 }[p.type] - { img: 0, note: 1, color: 2 }[q.type]))) { const w = it.w, h = it.type === "img" ? w * 1.2 : it.h || 120; if (cx + w > W - 30) { cx = 30; cy += rowH + 24; rowH = 0; } it.x = cx; it.y = cy; cx += w + 24; rowH = Math.max(rowH, h); } save(b, true); return renderBoard(); }
+      if (x === "export") return exportPng();
+      if (x === "copyhex") { const hx = (b.items || []).filter((q) => q.type === "color").map((q) => q.color).join(" "); if (!hx) return toast("No colors on this board yet", true); return api.copy(hx); }
+      const it = (b.items || []).find((q) => q.id === sel); if (!it) return;
+      if (x === "front") { it.z = Math.max(...b.items.map((q) => q.z || 1)) + 1; save(b); return renderBoard(); }
+      if (x === "dupitem") { const c = JSON.parse(JSON.stringify(it)); c.id = uid("x"); c.x += 30; c.y += 30; place(b, c); save(b, true); return renderBoard(); }
+      if (x === "delitem") { b.items = b.items.filter((q) => q.id !== it.id); sel = ""; save(b, true); return renderBoard(); }
+    });
+    const dist = (a, b) => { const p = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16) || 0); const A = p(a), B = p(b); return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]); };
+    box.addEventListener("change", (e) => { const n = e.target, b = board(); if (!b || !n.dataset.bf) return; b[n.dataset.bf] = n.value; save(b); if (n.dataset.bf === "bg") { const cv = box.querySelector(".ib-canvas"); if (cv) cv.style.background = n.value; } });
+
+    return {
+      render,
+      // add Library pictures to a board (from the Library's 📌 button)
+      addFromLibrary(ids) {
+        const list = Object.values(boards()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const ov = document.createElement("div"); ov.className = "bst-qa bst";
+        ov.innerHTML = `<div class="bst-qa-in"><div class="bst-qa-h"><b>📌 Add ${ids.length} picture${ids.length === 1 ? "" : "s"} to…</b><button class="bst-btn sm" data-q="x">✕</button></div>
+          ${list.map((b) => `<button class="bst-btn" data-q="b" data-b="${b.id}">${esc(b.name || "Untitled")} <span class="bst-saved">${(b.items || []).length}</span></button>`).join("")}
+          <div class="bst-row" style="flex-wrap:nowrap"><input type="text" data-q="nm" placeholder="New board name" style="margin:0"><button class="bst-btn a" data-q="new">＋ New board</button></div></div>`;
+        document.body.appendChild(ov);
+        ov.addEventListener("click", (e) => {
+          if (e.target === ov || e.target.closest('[data-q="x"]')) return ov.remove();
+          let b = null;
+          const t = e.target.closest('[data-q="b"]'); if (t) b = boards()[t.dataset.b];
+          if (e.target.closest('[data-q="new"]')) { b = { id: uid("ib"), name: ov.querySelector('[data-q="nm"]').value.trim() || "New piece", items: [], bg: "#1b2227", status: "Collecting refs", createdAt: Date.now() }; }
+          if (!b) return;
+          for (const id of ids) { const li = libItem(id); place(b, { id: uid("x"), type: "img", imgId: id, w: 240, cap: li && li.artist ? "by " + li.artist : "" }); }
+          save(b, true); ov.remove(); view = b.id; render(); toast(`Added to “${b.name}”`);
+        });
+      }
+    };
+  }
+
+  const CSS = `
+  .ib-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 10px; }
+  .ib-prev { height: 130px; border-radius: 10px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; align-content: flex-start; overflow: hidden; border: 1px solid var(--line, #263038); }
+  .ib-prev i { width: calc(50% - 2px); height: 56px; border-radius: 6px; background: #2a3238 center/cover no-repeat; }
+  .ib-prev b { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); }
+  .ibd textarea, .ibd .sb-top input, .ibd .sb-top select { box-sizing: border-box; font-size: 16px; }
+  .ibd > textarea { width: 100%; margin: 6px 0; }
+  .ib-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .ib-tools label.bst-btn { text-transform: none; letter-spacing: 0; font-size: 13px; color: inherit; margin: 0; }
+  .ib-wrap { width: 100%; overflow: hidden; border-radius: 14px; border: 1px solid var(--line, #263038); position: relative; touch-action: none; }
+  .ib-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .ib-item { position: absolute; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.35); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .ib-item.on { outline: 4px solid var(--bst-a, #19e3a0); outline-offset: 2px; }
+  .ib-img img { display: block; width: 100%; height: auto; border-radius: 10px; pointer-events: none; background: #2a3238; min-height: 60px; }
+  .ib-img span { position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; border-radius: 6px; padding: 2px 6px; }
+  .ib-note { padding: 12px; box-sizing: border-box; color: #222; font: 22px/1.35 system-ui, sans-serif; overflow: hidden; }
+  .ib-note [data-note] { outline: none; min-height: 100%; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: text; }
+  .ib-note [data-note]:empty::before { content: "Tap to write…"; opacity: .45; }
+  .ib-color span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); color: #fff; font: 16px ui-monospace, monospace; padding: 4px 8px; border-radius: 0 0 10px 10px; }
+  .ib-rs { position: absolute; right: -10px; bottom: -10px; width: 30px; height: 30px; border-radius: 50%; background: var(--bst-a, #19e3a0); border: 3px solid #0b0f12; display: none; cursor: nwse-resize; }
+  .ib-item.on .ib-rs { display: block; }
+  .ib-selbar { position: sticky; bottom: 70px; display: flex; gap: 6px; justify-content: center; margin-top: 8px; z-index: 5; }`;
+  root.BDA_INSPO = { create, CSS, paletteFrom };
+})(typeof window !== "undefined" ? window : globalThis);
+
+;
+// Better DeviantArt — 🛠 Creator tools (a tab in Prompt Studio).
+// Art queue (commissions, YCHs, personal pieces), price calculator, palette picker, watermark & resize,
+// tags & description builder, a work timer, and quick links to your DeviantArt messages.
+(function (root) {
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const uid = () => "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const STATUS = ["Idea", "Waiting", "Sketch", "Lineart", "Color", "Shading", "Done", "Delivered"];
+  const TYPES = ["Personal", "Commission", "YCH", "Request", "Art trade", "Gift"];
+  const DEF_PRICES = [["Headshot", 15], ["Half body", 25], ["Full body", 40], ["Reference sheet", 70], ["Comic page", 60], ["Sketch", 10]];
+  const DEF_DESC = `{title}
+
+{about}
+
+Characters: {characters}
+{credit}
+
+Made with Better DeviantArt — thanks for looking! ♥
+
+{tags}`;
+  let timer = null;
+
+  function create(box, api) {
+    const { toast, copy } = api;
+    let tab = sessionStorage.getItem("bda.toolTab") || "queue";
+    const studio = () => api.studio();
+    const tools = () => Object.assign({ at: 0, prices: DEF_PRICES, currency: "$", desc: DEF_DESC, log: [] }, studio().tools || {});
+    const setTools = (patch) => { api.setTools(Object.assign({}, tools(), patch, { at: Date.now() })); api.persist(); };
+    const queue = () => studio().queue || {};
+    const setQ = (q) => { q.updatedAt = Date.now(); api.setQueue(q); api.persist(); };
+    const SB = root.BDA_STORYBOARD || {};
+
+    function render() {
+      sessionStorage.setItem("bda.toolTab", tab);
+      const T = [["queue", "📋 Art queue"], ["price", "💲 Prices"], ["palette", "🎨 Palette"], ["mark", "💧 Watermark & resize"], ["post", "🏷 Tags & description"], ["timer", "⏱ Timer"], ["da", "✉ DeviantArt"]];
+      box.innerHTML = `<div class="ct"><div class="bst-modes ct-tabs">${T.map(([v, t]) => `<button data-ct="${v}" class="${tab === v ? "on" : ""}">${t}</button>`).join("")}</div><div data-ctbody></div></div>`;
+      const b = box.querySelector("[data-ctbody]");
+      ({ queue: rQueue, price: rPrice, palette: rPalette, mark: rMark, post: rPost, timer: rTimer, da: rDA }[tab] || rQueue)(b);
+    }
+
+    // ------------------------------------------------------------ art queue
+    let qf = "open", qedit = "";
+    function rQueue(b) {
+      const all = Object.values(queue()).sort((a, c) => (a.due || "9999").localeCompare(c.due || "9999") || (c.updatedAt || 0) - (a.updatedAt || 0));
+      const open = all.filter((x) => !["Done", "Delivered"].includes(x.status));
+      const shown = qf === "open" ? open : qf === "all" ? all : all.filter((x) => x.status === qf || x.type === qf);
+      const cur = tools().currency || "$";
+      const earned = all.filter((x) => x.paid).reduce((s, x) => s + (+x.price || 0), 0), owed = all.filter((x) => !x.paid && +x.price).reduce((s, x) => s + (+x.price || 0), 0);
+      if (qedit) {
+        const q = qedit === "new" ? { status: "Idea", type: "Personal" } : queue()[qedit] || {};
+        b.innerHTML = `<div class="bst-sec" data-qform><h3>${qedit === "new" ? "New piece" : "Edit piece"}</h3><div class="bst-ctl ct-grid">
+          <div style="grid-column:1/-1"><label>Title</label><input type="text" data-qf="title" value="${esc(q.title || "")}" placeholder="e.g. Ember full body"></div>
+          <div><label>Type</label><select data-qf="type">${TYPES.map((t) => `<option${q.type === t ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+          <div><label>Status</label><select data-qf="status">${STATUS.map((t) => `<option${q.status === t ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+          <div><label>For (client / who)</label><input type="text" data-qf="client" value="${esc(q.client || "")}" placeholder="username"></div>
+          <div><label>Price (${esc(cur)})</label><input type="number" min="0" step="0.5" data-qf="price" value="${esc(q.price || "")}"></div>
+          <div><label>Due</label><input type="date" data-qf="due" value="${esc(q.due || "")}"></div>
+          <div><label>Paid?</label><select data-qf="paid"><option value="">Not yet</option><option value="1"${q.paid ? " selected" : ""}>Paid ✓</option></select></div>
+          <div style="grid-column:1/-1"><label>Notes / brief</label><textarea rows="3" data-qf="notes" placeholder="What they want, references, links…">${esc(q.notes || "")}</textarea></div>
+        </div><div class="bst-row"><button class="bst-btn a" data-q="save">Save</button><button class="bst-btn" data-q="cancel">Cancel</button>${qedit !== "new" ? `<button class="bst-btn danger" data-q="del">Delete</button>` : ""}</div></div>`;
+        return;
+      }
+      b.innerHTML = `<div class="bst-sec"><div class="bst-row" style="justify-content:space-between"><h3 style="margin:0">📋 Art queue</h3><button class="bst-btn a" data-q="new">＋ New piece</button></div>
+        <div class="ct-stats"><span><b>${open.length}</b> open</span><span><b>${all.filter((x) => x.due && x.due < new Date().toISOString().slice(0, 10) && !["Done", "Delivered"].includes(x.status)).length}</b> overdue</span><span><b>${esc(cur)}${earned.toFixed(2)}</b> paid</span><span><b>${esc(cur)}${owed.toFixed(2)}</b> still owed</span></div>
+        <div class="bst-row">${[["open", "Open"], ["all", "Everything"]].concat(STATUS.map((s) => [s, s])).concat([["Commission", "Commissions"], ["YCH", "YCHs"]]).map(([v, t]) => `<button class="bst-chip${qf === v ? " on" : ""}" data-qf2="${esc(v)}">${esc(t)}</button>`).join("")}</div></div>
+        <div class="ct-queue">${shown.map((q) => { const late = q.due && q.due < new Date().toISOString().slice(0, 10) && !["Done", "Delivered"].includes(q.status); const si = STATUS.indexOf(q.status); return `<div class="bst-card ct-q${late ? " late" : ""}" data-qid="${q.id}">
+          <div class="bst-row" style="justify-content:space-between;margin:0"><b>${esc(q.title || "Untitled")}</b><span class="bst-saved">${esc(q.type || "")}${q.client ? " · for " + esc(q.client) : ""}</span></div>
+          <div class="ct-steps">${STATUS.map((s, i) => `<i class="${i <= si ? "on" : ""}" title="${s}"></i>`).join("")}</div>
+          <div class="bst-row" style="margin-top:4px"><span class="bst-chip on">${esc(q.status)}</span>${q.due ? `<span class="bst-saved">${late ? "⚠ overdue · " : "due "}${esc(q.due)}</span>` : ""}${+q.price ? `<span class="bst-saved">${esc(cur)}${(+q.price).toFixed(2)} ${q.paid ? "✓ paid" : "· unpaid"}</span>` : ""}</div>
+          ${q.notes ? `<div class="bst-meta">${esc(q.notes.slice(0, 160))}</div>` : ""}
+          <div class="bst-row"><button class="bst-btn sm a" data-q="next" ${si >= STATUS.length - 1 ? "disabled" : ""}>Next step →</button><button class="bst-btn sm" data-q="edit">✎ Edit</button>${+q.price && !q.paid ? `<button class="bst-btn sm" data-q="paid">Mark paid</button>` : ""}</div></div>`; }).join("") || `<div class="bst-empty">Nothing here yet.</div>`}</div>`;
+    }
+
+    // ------------------------------------------------------------ price calculator
+    function rPrice(b) {
+      const t = tools(), cur = t.currency || "$";
+      const st = Object.assign({ base: 0, chars: 1, bg: "none", detail: "normal", rush: false, extra: 0 }, JSON.parse(sessionStorage.getItem("bda.priceSt") || "{}"));
+      const price = () => {
+        const base = +((t.prices[st.base] || t.prices[0] || ["", 0])[1]) || 0;
+        let total = base + base * 0.6 * (Math.max(1, +st.chars) - 1);
+        total += { none: 0, simple: base * 0.15, full: base * 0.4 }[st.bg] || 0;
+        total *= { simple: 0.8, normal: 1, high: 1.35 }[st.detail] || 1;
+        if (st.rush) total *= 1.5;
+        total += +st.extra || 0;
+        return Math.round(total * 2) / 2;
+      };
+      b.innerHTML = `<div class="bst-sec"><h3>💲 Price calculator</h3>
+        <div class="bst-ctl ct-grid">
+          <div><label>Piece</label><select data-ps="base">${t.prices.map(([n, v], i) => `<option value="${i}"${+st.base === i ? " selected" : ""}>${esc(n)} — ${esc(cur)}${v}</option>`).join("")}</select></div>
+          <div><label>Characters</label><select data-ps="chars">${[1, 2, 3, 4, 5].map((n) => `<option${+st.chars === n ? " selected" : ""}>${n}</option>`).join("")}</select></div>
+          <div><label>Background</label><select data-ps="bg">${[["none", "None / flat"], ["simple", "Simple (+15%)"], ["full", "Full scene (+40%)"]].map(([v, l]) => `<option value="${v}"${st.bg === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+          <div><label>Detail</label><select data-ps="detail">${[["simple", "Simple (−20%)"], ["normal", "Normal"], ["high", "High (+35%)"]].map(([v, l]) => `<option value="${v}"${st.detail === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+          <div><label>Rush</label><select data-ps="rush"><option value="">No</option><option value="1"${st.rush ? " selected" : ""}>Yes (+50%)</option></select></div>
+          <div><label>Extras (${esc(cur)})</label><input type="number" min="0" step="1" data-ps="extra" value="${esc(st.extra || 0)}"></div>
+        </div>
+        <div class="ct-total">${esc(cur)}${price().toFixed(2)}</div>
+        <div class="bst-row"><button class="bst-btn a" data-pq="copy">Copy quote</button><button class="bst-btn" data-pq="queue">＋ Add to art queue</button></div></div>
+        <div class="bst-sec"><h3>My base prices</h3><p>One per line: <code>Name = price</code>. Extra characters add 60% each.</p>
+          <div class="bst-ctl ct-grid"><div><label>Currency sign</label><input type="text" data-pc="currency" value="${esc(cur)}" maxlength="4"></div></div>
+          <textarea rows="6" data-pc="prices">${esc(t.prices.map(([n, v]) => `${n} = ${v}`).join("\n"))}</textarea></div>`;
+      b.querySelectorAll("[data-ps]").forEach((n) => { n.onchange = () => { st[n.dataset.ps] = n.dataset.ps === "rush" ? !!n.value : n.value; sessionStorage.setItem("bda.priceSt", JSON.stringify(st)); rPrice(b); }; });
+      b.querySelector('[data-pc="currency"]').onchange = (e) => { setTools({ currency: e.target.value.trim() || "$" }); rPrice(b); };
+      b.querySelector('[data-pc="prices"]').onchange = (e) => { const pr = e.target.value.split("\n").map((l) => l.split("=").map((x) => x.trim())).filter((f) => f[0] && !isNaN(+f[1])).map((f) => [f[0], +f[1]]); if (pr.length) { setTools({ prices: pr }); rPrice(b); toast("Prices saved"); } };
+      b.querySelector('[data-pq="copy"]').onclick = () => { const p = t.prices[st.base] || t.prices[0]; copy(`Quote: ${p[0]}, ${st.chars} character${+st.chars > 1 ? "s" : ""}, ${st.bg === "none" ? "flat background" : st.bg + " background"}, ${st.detail} detail${st.rush ? ", rush" : ""}${+st.extra ? `, extras ${cur}${st.extra}` : ""} — total ${cur}${price().toFixed(2)}`); };
+      b.querySelector('[data-pq="queue"]').onclick = () => { const p = t.prices[st.base] || t.prices[0]; const q = { id: uid(), title: p[0], type: "Commission", status: "Waiting", price: price(), createdAt: Date.now() }; setQ(q); tab = "queue"; qedit = q.id; render(); toast("Added — fill in who it's for"); };
+    }
+
+    // ------------------------------------------------------------ palette
+    function rPalette(b) {
+      b.innerHTML = `<div class="bst-sec"><h3>🎨 Palette from a picture</h3><p>Pick a picture to pull its main colors out — tap a swatch to copy it.</p>
+        <div class="bst-row"><label class="bst-btn a">⬆ Choose a picture<input type="file" accept="image/*" data-pal hidden></label>${api.lib ? `<button class="bst-btn" data-palib>🖼 From Library</button>` : ""}
+        <select data-paln>${[5, 6, 8, 10].map((n) => `<option value="${n}"${n === 6 ? " selected" : ""}>${n} colors</option>`).join("")}</select></div>
+        <div data-palout></div></div>`;
+      const show = async (bm) => {
+        const n = +b.querySelector("[data-paln]").value; const cols = await root.BDA_INSPO.paletteFrom(bm, n);
+        const out = b.querySelector("[data-palout]");
+        if (!cols.length) { out.innerHTML = `<p class="bst-saved">Couldn't read that picture's colors.</p>`; return; }
+        const c = document.createElement("canvas"); const k = Math.min(1, 360 / Math.max(bm.width, bm.height)); c.width = bm.width * k; c.height = bm.height * k; c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height);
+        out.innerHTML = `<div class="ct-pal"><img src="${c.toDataURL("image/jpeg", 0.8)}" alt=""><div>${cols.map((h) => `<button style="background:${h}" data-hex="${h}"><span>${h}</span></button>`).join("")}</div></div>
+          <div class="bst-row"><button class="bst-btn" data-hexall>Copy all</button><button class="bst-btn" data-hexcss>Copy as CSS</button></div>`;
+        out.onclick = (e) => { const h = e.target.closest("[data-hex]"); if (h) copy(h.dataset.hex); if (e.target.closest("[data-hexall]")) copy(cols.join(" ")); if (e.target.closest("[data-hexcss]")) copy(cols.map((h2, i) => `--color-${i + 1}: ${h2};`).join("\n")); };
+      };
+      b.querySelector("[data-pal]").onchange = async (e) => { const f = e.target.files[0]; if (f) show(await createImageBitmap(f)); };
+      const pl = b.querySelector("[data-palib]"); if (pl) pl.onclick = () => pickOne(async (it) => { const bm = await bmFromLib(it); if (bm) show(bm); else toast("Couldn't load that picture", true); });
+    }
+    async function bmFromLib(it) { for (const u of [api.lib.full ? await api.lib.full(it).catch(() => "") : "", api.lib.thumb(it)]) { if (!u) continue; try { const r = await fetch(u, { referrerPolicy: "no-referrer" }); if (r.ok) return await createImageBitmap(await r.blob()); } catch (e) {} } return null; }
+    function pickOne(done) {
+      const items = (api.lib.items() || []).filter((x) => x.media !== "video");
+      const ov = document.createElement("div"); ov.className = "bst-qa bst sb-picker";
+      ov.innerHTML = `<div class="bst-qa-in" style="width:min(900px,100%)"><div class="bst-qa-h"><b>Pick a picture</b><button class="bst-btn sm" data-q="x">✕</button></div><div class="sb-grid">${items.slice(0, 150).map((it) => `<button type="button" data-iid="${esc(it.id)}"><span class="sb-sq"><img loading="lazy" src="${esc(api.lib.thumb(it))}" alt="" referrerpolicy="no-referrer"></span><small>${esc(it.title || "")}</small></button>`).join("")}</div></div>`;
+      document.body.appendChild(ov);
+      ov.onclick = (e) => { if (e.target === ov || e.target.closest('[data-q="x"]')) return ov.remove(); const t = e.target.closest("[data-iid]"); if (t) { ov.remove(); done(items.find((x) => x.id === t.dataset.iid)); } };
+    }
+
+    // ------------------------------------------------------------ watermark & resize
+    let markBm = null, markName = "art";
+    function rMark(b) {
+      const m = Object.assign({ text: "© " + (tools().artist || "your name"), pos: "br", size: 4, opacity: 55, out: "orig", fmt: "png", tile: false }, JSON.parse(localStorage.getItem("bda.markSt") || "{}"));
+      b.innerHTML = `<div class="bst-sec"><h3>💧 Watermark & resize</h3>
+        <div class="bst-row"><label class="bst-btn a">⬆ Choose a picture<input type="file" accept="image/*" data-mk hidden></label>${api.lib ? `<button class="bst-btn" data-mklib>🖼 From Library</button>` : ""}</div>
+        <div class="bst-ctl ct-grid">
+          <div style="grid-column:1/-1"><label>Watermark text</label><input type="text" data-m="text" value="${esc(m.text)}"></div>
+          <div><label>Where</label><select data-m="pos">${[["br", "Bottom right"], ["bl", "Bottom left"], ["c", "Center"], ["tl", "Top left"], ["tr", "Top right"]].map(([v, t]) => `<option value="${v}"${m.pos === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+          <div><label>Size</label><select data-m="size">${[2, 3, 4, 6, 8].map((n) => `<option value="${n}"${+m.size === n ? " selected" : ""}>${n}%</option>`).join("")}</select></div>
+          <div><label>Opacity</label><select data-m="opacity">${[25, 40, 55, 75, 100].map((n) => `<option value="${n}"${+m.opacity === n ? " selected" : ""}>${n}%</option>`).join("")}</select></div>
+          <div><label>Repeat across</label><select data-m="tile"><option value="">No</option><option value="1"${m.tile ? " selected" : ""}>Yes (hard to crop out)</option></select></div>
+          <div><label>Size out</label><select data-m="out">${[["orig", "Original"], ["4000", "Max 4000 px"], ["1920", "Max 1920 px"], ["1080", "Max 1080 px"], ["800", "Max 800 px (preview)"], ["400", "Max 400 px (thumbnail)"]].map(([v, t]) => `<option value="${v}"${m.out === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+          <div><label>Format</label><select data-m="fmt"><option value="png"${m.fmt === "png" ? " selected" : ""}>PNG</option><option value="jpg"${m.fmt === "jpg" ? " selected" : ""}>JPEG</option></select></div>
+        </div>
+        <canvas data-mkc class="ct-mk"></canvas>
+        <div class="bst-row"><button class="bst-btn a" data-mksave ${markBm ? "" : "disabled"}>💾 Save picture</button></div></div>`;
+      const cv = b.querySelector("[data-mkc]");
+      const draw = (c, bm, maxSide) => {
+        const k = maxSide ? Math.min(1, maxSide / Math.max(bm.width, bm.height)) : 1; c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+        const ctx = c.getContext("2d"); ctx.drawImage(bm, 0, 0, c.width, c.height);
+        const fs = Math.max(10, Math.round(Math.min(c.width, c.height) * m.size / 100)); ctx.font = `700 ${fs}px system-ui, sans-serif`; ctx.globalAlpha = m.opacity / 100;
+        ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = Math.max(1, fs / 12);
+        const tw = ctx.measureText(m.text).width, pad = fs * 0.8;
+        const put = (x, y) => { ctx.strokeText(m.text, x, y); ctx.fillText(m.text, x, y); };
+        if (m.tile) { ctx.save(); ctx.rotate(-Math.PI / 8); for (let y = -c.height; y < c.height * 2; y += fs * 5) for (let x = -c.width; x < c.width * 2; x += tw + fs * 4) put(x, y); ctx.restore(); }
+        else { const x = /l$/.test(m.pos) ? pad : /r$/.test(m.pos) ? c.width - tw - pad : (c.width - tw) / 2; const y = /^t/.test(m.pos) ? pad + fs : /^b/.test(m.pos) ? c.height - pad : c.height / 2; put(x, y); }
+        ctx.globalAlpha = 1;
+      };
+      if (markBm) draw(cv, markBm, 900);
+      b.querySelectorAll("[data-m]").forEach((n) => { n.onchange = () => { m[n.dataset.m] = n.dataset.m === "tile" ? !!n.value : n.value; localStorage.setItem("bda.markSt", JSON.stringify(m)); if (markBm) draw(cv, markBm, 900); }; });
+      b.querySelector("[data-mk]").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; markBm = await createImageBitmap(f); markName = f.name.replace(/\.[^.]+$/, ""); rMark(b); };
+      const ml = b.querySelector("[data-mklib]"); if (ml) ml.onclick = () => pickOne(async (it) => { markBm = await bmFromLib(it); markName = (it.title || "art").replace(/[^\w -]+/g, ""); if (!markBm) toast("Couldn't load that picture", true); rMark(b); });
+      b.querySelector("[data-mksave]").onclick = async () => {
+        const c = document.createElement("canvas"); draw(c, markBm, m.out === "orig" ? 0 : +m.out);
+        const type = m.fmt === "jpg" ? "image/jpeg" : "image/png"; const blob = await new Promise((ok) => c.toBlob(ok, type, 0.92));
+        const f = new File([blob], `${markName || "art"}-watermarked.${m.fmt === "jpg" ? "jpg" : "png"}`, { type });
+        if (SB.deliver) SB.deliver(f, toast);
+      };
+    }
+
+    // ------------------------------------------------------------ tags & description
+    function rPost(b) {
+      const t = tools();
+      const st = Object.assign({ title: "", about: "", chars: "", credit: "", tags: "" }, JSON.parse(sessionStorage.getItem("bda.postSt") || "{}"));
+      const tagList = () => { const words = (st.tags + "," + st.chars + "," + st.title).split(/[,\n#]+/).map((x) => x.trim().toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, "")).filter((x) => x.length > 1); return [...new Set(words)].slice(0, 30); };
+      const desc = () => (t.desc || DEF_DESC).replace("{title}", st.title || "Untitled").replace("{about}", st.about || "").replace("{characters}", st.chars || "—").replace("{credit}", st.credit ? "Credit: " + st.credit : "").replace("{tags}", tagList().map((x) => "#" + x).join(" ")).replace(/\n{3,}/g, "\n\n").trim();
+      b.innerHTML = `<div class="bst-sec"><h3>🏷 Tags & description</h3><p>Fill these in and copy a ready-made description and tag list for your DeviantArt post (DA allows up to 30 tags).</p>
+        <div class="bst-ctl ct-grid">
+          <div style="grid-column:1/-1"><label>Title</label><input type="text" data-po="title" value="${esc(st.title)}"></div>
+          <div style="grid-column:1/-1"><label>About the piece</label><textarea rows="3" data-po="about">${esc(st.about)}</textarea></div>
+          <div><label>Characters</label><input type="text" data-po="chars" value="${esc(st.chars)}" placeholder="Ember (mine), Nova (@friend)"></div>
+          <div><label>Credit / commissioned by</label><input type="text" data-po="credit" value="${esc(st.credit)}" placeholder="Commission for @someone"></div>
+          <div style="grid-column:1/-1"><label>Tags (comma separated)</label><input type="text" data-po="tags" value="${esc(st.tags)}" placeholder="wolf, feral, digital art"></div>
+        </div>
+        <div class="bst-saved" style="margin-top:6px">${tagList().length}/30 tags: ${esc(tagList().map((x) => "#" + x).join(" "))}</div>
+        <div class="bst-code" style="margin-top:8px;white-space:pre-wrap">${esc(desc())}</div>
+        <div class="bst-row"><button class="bst-btn a" data-pp="desc">Copy description</button><button class="bst-btn" data-pp="tags">Copy tags</button><button class="bst-btn" data-pp="clear">Clear</button></div></div>
+        <div class="bst-sec"><h3>My description template</h3><p>Placeholders: {title} {about} {characters} {credit} {tags}</p><textarea rows="7" data-ptpl>${esc(t.desc || DEF_DESC)}</textarea>
+          <label style="margin-top:8px">My artist name (for watermarks)</label><input type="text" data-partist value="${esc(t.artist || "")}"></div>`;
+      b.querySelectorAll("[data-po]").forEach((n) => { n.onchange = () => { st[n.dataset.po] = n.value; sessionStorage.setItem("bda.postSt", JSON.stringify(st)); rPost(b); }; });
+      b.querySelector('[data-pp="desc"]').onclick = () => copy(desc());
+      b.querySelector('[data-pp="tags"]').onclick = () => copy(tagList().join(", "));
+      b.querySelector('[data-pp="clear"]').onclick = () => { sessionStorage.removeItem("bda.postSt"); rPost(b); };
+      b.querySelector("[data-ptpl]").onchange = (e) => { setTools({ desc: e.target.value }); rPost(b); toast("Template saved"); };
+      b.querySelector("[data-partist]").onchange = (e) => { setTools({ artist: e.target.value.trim() }); toast("Saved"); };
+    }
+
+    // ------------------------------------------------------------ timer
+    function rTimer(b) {
+      const log = tools().log || [];
+      const total = log.reduce((s, x) => s + (x.min || 0), 0);
+      b.innerHTML = `<div class="bst-sec"><h3>⏱ Work timer</h3><p>Time a drawing session (or use focus blocks). Sessions are logged so you can see how long pieces take.</p>
+        <div class="ct-clock" data-clock>00:00</div>
+        <div class="bst-ctl ct-grid"><div><label>What are you working on?</label><input type="text" data-tw placeholder="e.g. Ember full body — lineart" value="${esc(timer ? timer.what : "")}"></div>
+          <div><label>Mode</label><select data-tm><option value="0">Count up</option>${[15, 25, 45, 60].map((n) => `<option value="${n}"${timer && timer.goal === n ? " selected" : ""}>${n}-minute focus block</option>`).join("")}</select></div></div>
+        <div class="bst-row"><button class="bst-btn a" data-tt="go">${timer ? (timer.paused ? "▶ Resume" : "⏸ Pause") : "▶ Start"}</button>${timer ? `<button class="bst-btn" data-tt="stop">■ Stop & log</button>` : ""}</div></div>
+        <div class="bst-sec"><h3>Sessions <span class="bst-saved">${Math.floor(total / 60)} h ${total % 60} min total</span></h3>
+          ${log.slice(-12).reverse().map((x) => `<div class="ct-log"><span>${esc(x.what || "Drawing")}</span><b>${x.min} min</b><small>${new Date(x.at).toLocaleDateString()}</small></div>`).join("") || `<p class="bst-saved">No sessions yet.</p>`}
+          ${log.length ? `<div class="bst-row"><button class="bst-btn sm danger" data-tt="clearlog">Clear log</button></div>` : ""}</div>`;
+      const clock = b.querySelector("[data-clock]");
+      const tick = () => { if (!clock.isConnected) return; const ms = timer ? (timer.acc + (timer.paused ? 0 : Date.now() - timer.start)) : 0; let s = Math.floor(ms / 1000); if (timer && timer.goal) { s = Math.max(0, timer.goal * 60 - s); if (s === 0 && !timer.done) { timer.done = true; toast("⏱ Focus block done — take a break!"); try { navigator.vibrate && navigator.vibrate(300); } catch (e) {} } } clock.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; requestAnimationFrame(() => setTimeout(tick, 250)); };
+      tick();
+      b.onclick = (e) => {
+        const t = e.target.closest("[data-tt]"); if (!t) return;
+        if (t.dataset.tt === "go") { if (!timer) timer = { start: Date.now(), acc: 0, paused: false, what: b.querySelector("[data-tw]").value, goal: +b.querySelector("[data-tm]").value }; else if (timer.paused) { timer.paused = false; timer.start = Date.now(); } else { timer.acc += Date.now() - timer.start; timer.paused = true; } rTimer(b); }
+        if (t.dataset.tt === "stop" && timer) { const ms = timer.acc + (timer.paused ? 0 : Date.now() - timer.start); const min = Math.max(1, Math.round(ms / 60000)); setTools({ log: (tools().log || []).concat({ what: timer.what || b.querySelector("[data-tw]").value, min, at: Date.now() }).slice(-300) }); timer = null; toast(`Logged ${min} min`); rTimer(b); }
+        if (t.dataset.tt === "clearlog" && confirm("Clear all logged sessions?")) { setTools({ log: [] }); rTimer(b); }
+      };
+    }
+
+    // ------------------------------------------------------------ DeviantArt messages
+    function rDA(b) {
+      const L = [["🔔 Notifications", "https://www.deviantart.com/notifications"], ["✉ Notes (private messages)", "https://www.deviantart.com/notes"], ["💬 Comments", "https://www.deviantart.com/notifications/comments"], ["👀 Watch feed", "https://www.deviantart.com/notifications/watch"], ["⭐ Faves of your work", "https://www.deviantart.com/notifications/activity"], ["📈 Your stats", "https://www.deviantart.com/stats/pageviews"], ["🖼 Submit a deviation", "https://www.deviantart.com/studio"], ["🗂 Manage your gallery", "https://www.deviantart.com/studio/published"]];
+      b.innerHTML = `<div class="bst-sec"><h3>✉ DeviantArt messages & studio</h3>
+        <p>DeviantArt doesn't let other websites read your messages, so they open on DeviantArt itself — signed in as you. On a computer with the extension, the DeviantArt toolbar also shows these.</p>
+        <div class="ct-links">${L.map(([t, u]) => `<a class="bst-btn" href="${u}" target="_blank" rel="noopener">${t}</a>`).join("")}</div></div>
+        <div class="bst-sec"><h3>Quick replies</h3><p>Saved answers for common messages — tap to copy.</p>
+          <div data-replies>${(tools().replies || ["Thank you so much for the fave! ♥", "Commissions are open — check the price sheet in my gallery!", "Thanks! Your character was so fun to draw.", "Sorry, I'm not taking requests right now."]).map((r, i) => `<div class="ct-log"><span>${esc(r)}</span><button class="bst-btn sm" data-rc="${i}">Copy</button></div>`).join("")}</div>
+          <label style="margin-top:8px">Edit replies (one per line)</label><textarea rows="4" data-rep>${esc((tools().replies || ["Thank you so much for the fave! ♥", "Commissions are open — check the price sheet in my gallery!", "Thanks! Your character was so fun to draw.", "Sorry, I'm not taking requests right now."]).join("\n"))}</textarea></div>`;
+      b.querySelector("[data-replies]").onclick = (e) => { const t = e.target.closest("[data-rc]"); if (t) copy(t.parentElement.querySelector("span").textContent); };
+      b.querySelector("[data-rep]").onchange = (e) => { setTools({ replies: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) }); rDA(b); toast("Saved"); };
+    }
+
+    box.addEventListener("click", (e) => {
+      const ct = e.target.closest("[data-ct]"); if (ct) { tab = ct.dataset.ct; qedit = ""; return render(); }
+      const f2 = e.target.closest("[data-qf2]"); if (f2) { qf = f2.dataset.qf2; return render(); }
+      const qb = e.target.closest("[data-q]"); if (!qb || tab !== "queue") return;
+      const x = qb.dataset.q, card = e.target.closest("[data-qid]"), q = card ? queue()[card.dataset.qid] : null;
+      if (x === "new") { qedit = "new"; return render(); }
+      if (x === "cancel") { qedit = ""; return render(); }
+      if (x === "save") { const v = {}; box.querySelectorAll("[data-qf]").forEach((n) => (v[n.dataset.qf] = n.value)); v.paid = !!v.paid; v.price = +v.price || 0; if (!v.title) return toast("Give it a title", true); const id = qedit === "new" ? uid() : qedit; setQ(Object.assign({}, queue()[id] || { createdAt: Date.now() }, v, { id })); qedit = ""; toast("Saved"); return render(); }
+      if (x === "del") { if (confirm("Delete this piece?")) { api.deleteQueue(qedit); qedit = ""; render(); } return; }
+      if (!q) return;
+      if (x === "edit") { qedit = q.id; return render(); }
+      if (x === "next") { const i = STATUS.indexOf(q.status); setQ(Object.assign({}, q, { status: STATUS[Math.min(STATUS.length - 1, i + 1)] })); return render(); }
+      if (x === "paid") { setQ(Object.assign({}, q, { paid: true })); toast("Marked paid"); return render(); }
+    });
+    return { render };
+  }
+
+  const CSS = `
+  .ct-tabs { margin-bottom: 10px; }
+  .ct-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .ct-grid input, .ct-grid select, .ct-grid textarea, .ct textarea { width: 100%; box-sizing: border-box; font-size: 16px; }
+  .ct-stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0; font-size: 14px; color: var(--muted, #8d9aa3); } .ct-stats b { color: var(--text, #e8eef1); font-size: 17px; }
+  .ct-queue { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 10px; margin-top: 10px; }
+  .ct-q.late { border-color: #ff8a65; }
+  .ct-steps { display: flex; gap: 3px; margin-top: 8px; } .ct-steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--line, #263038); } .ct-steps i.on { background: var(--bst-a, #19e3a0); }
+  .ct-total { font-size: 34px; font-weight: 800; margin: 12px 0; color: var(--bst-a, #19e3a0); }
+  .ct-pal { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; } .ct-pal img { max-width: 260px; border-radius: 10px; }
+  .ct-pal > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; flex: 1; min-width: 200px; }
+  .ct-pal button { height: 80px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); position: relative; cursor: pointer; }
+  .ct-pal button span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); color: #fff; font: 13px ui-monospace, monospace; padding: 3px; border-radius: 0 0 10px 10px; }
+  .ct-mk { max-width: 100%; border-radius: 10px; margin-top: 10px; background: #11161a; }
+  .ct-clock { font: 800 64px/1 ui-monospace, monospace; text-align: center; margin: 14px 0; }
+  .ct-log { display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--line, #263038); padding: 8px 0; font-size: 14px; } .ct-log span { flex: 1; } .ct-log small { color: var(--muted, #8d9aa3); }
+  .ct-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; } .ct-links a { text-decoration: none; justify-content: center; }`;
+  root.BDA_CREATOR = { create, CSS };
 })(typeof window !== "undefined" ? window : globalThis);
 
 ;
@@ -5569,7 +6124,7 @@ ${keys.map((k) => { const g = groupOfKey(k); return `[${k}] — ${help(k)}${g ? 
       });
       ov.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) add(false); });
     }
-    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="chars">👤 Characters</button><button data-t="story">🎬 Storyboard</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div><button class="bst-qafab" data-x="quickadd" title="Quick-add keys to any list (K)">＋ Key</button>`;
+    el.innerHTML = `<div class="bst-tabs"><button data-t="gen">Generate</button><button data-t="chars">👤 Characters</button><button data-t="story">🎬 Storyboard</button><button data-t="inspo">📌 Inspo</button><button data-t="tools">🛠 Tools</button><button data-t="saved">Saved<i data-n></i></button><button data-t="history">History</button><button data-t="notes">Notes</button><button data-t="browse">Keys</button><button data-t="rules">Rules</button><button data-t="keys">Add keys</button></div><div data-body></div><button class="bst-qafab" data-x="quickadd" title="Quick-add keys to any list (K)">＋ Key</button>`;
     const body = el.querySelector("[data-body]");
     el.querySelector(".bst-tabs").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; render(); } };
 
@@ -5601,6 +6156,8 @@ ${keys.map((k) => { const g = groupOfKey(k); return `[${k}] — ${help(k)}${g ? 
       if (tab === "img") tab = "gen";
       if (tab === "chars") return renderChars();
       if (tab === "story") return renderStory();
+      if (tab === "inspo") return renderInspo();
+      if (tab === "tools") return renderTools();
       if (tab === "gen") renderGen();
       else if (tab === "saved") renderSaved();
       else if (tab === "notes") renderNotes();
@@ -5631,6 +6188,24 @@ ${keys.map((k) => { const g = groupOfKey(k); return `[${k}] — ${help(k)}${g ? 
     function voreOptions(cur) {
       const VT = P.voreTypes(rules), cats = [...new Set(VT.map((v) => v[2]))];
       return cats.map((c) => `<optgroup label="${esc(c)}">${VT.filter((v) => v[2] === c).map(([v, t]) => `<option value="${esc(v)}"${(cur || "oral") === v ? " selected" : ""}>${esc(t)}</option>`).join("")}</optgroup>`).join("") + `<option value="__add">＋ Add your own kind of vore…</option>`;
+    }
+    let inspoApi = null;
+    const collSetter = (col) => (x) => { studio[col] = Object.assign({}, studio[col] || {}, { [x.id]: x }); };
+    const collDel = (col) => (id) => { const n = Object.assign({}, studio[col] || {}); delete n[id]; studio[col] = n; studio.deleted[id] = Date.now(); persist(true); };
+    function addCss(id, css) { if (!document.getElementById(id)) { const st = document.createElement("style"); st.id = id; st.textContent = css; document.head.appendChild(st); } }
+    function renderInspo() {
+      if (!root.BDA_INSPO) { body.innerHTML = `<div class="bst-empty">Inspo boards aren't available here.</div>`; return; }
+      addCss("ib-css", root.BDA_INSPO.CSS); if (root.BDA_STORYBOARD) addCss("sb-css", root.BDA_STORYBOARD.CSS);
+      const box = document.createElement("div"); body.textContent = ""; body.appendChild(box);
+      inspoApi = root.BDA_INSPO.create(box, { toast, copy, lib: opt.library || null, studio: () => studio, setInspo: collSetter("inspo"), deleteInspo: collDel("inspo"), persist: () => persist(true),
+        view: (it) => { const li = it.imgId && opt.library ? opt.library.items().find((x) => x.id === it.imgId) : null; if (li && root.BDA_VIEWER) root.BDA_VIEWER.open({ items: [{ kind: "image", src: opt.library.thumb(li), title: li.title, artist: li.artist || "", url: "" }], index: 0, prefs: { zoomMode: "fit", backdropClose: true, noImageLink: true } }); } });
+      inspoApi.render();
+    }
+    function renderTools() {
+      if (!root.BDA_CREATOR) { body.innerHTML = `<div class="bst-empty">Creator tools aren't available here.</div>`; return; }
+      addCss("ct-css", root.BDA_CREATOR.CSS); if (root.BDA_STORYBOARD) addCss("sb-css", root.BDA_STORYBOARD.CSS);
+      const box = document.createElement("div"); body.textContent = ""; body.appendChild(box);
+      root.BDA_CREATOR.create(box, { toast, copy, lib: opt.library || null, studio: () => studio, setQueue: collSetter("queue"), deleteQueue: collDel("queue"), setTools: (t) => { studio.tools = t; }, persist: () => persist(true) }).render();
     }
     function renderStory() {
       if (!root.BDA_STORYBOARD) { body.innerHTML = `<div class="bst-empty">Storyboards aren't available here.</div>`; return; }
@@ -6714,6 +7289,7 @@ otter | Otter | river otter | feral | hunt</div>
     render();
     return { refresh: () => store.load().then(apply), show: (t) => { tab = t; render(); },
       // Prompt from a deviation / description: fill Quick idea and go.
+      inspoAdd: (ids) => { tab = "inspo"; render(); if (inspoApi) inspoApi.addFromLibrary(ids); },
       idea: (text) => { ui.idea = String(text || "").slice(0, 300); tab = "gen"; render(); setTimeout(() => { const b = body.querySelector('[data-x="idea"]'); if (b) b.click(); }, 60); } };
   }
 
@@ -6724,6 +7300,12 @@ otter | Otter | river otter | feral | hunt</div>
 // Better DeviantArt — update log (shown on the "What's new" page, in the popup and on the phone page).
 (function (root) {
   const LOG = [
+    { v: "7.2", date: "Dec 2026", title: "Organizing, Inspo boards & creator tools", items: [
+      ["new", "Organize your saved pictures: ★1–5 ratings and colour labels (on each picture or many at once), a new filter (★5 only, ★4+, not rated, by colour, no tags yet, uncategorized, has a note), sorting by rating or label, and ⭐ saved views — save what you're looking at (category, search, filters, sort, layout) and come back in one tap."],
+      ["new", "📌 Inspo boards (Prompt Studio): moodboards for new pieces — add Library pictures (or 📌 from any picture / selection in the Library) and new ones, sticky notes and colour swatches; drag and resize freely, tidy into a grid, pull a palette from the pictures, write the brief and status, and save the board as a picture."],
+      ["new", "🛠 Creator tools (Prompt Studio): 📋 Art queue for commissions, YCHs and personal pieces (status steps, due dates, overdue warnings, paid/owed totals), 💲 price calculator with your own base prices and a copyable quote, 🎨 palette from a picture, 💧 watermark & resize for posting, 🏷 tags & description builder with your own template, ⏱ work timer with a session log, and ✉ quick links to your DeviantArt notifications, notes, comments and studio plus saved quick replies."],
+      ["new", "DeviantArt messages in the extension popup: one tap to notifications, notes, comments or Studio. (DeviantArt doesn't let other sites read your messages, so they open on DeviantArt.)"],
+    ]},
     { v: "7.1", date: "Dec 2026", title: "🌶 Spice levels, emptying lists & livelier cameras", items: [
       ["new", "🌶 Spice level for every pose and camera angle (and smart-pose parts, pose touches and camera energy): 1 = tame and friendly … 5 = most suggestive (never explicit). Pick Any, Tame, Friendly, Normal, Spicy, Most suggestive or an exact level in Generate (and a default in Rules). It's never written into the prompt."],
       ["new", "Set levels in the Keys tab (tap 🌶 on a key, or select several → Set spice), filter the list by level, or write them when adding keys: \"sitting with the tail curled around the paws [1]\". The AI instructions now ask for a level on every pose and camera line. Anything unrated counts as 3; built-in poses and cameras start with a best guess."],
@@ -7565,7 +8147,10 @@ otter | Otter | river otter | feral | hunt</div>
   const items = () => Object.values(lib.items).filter((it) => it && it.url);
   const randKey = (id) => { if (!state.order.has(id)) state.order.set(id, Math.random()); return state.order.get(id); };
   const shuffled = (list) => list.slice().sort((a, b) => randKey(a.id) - randKey(b.id));
+  const LABEL_COLORS = { red: "#ff5c6c", orange: "#ff9f43", yellow: "#ffd93d", green: "#4cd97b", blue: "#4ca8ff", purple: "#b07cff" };
   const SORTS = {
+    rating: (a, b) => (+b.rating || 0) - (+a.rating || 0) || (b.savedAt || 0) - (a.savedAt || 0),
+    label: (a, b) => Object.keys(LABEL_COLORS).indexOf(a.label || "zz") - Object.keys(LABEL_COLORS).indexOf(b.label || "zz") || (b.savedAt || 0) - (a.savedAt || 0),
     new: (a, b) => (b.savedAt || 0) - (a.savedAt || 0),
     old: (a, b) => (a.savedAt || 0) - (b.savedAt || 0),
     artist: (a, b) => (a.artist || "").localeCompare(b.artist || "", undefined, { sensitivity: "base" }) || SORTS.new(a, b),
@@ -7578,7 +8163,10 @@ otter | Otter | river otter | feral | hunt</div>
   const filtered = () => {
     const mq = IMG.splitMediaQuery(state.q);
     const want = mq.want || state.media;
-    return inCategory().filter((it) => (!want || (want === "fav" ? it.fav : IMG.kind(it) === want)) && TAGS.matches(it, mq.rest));
+    const o = state.org || "";
+    const orgOk = (it) => !o ? true : o === "r5" ? +it.rating === 5 : o === "r4" ? +it.rating >= 4 : o === "r3" ? +it.rating >= 3 : o === "r0" ? !+it.rating
+      : o === "notags" ? !(it.tags || []).length : o === "nocat" ? !it.category : o === "note" ? !!(it.note || "").trim() : o === "nolabel" ? !it.label : o.startsWith("l:") ? it.label === o.slice(2) : true;
+    return inCategory().filter((it) => (!want || (want === "fav" ? it.fav : IMG.kind(it) === want)) && orgOk(it) && TAGS.matches(it, mq.rest));
   };
   function toggleTag(tag) {
     const token = "#" + (tag.includes(" ") ? `"${tag}"` : tag);
@@ -7604,6 +8192,7 @@ otter | Otter | river otter | feral | hunt</div>
       if (op.op === "remove") ids.forEach((id) => { if (l.items[id]) { delete l.items[id]; l.deleted[id] = t; } });
       else if (op.op === "move") { const c = cat(op.category); ids.forEach((id) => { const it = l.items[id]; if (it) { it.category = c; it.updatedAt = t; } }); }
       else if (op.op === "edit") { const it = l.items[op.id]; if (it) { if (op.note != null) it.note = op.note; if (op.title) it.title = op.title; it.updatedAt = t; } }
+      else if (op.op === "set") ids.forEach((id) => { const it = l.items[id]; if (!it) return; if (op.rating != null) it.rating = Math.max(0, Math.min(5, +op.rating || 0)); if (op.label != null) it.label = op.label || ""; it.updatedAt = t; });
       else if (op.op === "tags") { const it = l.items[op.id]; if (it) { it.tags = op.tags.slice(0, 30); it.updatedAt = t; } }
       else if (op.op === "addTags") ids.forEach((id) => { const it = l.items[id]; if (it) { const cur = (it.tags || []).slice(); op.tags.forEach((x) => { if (!cur.includes(x)) cur.push(x); }); it.tags = cur; it.updatedAt = t; } });
       else if (op.op === "addCategory") cat(op.name);
@@ -7718,7 +8307,7 @@ otter | Otter | river otter | feral | hunt</div>
   // Cards are reused between redraws (no flicker, no reloading pictures).
   const cardCache = new Map();
   function card(it) {
-    const sig = [it.title, it.artist, it.category, thumbOf(it), (it.tags || []).join(","), (it.daTags || []).slice(0, 3).join(","), it.fav ? 1 : 0, it.media, it.needsInfo ? 1 : 0, view() === "category" ? 1 : 0].join("|");
+    const sig = [it.rating || 0, it.label || "", it.title, it.artist, it.category, thumbOf(it), (it.tags || []).join(","), (it.daTags || []).slice(0, 3).join(","), it.fav ? 1 : 0, it.media, it.needsInfo ? 1 : 0, view() === "category" ? 1 : 0].join("|");
     const hit = cardCache.get(it.id);
     if (hit && hit.sig === sig) { hit.el.classList.toggle("sel", state.selected.has(it.id)); return hit.el; }
     const el = cardFresh(it);
@@ -7733,7 +8322,8 @@ otter | Otter | river otter | feral | hunt</div>
       <button class="fav${it.fav ? " on" : ""}" aria-label="Favourite">${it.fav ? "♥" : "♡"}</button>
       <div class="chk">${svg("check")}</div>
       <button class="more" aria-label="Options">${svg("more")}</button>
-      <div class="info"><div class="t">${esc(it.title || "Untitled")}</div>
+      ${it.label && LABEL_COLORS[it.label] ? `<i class="lbldot" style="background:${LABEL_COLORS[it.label]}"></i>` : ""}
+      <div class="info"><div class="t">${+it.rating ? `<span class="stars">${"★".repeat(+it.rating)}</span> ` : ""}${esc(it.title || "Untitled")}</div>
       <div class="a"><span>${it.artist ? "by " + esc(it.artist) : IMG.isUpload(it) ? "Your image" : it.link ? "🔗 " + esc(hostOf(it.url)) : it.remote ? "Image link" : it.needsInfo ? "DeviantArt · picture comes when your computer syncs" : ""}</span>${it.category && view() !== "category" ? `<span class="cat">${esc(it.category)}</span>` : ""}</div>${tagChips(it)}</div>`;
     const img = el.querySelector("img");
     const k = IMG.kind(it);
@@ -7925,6 +8515,9 @@ otter | Otter | river otter | feral | hunt</div>
         ${IMG.isUpload(it) || it.remote || (EXT && !EXT.imageLink) ? "" : `<a class="pill" href="${esc(it.img || it.thumb)}" target="_blank" rel="noopener" style="text-decoration:none">Full image</a>`}
       </div>
       ${ro ? (it.note ? `<div class="lbl">Note</div><div>${esc(it.note)}</div>` : "") + (TAGS.tagsOf(it).length ? `<div class="lbl">Tags</div><div class="row">${TAGS.tagsOf(it).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : "") : `
+      <div class="lbl">Rating</div><div class="row rate">${[1, 2, 3, 4, 5].map((n) => `<button class="star${+it.rating >= n ? " on" : ""}" data-rate="${n}" aria-label="${n} stars">★</button>`).join("")}${+it.rating ? `<button class="pill" data-rate="0">Clear</button>` : ""}</div>
+      <div class="lbl">Color label</div><div class="row">${Object.entries(LABEL_COLORS).map(([k, c]) => `<button class="lblbtn${it.label === k ? " on" : ""}" data-label="${k}" style="background:${c}" aria-label="${k}"></button>`).join("")}${it.label ? `<button class="pill" data-label="">None</button>` : ""}</div>
+      ${window.BDA_INSPO ? `<div class="row"><button class="pill" data-a="inspo">📌 Add to an inspo board</button></div>` : ""}
       <div class="lbl">Category</div>${categoryChips(it.category, true)}
       <div class="lbl">Quick tags</div><input type="text" data-tags value="${esc((it.tags || []).join(", "))}" placeholder="horse, fantasy, pose ref" maxlength="300" enterkeyhint="done">
       ${(it.daTags || []).length ? `<div class="row" style="margin-top:6px">${it.daTags.slice(0, 14).map((t) => `<button class="tag" data-addtag="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>` : ""}
@@ -7941,6 +8534,11 @@ otter | Otter | river otter | feral | hunt</div>
           add.remove();
           return;
         }
+        const rt = e.target.closest("[data-rate]");
+        if (rt) { edit([{ op: "set", ids: [it.id], rating: +rt.dataset.rate }], +rt.dataset.rate ? "★".repeat(+rt.dataset.rate) : "Rating cleared"); body.querySelectorAll("[data-rate]").forEach((b2) => b2.classList.toggle("on", +b2.dataset.rate && +b2.dataset.rate <= +rt.dataset.rate)); return; }
+        const lb = e.target.closest("[data-label]");
+        if (lb) { edit([{ op: "set", ids: [it.id], label: lb.dataset.label }], lb.dataset.label ? "Labelled " + lb.dataset.label : "Label removed"); body.querySelectorAll(".lblbtn").forEach((b2) => b2.classList.toggle("on", b2.dataset.label === lb.dataset.label)); return; }
+        if (e.target.closest('[data-a="inspo"]')) { closeSheet(); return inspoAdd([it.id]); }
         const chip = e.target.closest("[data-cat]");
         if (chip) { closeSheet(); return edit([{ op: "move", ids: [it.id], category: chip.dataset.cat }], `Moved to ${chip.dataset.cat || "Uncategorized"}`); }
         const a = e.target.closest("[data-a]");
@@ -8067,11 +8665,38 @@ otter | Otter | river otter | feral | hunt</div>
     $("#selN").textContent = `${state.selected.size} selected`;
     $("#selMove").hidden = !CAN_EDIT;
     $("#selRemove").hidden = !CAN_EDIT;
-    $("#selTag").hidden = !CAN_EDIT;
+    $("#selTag").hidden = !CAN_EDIT; ["#selRate", "#selLabel"].forEach((q) => { const n = $(q); if (n) n.hidden = !CAN_EDIT; });
   }
   $("#selCancel").onclick = exitSelect;
   $("#selMove").onclick = () => state.selected.size && moveSheet([...state.selected]);
   $("#selView").onclick = () => state.selected.size && openViewer(visible.filter((it) => state.selected.has(it.id)), 0);
+  function inspoAdd(ids) {
+    if (!window.BDA_STUDIO_UI || !window.BDA_INSPO) return toast("Inspo boards aren't available here", true);
+    setStudio(true);
+    setTimeout(() => studioUi && studioUi.inspoAdd && studioUi.inspoAdd(ids), 80);
+  }
+  const selIds = () => [...state.selected];
+  $("#selRate").onclick = () => { const ids = selIds(); if (!ids.length) return; openSheet(`<h3>Rate ${ids.length}</h3><div class="row rate">${[1, 2, 3, 4, 5].map((n) => `<button class="star" data-rate="${n}">★</button>`).join("")}<button class="pill" data-rate="0">Clear</button></div>`, (body) => { body.onclick = (e) => { const b = e.target.closest("[data-rate]"); if (!b) return; closeSheet(); exitSelect(); edit([{ op: "set", ids, rating: +b.dataset.rate }], `Rated ${ids.length}`); }; }); };
+  $("#selLabel").onclick = () => { const ids = selIds(); if (!ids.length) return; openSheet(`<h3>Color label for ${ids.length}</h3><div class="row">${Object.entries(LABEL_COLORS).map(([k, c]) => `<button class="lblbtn" data-label="${k}" style="background:${c}"></button>`).join("")}<button class="pill" data-label="">None</button></div>`, (body) => { body.onclick = (e) => { const b = e.target.closest("[data-label]"); if (!b) return; closeSheet(); exitSelect(); edit([{ op: "set", ids, label: b.dataset.label }], `Labelled ${ids.length}`); }; }); };
+  $("#selInspo").onclick = () => { const ids = selIds(); if (!ids.length) return; exitSelect(); inspoAdd(ids); };
+  // ---- saved views: remember a filter set and come back to it in one tap
+  const VKEY = "views";
+  const views = () => store.get(VKEY, []);
+  function renderViews() {
+    const row = $("#viewsRow"); if (!row) return;
+    const list = views();
+    row.innerHTML = `<button class="chip" data-vsave title="Save what you're looking at now (category, search, filters, sort)">＋ Save view</button>` + list.map((v, i) => `<button class="chip view" data-vi="${i}">⭐ ${esc(v.name)}<span data-vdel="${i}" aria-label="Delete view">✕</span></button>`).join("");
+  }
+  document.addEventListener("click", (e) => {
+    const sv = e.target.closest("[data-vsave]");
+    if (sv) { const name = prompt("Name this view", state.filter || state.q || "My view"); if (!name) return; store.set(VKEY, views().concat({ name: name.slice(0, 30), filter: state.filter, q: state.q, media: state.media, org: state.org || "", sort: state.sort, view: state.view, layout: state.layout })); renderViews(); return toast("View saved"); }
+    const dv = e.target.closest("[data-vdel]");
+    if (dv) { e.stopPropagation(); const l = views(); l.splice(+dv.dataset.vdel, 1); store.set(VKEY, l); return renderViews(); }
+    const vi = e.target.closest("[data-vi]");
+    if (vi) { const v = views()[+vi.dataset.vi]; if (!v) return; Object.assign(state, { filter: v.filter, q: v.q || "", media: v.media || "", org: v.org || "", sort: v.sort || "new", view: v.view || "auto", layout: v.layout || state.layout }); $("#q").value = state.q; $("#mediaF").value = state.media; $("#orgF").value = state.org; $("#sort").value = state.sort; if (state.q) { $("#searchbar").hidden = false; } setStudio(false); render(); syncLayoutSeg && syncLayoutSeg(); toast("⭐ " + v.name); }
+  });
+  $("#orgF").onchange = (e) => { state.org = e.target.value; render(); };
+  setTimeout(renderViews, 0);
   $("#selTag").onclick = () => {
     const ids = [...state.selected];
     if (!ids.length) return;
@@ -8258,7 +8883,7 @@ otter | Otter | river otter | feral | hunt</div>
     $("#studioView").hidden = !on;
     document.documentElement.classList.toggle("studio-on", on);
     $("#studioBtn").classList.toggle("on", on);
-    for (const sel of ["#grid", "#chips", "#tagrow", ".viewbar", "#searchbar"]) { const n = $(sel); if (n) n.classList.toggle("studio-hide", on); }
+    for (const sel of ["#grid", "#chips", "#tagrow", "#viewsRow", ".viewbar", "#searchbar"]) { const n = $(sel); if (n) n.classList.toggle("studio-hide", on); }
     if (on && !studioMounted) { studioMounted = true; studioUi = BDA_STUDIO_UI.mount($("#studioView"), studioStore, { toast,
       library: {
         items: () => Object.values(lib.items || {}).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)),
